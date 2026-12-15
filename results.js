@@ -153,6 +153,10 @@
             : { mark: '✓', points: POINTS[1], why: found ? 'אושר בוויקיפדיה' : 'התקבל בערעור', unknown: false });
           draw(false);
           summary();
+          window.report?.({
+            type: 'objection', letter: row.mine.word.charAt(0), category: row.name, word: row.mine.word,
+            result: found === null ? 'לא נבדק' : found ? 'אושר' : 'נדחה',
+          });
         });
         item.append(button);
       }
@@ -171,6 +175,18 @@
     draw(true);
     summary();
     show('results');
+
+    // the comment box comes once, at the end of a match, and only when results are collected
+    const feedback = screen.querySelector('.feedback');
+    feedback.hidden = !(window.report && window.Match.round() === window.Match.rounds);
+    feedback.querySelector('[role="status"]').textContent = '';
+    window.report?.({
+      type: 'round', round: window.Match.round(), letter, mine: scores.mine, his: scores.his,
+      rows: rows.map((row, i) => ({
+        category: row.name, word: row.mine.word, mark: row.mine.mark, points: worth(row),
+        second: written[i] === undefined ? '' : Math.round(written[i]), hint: row.hinted,
+      })),
+    });
   };
 
   next.addEventListener('click', () => window.Match.next(scores.mine, scores.his));

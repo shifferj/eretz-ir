@@ -1,0 +1,36 @@
+// Sends what happened in a round to the owner's Google Sheet, without names, to improve the game.
+// Nothing is sent, and nothing on screen changes, until ENDPOINT holds the sheet's web app address.
+(() => {
+  const ENDPOINT = '';
+  if (!ENDPOINT) return;
+
+  let player = '';
+  let age = '';
+  try {
+    player = localStorage.getItem('eretz-ir-player') || Math.random().toString(36).slice(2, 10);
+    localStorage.setItem('eretz-ir-player', player);
+  } catch {}
+
+  window.report = (data) => {
+    try {
+      age = JSON.parse(localStorage.getItem('eretz-ir-profile'))?.age ?? '';
+    } catch {}
+    // a plain-text, no-cors post is what Apps Script accepts from another site
+    fetch(ENDPOINT, { method: 'POST', mode: 'no-cors', keepalive: true, body: JSON.stringify({ player, age, ...data }) })
+      .catch(() => {});
+  };
+
+  // players are told, on the first screens
+  document.querySelector('#open .sub').insertAdjacentHTML('afterend', '<p class="note">התוצאות נשמרות בלי שם, כדי לשפר את המשחק.</p>');
+  document.querySelector('#about .sub').textContent = 'כדי להתאים את המשחק. בלי שם ובלי פרטים מזהים.';
+
+  const form = document.querySelector('#results .feedback');
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const text = form.querySelector('textarea').value.trim();
+    if (!text) return;
+    window.report({ type: 'comment', text });
+    form.querySelector('textarea').value = '';
+    form.querySelector('[role="status"]').textContent = 'נשלח, תודה!';
+  });
+})();
