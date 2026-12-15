@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#e6eef4">
+  <title>ארץ־עיר</title>
+  <meta name="claude:search" content="משחק ארץ־עיר בעברית בשלב בנייה: מסך פתיחה, שאלת גיל וגלגל אותיות בסגנון מכונת מזל עם כרוז. נוגעים כדי לסובב ולעצור.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Secular+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="screen" id="open">
+    <div class="logo" role="img" aria-label="ארץ עיר">
+      <span>ארץ</span>
+      <span>עיר</span>
+    </div>
+
+    <h1>ליאם כבר יושב לשולחן</h1>
+    <p class="sub">אות אחת, הקטגוריות שלכם, ושעון שרץ.</p>
+
+    <div class="scene">
+      <p class="bubble">אין לך סיכוי נגדי. נראה אותך!!</p>
+
+      <!-- ציור זמני: יוחלף בדמות הסופית -->
+      <svg class="liam" viewBox="0 0 360 300" role="img" aria-label="ליאם, גיימר עם משקפיים עבים, חולצת משבצות ואוזניות">
+        <defs>
+          <pattern id="plaid" width="26" height="26" patternUnits="userSpaceOnUse">
+            <rect width="26" height="26" fill="#cfe6dc"/>
+            <rect width="8" height="26" fill="#6fae9b" opacity=".45"/>
+            <rect width="26" height="8" fill="#6fae9b" opacity=".45"/>
+            <rect x="17" width="2" height="26" fill="#e0785f" opacity=".7"/>
+            <rect y="17" width="26" height="2" fill="#e0785f" opacity=".7"/>
+          </pattern>
+        </defs>
+
+        <!-- גוף ושרוולים -->
+        <path d="M84 300 C84 214 118 180 180 180 C242 180 276 214 276 300 Z" fill="url(#plaid)" stroke="#22344a" stroke-width="4"/>
+        <path d="M110 208 C76 222 62 258 70 288 L112 288 C112 262 118 244 132 232" fill="url(#plaid)" stroke="#22344a" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M250 208 C284 222 298 258 290 288 L248 288 C248 262 242 244 228 232" fill="url(#plaid)" stroke="#22344a" stroke-width="4" stroke-linejoin="round"/>
+
+        <!-- צוואר, צווארון וכפתורים עד למעלה -->
+        <rect x="160" y="160" width="40" height="34" fill="#f2c9a5" stroke="#22344a" stroke-width="4"/>
+        <path d="M156 184 L180 196 L166 214 L148 192 Z M204 184 L180 196 L194 214 L212 192 Z" fill="#eef7f3" stroke="#22344a" stroke-width="4" stroke-linejoin="round"/>
+        <g fill="#22344a"><circle cx="180" cy="200" r="4"/><circle cx="180" cy="224" r="4"/><circle cx="180" cy="250" r="4"/><circle cx="180" cy="276" r="4"/></g>
+
+        <!-- ראש, שיער ואוזניות בלי מיקרופון -->
+        <path d="M122 92 C122 46 148 32 180 32 C212 32 238 46 238 92 C238 140 214 174 180 174 C146 174 122 140 122 92 Z" fill="#f2c9a5" stroke="#22344a" stroke-width="4"/>
+        <path d="M122 88 C112 46 146 18 184 24 C224 18 248 50 238 90 C228 66 214 58 204 56 C190 68 158 72 138 62 C128 68 124 76 122 88 Z" fill="#7a4a35" stroke="#22344a" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M112 96 C104 -2 256 -2 248 96" fill="none" stroke="#3d5672" stroke-width="10" stroke-linecap="round"/>
+        <rect x="100" y="84" width="26" height="46" rx="12" fill="#3d5672" stroke="#22344a" stroke-width="4"/>
+        <rect x="234" y="84" width="26" height="46" rx="12" fill="#3d5672" stroke="#22344a" stroke-width="4"/>
+
+        <!-- משקפיים מגדילות -->
+        <g fill="#f4fbff" stroke="#22344a" stroke-width="8">
+          <circle cx="153" cy="106" r="24"/>
+          <circle cx="207" cy="106" r="24"/>
+        </g>
+        <path d="M177 102 Q180 97 183 102" fill="none" stroke="#22344a" stroke-width="6"/>
+        <g class="eyes" fill="#22344a">
+          <circle cx="155" cy="108" r="12"/>
+          <circle cx="205" cy="108" r="12"/>
+          <circle cx="159" cy="103" r="4" fill="#fff"/>
+          <circle cx="209" cy="103" r="4" fill="#fff"/>
+        </g>
+        <path d="M180 126 q7 12 -4 14" fill="none" stroke="#22344a" stroke-width="4" stroke-linecap="round"/>
+        <path d="M162 151 q18 12 38 -3" fill="none" stroke="#22344a" stroke-width="4" stroke-linecap="round"/>
+
+        <!-- ידיים ועט דיגיטלי -->
+        <g fill="#f2c9a5" stroke="#22344a" stroke-width="4">
+          <ellipse cx="92" cy="288" rx="23" ry="12"/>
+          <ellipse cx="268" cy="288" rx="23" ry="12"/>
+        </g>
+        <path d="M262 288 L292 244" stroke="#22344a" stroke-width="11" stroke-linecap="round"/>
+        <path d="M262 288 L292 244" stroke="#f4b740" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+
+      <div class="table"></div>
+    </div>
+
+    <button class="play" type="button">משחקים</button>
+  </main>
+
+  <main class="screen" id="about" hidden>
+    <div class="logo" role="img" aria-label="ארץ עיר">
+      <span>ארץ</span>
+      <span>עיר</span>
+    </div>
+
+    <h1 tabindex="-1">רגע לפני הקרב</h1>
+    <p class="sub">כדי להתאים את המשחק. נשמר רק בטלפון הזה.</p>
+
+    <form>
+      <fieldset>
+        <legend>בני כמה?</legend>
+        <div class="chips">
+          <label><input type="radio" name="age" value="u12"><span>עד 12</span></label>
+          <label><input type="radio" name="age" value="13-15"><span>13–15</span></label>
+          <label><input type="radio" name="age" value="16-18"><span>16–18</span></label>
+          <label><input type="radio" name="age" value="19-30"><span>19–30</span></label>
+          <label><input type="radio" name="age" value="31+"><span>31 ומעלה</span></label>
+        </div>
+      </fieldset>
+      <button class="play" type="submit">המשך</button>
+      <button class="skip" type="button">דלגו</button>
+    </form>
+    <p class="note" role="status"></p>
+  </main>
+
+  <main class="screen" id="intro" hidden>
+    <div class="logo" role="img" aria-label="ארץ עיר">
+      <span>ארץ</span>
+      <span>עיר</span>
+    </div>
+
+    <h1 tabindex="-1">סיבוב</h1>
+    <p class="sub"></p>
+    <p class="bubble"></p>
+    <ul></ul>
+    <p class="time"></p>
+    <button class="play" type="button">לגלגל!</button>
+  </main>
+
+  <main class="screen" id="pick" hidden>
+    <div class="logo" role="img" aria-label="ארץ עיר">
+      <span>ארץ</span>
+      <span>עיר</span>
+    </div>
+
+    <h1 tabindex="-1">על מה משחקים?</h1>
+    <p class="sub">סיבוב 2 מתוך 3: אתם בוחרים, 5 עד 7 קטגוריות. תשובה שנכתבת מוקדם שווה יותר.</p>
+
+    <form>
+      <div class="chips"></div>
+      <p class="time" role="status"></p>
+      <button class="play" type="submit">המשך</button>
+    </form>
+  </main>
+
+  <main class="screen" id="wheel" hidden>
+    <div class="logo" role="img" aria-label="ארץ עיר">
+      <span>ארץ</span>
+      <span>עיר</span>
+    </div>
+
+    <h1 tabindex="-1">איזו אות?</h1>
+
+    <div class="machine">
+      <div class="lights" aria-hidden="true"></div>
+      <div class="window">
+        <div class="drum" role="img" aria-label="גלגל אותיות"></div>
+      </div>
+      <div class="lights" aria-hidden="true"></div>
+    </div>
+
+    <p class="result" role="status"></p>
+    <button class="play spin" type="button">סובבו</button>
+    <button class="play go" type="button">לטבלה!</button>
+    <p class="note">נוגעים בכפתור או בגלגל (במחשב: מקש הרווח)</p>
+  </main>
+
+  <main class="screen" id="round" hidden>
+    <h1 class="sr-only" tabindex="-1">סיבוב</h1>
+    <header class="bar">
+      <div class="badge" aria-label="האות"></div>
+      <div class="clock" role="timer" aria-label="שניות שנותרו"></div>
+      <button class="done" type="button">סיימתי</button>
+    </header>
+
+    <div class="rival">
+      <div class="says">
+        <p class="bubble" role="status"></p>
+        <div class="dots" role="img"></div>
+      </div>
+    </div>
+
+    <div class="answers"></div>
+
+    <button class="play again" type="button">לתוצאות</button>
+  </main>
+
+  <main class="screen" id="results" hidden>
+    <h1 tabindex="-1">תוצאות</h1>
+    <p class="total" aria-label="הניקוד שלכם מול ליאם"></p>
+    <p class="sub">אתם : ליאם</p>
+    <ul class="rows"></ul>
+    <p class="verdict" role="status"></p>
+    <p class="match"></p>
+    <p class="tip"></p>
+    <button class="play next" type="button"></button>
+  </main>
+
+  <script src="app.js"></script>
+  <script src="words.js"></script>
+  <script src="wheel.js"></script>
+  <script src="pick.js"></script>
+  <script src="round.js"></script>
+  <script src="check.js"></script>
+  <script src="results.js"></script>
+  <script src="match.js"></script>
+</body>
+</html>

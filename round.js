@@ -1,0 +1,232 @@
+// The writing round: the chosen categories, a clock that fits them, and Liam in a strip above the table.
+// At the end the strip opens into the big view.
+(() => {
+  let seconds = 70;
+  let picked = [];
+
+  const screen = document.querySelector('#round');
+  const list = screen.querySelector('.answers');
+  const clock = screen.querySelector('.clock');
+  const rival = screen.querySelector('.rival');
+  const dots = screen.querySelector('.dots');
+  const bubble = screen.querySelector('.bubble');
+  const done = screen.querySelector('.done');
+  const again = screen.querySelector('.again');
+
+  // Temporary Liam: a copy of the opening art. The pattern needs its own id,
+  // because a pattern inside a hidden screen does not paint.
+  const art = document.querySelector('#open .liam').outerHTML.replace(/plaid/g, 'plaid-round');
+  screen.querySelector('.rival').insertAdjacentHTML('beforeend', art);
+  const liam = screen.querySelector('.rival .liam');
+  const crop = (small) => liam.setAttribute('viewBox', small ? '80 0 200 215' : '0 0 360 300');
+
+  let inputs = [];
+  let written = []; // for each row, the second of the round its answer was last changed
+  let hinted = []; // rows that took a hint
+  const HINTS = 2; // rows per round that may take one
+
+  // a row that still holds only what the game put there counts as empty
+  const filled = (input) => input.value.trim().length > (hinted[inputs.indexOf(input)] ? 2 : 1);
+  const caretToEnd = (input) => input.setSelectionRange(input.value.length, input.value.length);
+
+  // open the second letter of an easy word, right in the row
+  function takeHint(tap) {
+    const row = tap.closest('label');
+    const i = [...list.children].indexOf(row);
+    const box = row.querySelector('.hint');
+    const letter = screen.querySelector('.badge').textContent;
+    const prefix = window.Scoring.hint(letter, picked[i]);
+    if (!prefix) {
+      box.textContent = 'אין'; // nothing to open here, and nothing is charged
+      return;
+    }
+    hinted[i] = true;
+    box.textContent = '';
+    if (!inputs[i].value.startsWith(prefix)) inputs[i].value = prefix;
+    inputs[i].focus();
+    caretToEnd(inputs[i]);
+    checkFull();
+    if (hinted.filter(Boolean).length >= HINTS) {
+      list.querySelectorAll('.hint button').forEach((other) => (other.closest('.hint').textContent = ''));
+    }
+  }
+
+  // finishing early is allowed with at most one empty row: speed against its penalty
+  const checkFull = () => (done.disabled = inputs.filter((input) => !filled(input)).length > 1);
+
+  // the table and Liam's dots are rebuilt for every round
+  function build() {
+    picked = window.Picked.list();
+    seconds = window.Picked.seconds();
+    list.replaceChildren(...picked.map((category, i) => {
+      const row = document.createElement('label');
+      row.innerHTML = `<span>${window.CATEGORIES[category]}</span>
+        <input type="text" autocomplete="off" autocorrect="off" spellcheck="false"
+               enterkeyhint="${i === picked.length - 1 ? 'done' : 'next'}">
+        <i class="hint"><button type="button">רמז</button></i>`;
+      return row;
+    }));
+    inputs = [...list.querySelectorAll('input')];
+    dots.replaceChildren(...picked.map(() => document.createElement('i')));
+  }
+
+  let timer = null;
+  let end = 0;
+  let shown = 0;
+  let audio = null;
+
+  function beep() {
+    if (!audio) return;
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.frequency.value = 660;
+    gain.gain.setValueAtTime(0.25, audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.12);
+    osc.connect(gain).connect(audio.destination);
+    osc.start();
+    osc.stop(audio.currentTime + 0.12);
+  }
+
+  // Placeholder lines, until the real ones are written.
+  function progressLine(done, answers) {
+    if (done === answers) return `${done} אצלי! שיא אישי. כלומר, עוד שיא.`;
+    if (done === 1) return 'אחת בכיס. אני גאון.';
+    if (done === 3) return 'שלוש! ואפילו לא התאמצתי. טוב, קצת.';
+    return '';
+  }
+  let plan = []; // [seconds into the round, what Liam does]
+
+  function say(line) {
+    bubble.textContent = line;
+    rival.classList.remove('talk');
+    void rival.offsetWidth; // restart the little jump
+    rival.classList.add('talk');
+  }
+
+  function fillDots(count) {
+    [...dots.children].forEach((dot, i) => dot.classList.toggle('full', i < count));
+    dots.setAttribute('aria-label', `ליאם מילא ${count} מתוך ${picked.length}`);
+  }
+
+  // Liam is the easy rival: slow, never fills the whole table and never stops the round.
+  function planRival() {
+    // he fills 60% to 80% of the table, spread over most of the round
+    // in his own round he misses only one
+    const answers = window.Match?.round() === 3
+      ? picked.length - 1
+      : Math.floor(picked.length * (0.6 + Math.random() * 0.2));
+    const gap = (seconds * 0.75) / answers;
+    let at = 0;
+    plan = Array.from({ length: answers }, (_, i) => {
+      at += gap * (0.8 + Math.random() * 0.4);
+      return [at, () => {
+        fillDots(i + 1);
+        const line = progressLine(i + 1, answers);
+        if (line) say(line);
+      }];
+    });
+    plan.push([plan[1][0] + 3, () => say('רגע... עיר זה כמו מדינה, רק קטנה?')]);
+    plan.push([20 + Math.random() * 20, () => say('ביפ ביפ! אני כזה טוב שזה מביך.')]);
+    plan.sort((a, b) => a[0] - b[0]);
+  }
+
+  function tick() {
+    const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+    if (left === shown) return;
+    shown = left;
+    clock.textContent = left;
+    while (plan.length && plan[0][0] <= seconds - left) plan.shift()[1]();
+    if (left > 0 && left <= 10) {
+      screen.classList.add('hurry');
+      navigator.vibrate?.(60);
+      beep();
+    }
+    if (left === 0) finish('נגמר הזמן!! אמרתי לך.');
+  }
+
+  function finish(line) {
+    clearInterval(timer);
+    screen.classList.remove('hurry');
+    screen.classList.add('over');
+    crop(false);
+    inputs.forEach((input) => (input.readOnly = true));
+    document.activeElement?.blur();
+    say(line);
+    window.scrollTo(0, 0);
+  }
+
+  function start(letter) {
+    screen.querySelector('.badge').textContent = letter;
+    build();
+    inputs.forEach((input) => {
+      input.value = letter; // already written, the player only completes it
+      input.readOnly = false;
+    });
+    screen.classList.remove('over', 'hurry');
+    written = [];
+    hinted = [];
+    checkFull();
+    crop(true);
+    say('נראה אותך!!');
+    fillDots(0);
+    planRival();
+    shown = seconds;
+    clock.textContent = seconds;
+    end = Date.now() + seconds * 1000;
+    clearInterval(timer);
+    timer = setInterval(tick, 200);
+  }
+
+  // A tap, so the phone agrees to open the keyboard.
+  document.querySelector('#wheel .go').addEventListener('click', () => {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    audio ??= Context ? new Context() : null;
+    audio?.resume();
+    start(document.querySelector('#wheel .chosen').textContent);
+    show('round');
+    inputs[0].focus();
+    caretToEnd(inputs[0]);
+  });
+
+  list.addEventListener('input', (event) => {
+    written[inputs.indexOf(event.target)] = seconds - (end - Date.now()) / 1000;
+    checkFull();
+  });
+
+  // a tap on a hint must not close the keyboard
+  list.addEventListener('pointerdown', (event) => {
+    if (event.target.closest('button')) event.preventDefault();
+  });
+  list.addEventListener('click', (event) => {
+    const tap = event.target.closest('button');
+    if (!tap) return;
+    event.preventDefault();
+    if (!screen.classList.contains('over')) takeHint(tap);
+  });
+
+  // Enter moves on without closing the keyboard.
+  list.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    const i = inputs.indexOf(event.target);
+    const next = inputs[i + 1] ?? inputs.find((input) => !filled(input));
+    next?.focus();
+  });
+  list.addEventListener('focusin', (event) => {
+    event.target.closest('label').scrollIntoView({ block: 'nearest' });
+    // after the tap has placed the cursor, move it past the letter
+    if (event.target.matches('input')) setTimeout(() => caretToEnd(event.target));
+  });
+
+  done.addEventListener('click', () => finish('כבר? נראה מה כתבת.'));
+  again.addEventListener('click', () => {
+    window.showResults(
+      screen.querySelector('.badge').textContent,
+      picked,
+      inputs.map((input) => (filled(input) ? input.value : '')),
+      dots.querySelectorAll('.full').length,
+      written,
+      hinted,
+    );
+  });
+})();
