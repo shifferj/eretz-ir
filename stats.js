@@ -1,5 +1,5 @@
 // Sends what happened in a round to the owner's Google Sheet, without names, to improve the game.
-// Nothing is sent, and nothing on screen changes, until ENDPOINT holds the sheet's web app address.
+// Sends only from the public github.io site, once ENDPOINT holds the sheet's web app address.
 (() => {
   const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwvH1BoCngdKus73rhGYpeLJzXEm3yzzFaX5SU-Em-USLqzrMOVC5XgTlFEFIAQIkqFpw/exec';
   // only the public site collects: not the claude.ai preview, not files opened from the computer
