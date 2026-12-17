@@ -9,6 +9,7 @@
     ['ל', 'אישיות מפורסמת', 1, 'לינקולן'],
     ['ל', 'מאכל', 2, 'לאפה עם שיפוד'],
     ['ח', 'מקצוע', 2, 'חשב שכר,חשבת שכר'],
+    ['פ', 'מקצוע', 2, 'פיזיותרפיסט,פיזיותרפיסטית'],
     ['ש', 'צומח', 2, 'שיבולת,שבולת,שיבולת שועל,שבולת שועל'],
   ];
   // words the automatic list got wrong (not a profession): taken out
@@ -22,9 +23,9 @@
     for (let i = 0; i < 3; i++) lists[i] = lists[i].split(',').filter((w) => w && !gone.includes(w)).join(',');
   }
   // other ways to write the same answer
-  Object.assign(window.ALIASES ??= {}, { 'לינקולין': 'לינקולן', 'לינקוליין': 'לינקולן', 'ליקולן': 'לינקולן' });
+  Object.assign(window.ALIASES ??= {}, { 'לינקולין': 'לינקולן', 'לינקוליין': 'לינקולן', 'ליקולן': 'לינקולן', 'פיזורתרפיסט': 'פיזיותרפיסט', 'פיזיוטרפיסט': 'פיזיותרפיסט' });
 
-  for (const [letter, name, tier, words] of EXTRA) {
+  for (const [letter, name, tier, words] of [...(window.NAME_ROWS ?? []), ...EXTRA]) {
     const lists = window.WORDS[letter]?.[window.CATEGORIES.indexOf(name)];
     if (!lists) continue;
     const added = words.split(',');
