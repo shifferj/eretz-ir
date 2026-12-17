@@ -365,6 +365,9 @@ form .play { margin-top: 8px; }
 /* בחירת קטגוריות */
 #pick .chips { justify-content: center; margin-top: 8px; }
 .time { min-height: 30px; margin: 18px 0 6px; text-align: center; font: 400 22px var(--display); }
+/* בחירת זמן ידנית */
+.timepick { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 14px; font: 400 16px var(--body); color: var(--soft); }
+.timepick select { min-height: 44px; padding: 0 12px; border: 2px solid var(--ink); border-radius: 12px; background: var(--white); color: var(--ink); font: 400 16px var(--body); }
 #pick .play:disabled { opacity: .45; cursor: default; }
 .answers span { width: 72px; font-size: 17px; line-height: 1.1; }
 .chips input:disabled + span { opacity: .4; cursor: default; }

@@ -196,13 +196,13 @@
   let scores = { mine: 0, his: 0 };
 
   // only the player gets the speed bonus: Liam is the easy rival
-  // a hint is a gamble: 3 off and no speed bonus when it works, -10 when it does not
-  const worth = ({ mine, bonus, hinted }) => {
-    if (hinted) return mine.points > 0 ? mine.points - 3 : -10;
+  // a hint is a gamble: 3 off for every opened letter and no speed bonus when it works, -10 when it does not
+  const worth = ({ mine, bonus, hinted, hintCost }) => {
+    if (hinted) return mine.points > 0 ? mine.points - hintCost : -10;
     return mine.points > 0 ? mine.points + bonus : mine.points;
   };
-  const reason = ({ mine, bonus, hinted }) => {
-    if (hinted) return `${mine.why}, ${mine.points > 0 ? 'רמז ‎-3' : 'והרמז נכשל'}`;
+  const reason = ({ mine, bonus, hinted, hintCost }) => {
+    if (hinted) return `${mine.why}, ${mine.points > 0 ? `רמז ‎-${hintCost}` : 'והרמז נכשל'}`;
     return mine.points > 0 && bonus ? `${mine.why}, מהירות +${bonus}` : mine.why;
   };
 
@@ -362,13 +362,14 @@
     summary();
   });
 
-  window.showResults = (letter, picked, answers, liamCount, written, hinted) => {
+  window.showResults = (letter, picked, answers, liamCount, written, hinted, hintLen = []) => {
     rows = play(letter, picked, answers, liamCount);
     window.Scoring.newRound();
     next.disabled = false;
     rows.forEach((row, i) => {
       row.bonus = speedBonus(written[i] ?? Infinity);
       row.hinted = Boolean(hinted[i]);
+      row.hintCost = 3 * Math.max(1, (hintLen[i] || 2) - 1); // 3 for each letter the hint opened
       row.hintWord = typeof hinted[i] === 'string' ? hinted[i] : ''; // the word the computer opened
     });
     // answers the list does not know are kept on this device, for the owner to read later

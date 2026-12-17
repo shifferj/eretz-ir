@@ -23,10 +23,11 @@
   let inputs = [];
   let written = []; // for each row, the second of the round its answer was last changed
   let hinted = []; // rows that took a hint
+  let hintLen = []; // for each row, how many letters the hint has opened so far
   const HINTS = 2; // rows per round that may take one
 
   // a row that still holds only what the game put there counts as empty
-  const filled = (input) => input.value.trim().length > (hinted[inputs.indexOf(input)] ? 2 : 1);
+  const filled = (input) => input.value.trim().length > (hintLen[inputs.indexOf(input)] || 1);
   const caretToEnd = (input) => input.setSelectionRange(input.value.length, input.value.length);
 
   // open the second letter of an easy word, right in the row
@@ -35,20 +36,25 @@
     const i = [...list.children].indexOf(row);
     const box = row.querySelector('.hint');
     const letter = screen.querySelector('.badge').textContent;
-    const opened = window.Scoring.hint(letter, picked[i]);
-    const prefix = opened?.prefix;
-    if (!prefix) {
-      box.textContent = 'אין'; // nothing to open here, and nothing is charged
+    // a row that already has a hint opens one more letter of the same word, for 3 more points off
+    const opened = typeof hinted[i] === 'string' ? { word: hinted[i] } : window.Scoring.hint(letter, picked[i]);
+    const length = hintLen[i] ? hintLen[i] + 1 : 2;
+    if (!opened || length >= opened.word.length) {
+      box.textContent = 'אין'; // nothing more to open here, and nothing is charged
       return;
     }
+    const prefix = opened.word.slice(0, length);
     hinted[i] = opened.word; // a word, so the results can show it if the hint did not help
-    box.textContent = '';
+    hintLen[i] = length;
+    // one more letter is possible while the word still has a letter left to keep hidden
+    box.innerHTML = length + 1 < opened.word.length ? '<button type="button">עוד אות</button>' : '';
     if (!inputs[i].value.startsWith(prefix)) inputs[i].value = prefix;
     inputs[i].focus();
     caretToEnd(inputs[i]);
     checkFull();
     if (hinted.filter(Boolean).length >= HINTS) {
-      list.querySelectorAll('.hint button').forEach((other) => (other.closest('.hint').textContent = ''));
+      // no new rows get a hint, rows that already have one may still ask for a letter
+      list.querySelectorAll('.hint').forEach((slot, j) => { if (!hinted[j]) slot.textContent = ''; });
     }
   }
 
@@ -166,6 +172,7 @@
     screen.classList.remove('over', 'hurry');
     written = [];
     hinted = [];
+    hintLen = [];
     checkFull();
     crop(true);
     say('נראה אותך!!');
@@ -228,6 +235,7 @@
       dots.querySelectorAll('.full').length,
       written,
       hinted,
+      hintLen,
     );
   });
 })();
