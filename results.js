@@ -78,11 +78,12 @@
     return { mark: tier === 3 ? '⭐' : '✓', points: POINTS[tier], why: TIER_NAMES[tier] };
   }
 
-  // Liam is easy: mostly the obvious word, now and then a nicer one.
+  // Liam is easy, and not very bright: he only writes words everyone knows (a short list of easy words per letter).
+  // Where he knows none he writes nothing. Countries fall back to the second tier of the hand-made list.
   function liamWord(letter, category) {
-    const [common, nice] = tiers(letter, category);
-    const list = Math.random() < 0.85 ? common : nice;
-    return list[Math.floor(Math.random() * list.length)];
+    let list = (window.EASY?.[letter]?.[category] ?? '').split(',').filter(Boolean);
+    if (!list.length && window.CATEGORIES[category] === 'ארץ') list = tiers(letter, category)[1].filter(Boolean);
+    return list.length ? list[Math.floor(Math.random() * list.length)] : '';
   }
 
   // picked: indexes into CATEGORIES, in the order of the table

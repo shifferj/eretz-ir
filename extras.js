@@ -36,5 +36,10 @@
     const added = words.split(',');
     for (let i = 0; i < 3; i++) lists[i] = lists[i].split(',').filter((w) => w && !added.includes(w)).join(',');
     lists[tier - 1] = [lists[tier - 1], ...added].filter(Boolean).join(',');
+    // a hand-made common word is one Liam may pick
+    if (tier === 1 && window.EASY?.[letter]) {
+      const at = window.CATEGORIES.indexOf(name);
+      window.EASY[letter][at] = [window.EASY[letter][at], ...added].filter(Boolean).join(',');
+    }
   }
 })();
