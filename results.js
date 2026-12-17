@@ -159,7 +159,31 @@
     onChange();
   }
 
-  window.Scoring = { judge, play, speedBonus, hint, settle, confirmRow, objectRow, options, newRound: () => generation++, onChange: (fn) => (onChange = fn) };
+  // The player may question Liam's word. Wikipedia decides: a word that does not fit the category loses its points.
+  async function challengeLiam(row) {
+    if (row.hisState || !row.his.word || !(row.his.points > 0) || row.his.why === 'אותה תשובה') return;
+    const his = row.his;
+    const round = generation;
+    row.hisState = 'checking';
+    onChange();
+    let found = null;
+    try {
+      found = await asked(his.word, row.name);
+    } catch {}
+    if (round !== generation || row.his !== his) return; // the game moved on
+    row.hisState = 'done';
+    if (found === false) {
+      Object.assign(his, { mark: '✗', points: 0, why: 'ערעור התקבל: ויקיפדיה לא מצאה בקטגוריה' });
+      row.hisNote = 'הערעור התקבל, ליאם מאבד את הנקודות של השורה הזו.';
+    } else if (found === true) {
+      row.hisNote = 'הערעור נדחה: המילה מתאימה לקטגוריה, והנקודות של ליאם נשארות.';
+    } else {
+      row.hisNote = 'לא הצלחנו לבדוק, הנקודות של ליאם נשארות.';
+    }
+    onChange();
+  }
+
+  window.Scoring = { judge, play, speedBonus, hint, settle, confirmRow, objectRow, challengeLiam, options, newRound: () => generation++, onChange: (fn) => (onChange = fn) };
   if (typeof document === 'undefined') return;
 
   const screen = document.querySelector('#results');
@@ -209,6 +233,43 @@
     next.textContent = last ? 'משחק חדש' : `לסיבוב ${round + 1}`;
   }
 
+  // "what is this?": a short explanation from Wikipedia, kept on the row so a redraw does not lose it
+  async function explainRow(row, key, word) {
+    if (row[key]) return;
+    const round = generation;
+    row[key] = 'מחפשים הסבר...';
+    draw(false);
+    let text = 'לא מצאנו הסבר לזה.';
+    try {
+      const found = await Promise.race([
+        window.explainWord(word),
+        new Promise((resolve, reject) => setTimeout(() => reject(new Error('slow')), options.wait)),
+      ]);
+      if (found) text = `${found.title}: ${found.text}`;
+    } catch {
+      text = 'לא הצלחנו לחפש הסבר עכשיו.';
+    }
+    if (round !== generation) return;
+    row[key] = text;
+    draw(false);
+  }
+
+  const tool = (label, onClick, disabled) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ask';
+    button.textContent = label;
+    button.disabled = Boolean(disabled);
+    button.addEventListener('click', onClick);
+    return button;
+  };
+  const textLine = (text, className) => {
+    const line = document.createElement('p');
+    line.className = className;
+    line.textContent = text; // text from outside goes in as text, never as markup
+    return line;
+  };
+
   function draw(animate) {
     list.replaceChildren(...rows.map((row, i) => {
       const item = document.createElement('li');
@@ -225,6 +286,24 @@
         given.textContent = `התשובה מהמחשב: ${row.hintWord}`;
         item.querySelector('.cell').append(given);
         if (row.mine.word.length <= 2) words[0].classList.add('given');
+      }
+      // the computer's hint word: what is it?
+      if (item.querySelector('em.given')) {
+        const mineCell = item.querySelector('.cell');
+        mineCell.append(tool('מה זה?', () => explainRow(row, 'explainHint', row.hintWord), row.explainHint === 'מחפשים הסבר...'));
+        if (row.explainHint) mineCell.append(textLine(row.explainHint, 'explain'));
+      }
+      // Liam's word: what is it, and is it right?
+      if (row.his.word && window.explainWord) {
+        const liamCell = item.querySelectorAll('.cell')[1];
+        const bar = document.createElement('div');
+        bar.className = 'tools';
+        bar.append(tool('מה זה?', () => explainRow(row, 'explainHis', row.his.word), row.explainHis === 'מחפשים הסבר...'));
+        if (row.his.points > 0 && row.his.why !== 'אותה תשובה' && !row.hisState) bar.append(tool('לערער', () => challengeLiam(row)));
+        if (row.hisState === 'checking') bar.append(tool('בודק...', () => {}, true));
+        liamCell.append(bar);
+        if (row.explainHis) liamCell.append(textLine(row.explainHis, 'explain'));
+        if (row.hisNote) liamCell.append(textLine(row.hisNote, 'verdict-note'));
       }
       if (animate) item.style.animationDelay = `${i * 0.5}s`;
       else item.style.animation = 'none';
@@ -277,7 +356,7 @@
 
   // a check changes the table and holds the way to the next round for a few seconds at most
   window.Scoring.onChange(() => {
-    next.disabled = rows.some((row) => row.state === 'checking');
+    next.disabled = rows.some((row) => row.state === 'checking' || row.hisState === 'checking');
     draw(false);
     summary();
   });

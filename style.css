@@ -389,3 +389,8 @@ form .play { margin-top: 8px; }
 .confirm p { flex: 1; font: 400 16px var(--body); }
 .confirm .suggest { grid-column: auto; min-width: 64px; }
 .given { color: #c0392b; font-style: normal; }
+.tools { display: flex; gap: 6px; margin-top: 6px; }
+.ask { min-height: 32px; padding: 0 12px; background: var(--white); border: 2px solid var(--ink); border-radius: 16px; font: 400 14px var(--display); color: var(--ink); cursor: pointer; }
+.ask:disabled { opacity: .6; cursor: default; }
+.explain { margin-top: 6px; font: 400 14px/1.4 var(--body); color: var(--soft); overflow-wrap: anywhere; }
+.verdict-note { margin-top: 4px; font: 400 14px var(--body); color: #c0392b; }

@@ -47,5 +47,29 @@
     });
   }
 
+  // a short explanation from Hebrew Wikipedia, so a player can learn what a word is; null when nothing is found
+  async function explain(word) {
+    const get = async (params) => {
+      const query = new URLSearchParams({
+        action: 'query', format: 'json', formatversion: '2', redirects: '1', origin: '*',
+        prop: 'extracts|description', exintro: '1', explaintext: '1', exsentences: '2', ...params,
+      });
+      const response = await fetch(`${API}?${query}`, { signal: AbortSignal.timeout(6000) });
+      if (!response.ok) throw new Error(`Wikipedia ${response.status}`);
+      return (await response.json()).query?.pages ?? [];
+    };
+    const usable = (page) => !page.missing && (page.extract || page.description) && !/פירושונים|עשוי להתייחס|יכול להתייחס/.test(`${page.description ?? ''} ${page.extract ?? ''}`);
+    let page = (await get({ titles: word })).find(usable);
+    if (!page) {
+      const found = (await get({ generator: 'search', gsrsearch: word, gsrlimit: '5' })).sort((a, b) => a.index - b.index);
+      const parts = word.trim().split(/\s+/).map(bare);
+      page = found.find((p) => usable(p) && parts.every((part) => bare(p.title).includes(part)));
+    }
+    if (!page) return null;
+    const text = (page.extract || page.description).replace(/\s+/g, ' ').trim();
+    return { title: page.title, text: text.length > 280 ? `${text.slice(0, 277)}...` : text };
+  }
+
   window.checkWord = check;
+  window.explainWord = explain;
 })();

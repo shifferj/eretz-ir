@@ -19,7 +19,8 @@ function finish(profile) {
 
 const form = document.querySelector('#about form');
 
-document.querySelector('#open .play').addEventListener('click', () => show('about'));
+// no age screen: the game starts straight from the opening (the #about markup stays hidden, unused)
+document.querySelector('#open .play').addEventListener('click', () => finish({}));
 document.querySelector('.skip').addEventListener('click', () => {
   form.reset();
   finish({});
