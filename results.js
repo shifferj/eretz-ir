@@ -44,6 +44,11 @@
     let tier = find(key);
     // the letter is already in the row, so typing the whole word doubles it
     if (!tier && key.startsWith(letter + letter)) tier = find(key.slice(1));
+    // a famous person typed with first and last name: a listed surname (or name) is enough
+    if (!tier && /מפורסמת/.test(window.CATEGORIES[category])) {
+      const parts = word.trim().split(/\s+/);
+      if (parts.length > 1) tier = [...parts].reverse().map((p) => find(clean(p))).find(Boolean) ?? 0;
+    }
     if (!tier) return { mark: '?', points: 0, why: 'לא במאגר', unknown: true };
     return { mark: tier === 3 ? '⭐' : '✓', points: POINTS[tier], why: TIER_NAMES[tier] };
   }
