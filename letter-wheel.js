@@ -1,0 +1,300 @@
+// The 3D letter wheel: a real curved drum drawn on a canvas, no library and no WebGL.
+// const w = LetterWheel.mount(canvas, { letters, onTick, onLand });
+// w.charge()  wound up and trembling, waiting for the announcer      w.spin()
+// w.stop(index, least)  lands on letters[index], at least that many letters further on
+// w.reset()  back to the first letter      w.destroy()
+(() => {
+  const INK = '#14131A';
+  const TILES = [['#22E06B', '#0B8A3C', '#A8FBC7'], ['#FFC400', '#B97F00', '#FFE995'], ['#FFFFFF', '#A9ACB9', '#FFFFFF']];
+  const ARC = 176;      // height of one letter along the drum, at 390 wide
+  const RADIUS = 300;
+  const EYE = 820;      // distance of the eye from the front of the drum
+  const WIDTH = 392;    // drum width at its front
+  const SPEED = 19;     // letters per second at full speed
+  const FONT = (px) => `900 ${px}px Rubik, "Arial Hebrew", Arial, sans-serif`;
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const colorOf = (i, n) => (i === n - 1 ? 1 : i % 3);
+
+  function box(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+  function glyph(c, letter, x, y, px) {
+    c.font = FONT(px);
+    c.textAlign = 'center';
+    c.textBaseline = 'alphabetic';
+    const m = c.measureText(letter);
+    // optical centre of this letter itself, so yod and lamed sit right too
+    const up = Math.min(m.actualBoundingBoxAscent, px * 0.72);
+    c.fillText(letter, x, y + up / 2 - Math.max(0, m.actualBoundingBoxDescent) / 4);
+  }
+
+  // all the letters in one long strip, sharp, and two smeared copies for the speed
+  function strips(letters, scale) {
+    const make = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.round(w), height: Math.round(h) });
+    const n = letters.length;
+    const sharp = make(WIDTH * scale, ARC * n * scale);
+    const c = sharp.getContext('2d');
+    c.scale(scale, scale);
+    c.fillStyle = INK;
+    c.fillRect(0, 0, WIDTH, ARC * n);
+    letters.forEach((letter, i) => {
+      const [face, side, light] = TILES[colorOf(i, n)];
+      const y = i * ARC;
+      c.fillStyle = side;
+      box(c, 24, y + 6, WIDTH - 48, ARC - 10, 26);
+      c.fill();
+      c.fillStyle = light;
+      box(c, 24, y + 5, WIDTH - 48, ARC - 22, 26);
+      c.fill();
+      c.fillStyle = face;
+      box(c, 24, y + 10, WIDTH - 48, ARC - 27, 24);
+      c.fill();
+      c.fillStyle = INK;
+      glyph(c, letter, WIDTH / 2, y + ARC / 2 - 3, 186);
+      // bulbs on the two rims
+      for (const x of [12, WIDTH - 12]) for (const k of [0, 0.5]) {
+        c.fillStyle = k ? '#FFFFFF' : '#FFC400';
+        c.beginPath();
+        c.arc(x, y + ARC * k + (k ? 0 : 1), 5.5, 0, 7);
+        c.fill();
+      }
+    });
+    // each pass averages the strip with itself, moved twice as far: six passes make 64 steps
+    const smear = (reach, passes) => {
+      let from = make(WIDTH * scale / 2, ARC * n * scale / 2);
+      let to = make(from.width, from.height);
+      from.getContext('2d').drawImage(sharp, 0, 0, from.width, from.height);
+      const unit = 2 * reach * ARC * scale / 2 / 2 ** passes;
+      for (let k = 0; k < passes; k++) {
+        const d = to.getContext('2d');
+        const half = unit * 2 ** k / 2;
+        for (const [shift, alpha] of [[-half, 1], [half, 0.5]]) {
+          d.globalAlpha = alpha;
+          for (const wrap of [0, shift < 0 ? from.height : -from.height]) d.drawImage(from, 0, shift + wrap);
+        }
+        [from, to] = [to, from];
+      }
+      return from;
+    };
+    return [sharp, smear(0.1, 4), smear(0.36, 6)];
+  }
+
+  function mount(canvas, options = {}) {
+    const letters = options.letters ?? [...'אבגדהוזחטיכלמנסעפצקרשת'];
+    const n = letters.length;
+    const ctx = canvas.getContext('2d');
+    let strip = null;
+    let rows = [];
+    let shade = null;
+    let W = 0, H = 0, ratio = 1, unit = 1, middle = 0;
+    let mode = 'idle', position = 0, speed = 0, clock = 0, raf = 0, last = 0, kick = 0, pop = 0, popSpeed = 0, sparks = [], stopping = null, pace = 0.016, coarse = false, started = 0, dead = false;
+
+    function measure() {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h || (w === W && h === H)) return;
+      W = w; H = h;
+      ratio = Math.min(window.devicePixelRatio || 1, coarse ? 1.25 : 2);
+      canvas.width = Math.round(W * ratio);
+      canvas.height = Math.round(H * ratio);
+      middle = H * (options.middle ?? 0.43);
+      // as wide as the screen, and tall enough to fill it
+      unit = Math.min(W / 390, 1.25);
+      const reach = Math.max(middle, (H - middle) * 0.9) / 283;
+      const tall = Math.max(1, Math.min(reach / unit, 1.2));
+      // for every screen row: which point of the drum is seen there
+      rows = [];
+      const step = coarse ? 3 : 1.5;
+      let angle = -1.5;
+      const yOf = (a) => RADIUS * Math.sin(a) * EYE / (EYE + RADIUS * (1 - Math.cos(a))) * unit * tall;
+      const top = yOf(-1.4), bottom = yOf(1.4);
+      for (let y = top; y < bottom; y += step) {
+        while (yOf(angle) < y) angle += 0.0008;
+        rows.push({ y: y + middle, arc: angle * RADIUS / ARC, size: EYE / (EYE + RADIUS * (1 - Math.cos(angle))), angle });
+      }
+      rows.forEach((row, i) => { row.next = (rows[i + 1] ?? row).arc; });
+      rows.step = step;
+      shade = ctx.createLinearGradient(0, top + middle, 0, bottom + middle);
+      for (let i = 0; i <= 24; i++) {
+        const a = rows[Math.round((i / 24) * (rows.length - 1))].angle;
+        const lit = Math.max(0, Math.cos(a * 1.02)) ** 1.3 * (1 - Math.abs(i / 12 - 1) ** 5);
+        shade.addColorStop(i / 24, `rgba(20,19,26,${(1 - lit).toFixed(3)})`);
+      }
+    }
+
+    function surface(image, alpha) {
+      const tile = image.height / n;
+      ctx.globalAlpha = alpha;
+      for (const row of rows) {
+        let from = (position + 0.5 + row.arc) % n;
+        if (from < 0) from += n;
+        const high = Math.max(1, (row.next - row.arc) * tile);
+        const wide = WIDTH * row.size * unit;
+        const at = Math.min(from * tile, image.height - high);
+        ctx.drawImage(image, 0, at, image.width, high, (W - wide) / 2, row.y, wide, rows.step + 0.6);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function arrow(side) {
+      // the two pointers flick when a letter passes
+      ctx.save();
+      ctx.translate(side > 0 ? W : 0, middle);
+      ctx.scale(side * unit, unit);
+      ctx.rotate(-kick * 0.35);
+      const shape = (dx) => { ctx.beginPath(); ctx.moveTo(6, -30 + dx); ctx.lineTo(-34, dx); ctx.lineTo(6, 30 + dx); ctx.closePath(); };
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 10;
+      ctx.fillStyle = ctx.strokeStyle = INK; ctx.lineWidth = 18; shape(3); ctx.stroke(); ctx.fill();
+      ctx.fillStyle = ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 5; shape(0); ctx.stroke(); ctx.fill();
+      ctx.restore();
+    }
+
+    function card(i) {
+      const [face, side, light] = TILES[colorOf(i, n)];
+      const grow = 0.62 + 0.38 * pop;
+      const size = Math.min(W - 44, 330) * grow;
+      const tilt = calm() ? 0 : Math.sin(clock * 1.6) * 0.035;
+      ctx.fillStyle = `rgba(20,19,26,${0.78 * Math.min(1, Math.max(0, pop))})`;
+      ctx.fillRect(0, 0, W, H);
+      ctx.save();
+      ctx.translate(W / 2, middle);
+      ctx.rotate(tilt);
+      const deep = 26 * grow;
+      ctx.fillStyle = side;
+      for (let k = deep; k > 0; k -= 1) { box(ctx, -size / 2, -size / 2 + k, size, size, 54 * grow); ctx.fill(); }
+      ctx.fillStyle = light;
+      box(ctx, -size / 2, -size / 2, size, size, 54 * grow); ctx.fill();
+      ctx.fillStyle = face;
+      box(ctx, -size / 2, -size / 2 + 7 * grow, size, size - 7 * grow, 52 * grow); ctx.fill();
+      ctx.fillStyle = INK;
+      glyph(ctx, letters[i], 0, 3 * grow, 300 * size / 330);
+      ctx.restore();
+    }
+
+    function paint() {
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.fillStyle = INK;
+      ctx.fillRect(0, 0, W, H);
+      if (!strip || !rows.length) return;
+      const fast = Math.abs(speed) / SPEED;
+      if (fast < 0.12) surface(strip[0], 1);
+      else if (fast < 0.5) { surface(strip[0], 1); surface(strip[1], Math.min(1, (fast - 0.12) / 0.2)); if (fast > 0.32) surface(strip[2], (fast - 0.32) / 0.18); }
+      else surface(strip[2], 1);
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, rows[0].y - 3, W, rows[rows.length - 1].y - rows[0].y + 8);
+      // a thin gloss, where the light meets the drum
+      const gloss = ctx.createLinearGradient(0, middle - 150 * unit, 0, middle - 70 * unit);
+      gloss.addColorStop(0, 'rgba(255,255,255,0)'); gloss.addColorStop(0.5, 'rgba(255,255,255,.2)'); gloss.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = gloss;
+      ctx.fillRect(28 * unit, middle - 150 * unit, W - 56 * unit, 80 * unit);
+      if (mode !== 'landed') { arrow(1); arrow(-1); }
+      else {
+        card(((Math.round(position) % n) + n) % n);
+        for (const s of sparks) {
+          ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.r); ctx.fillStyle = s.c;
+          ctx.fillRect(-s.w / 2, -s.h / 2 * Math.cos(s.f), s.w, s.h * Math.cos(s.f)); ctx.restore();
+        }
+      }
+    }
+
+    function land() {
+      position = ((Math.round(position) % n) + n) % n;
+      speed = 0;
+      mode = 'landed';
+      pop = calm() ? 1 : 0; popSpeed = calm() ? 0 : 9;
+      sparks = calm() ? [] : Array.from({ length: 46 }, (_, k) => {
+        const a = (k / 46) * Math.PI * 2 + Math.random() * 0.3, v = 330 + Math.random() * 420;
+        return { x: W / 2 + Math.cos(a) * 120, y: middle + Math.sin(a) * 120, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 220, r: a, vr: Math.random() * 10 - 5, f: 0, vf: 6 + Math.random() * 8, w: 9 + Math.random() * 8, h: 16 + Math.random() * 12, c: TILES[k % 3][0] };
+      });
+      options.onLand?.(position, letters[position]);
+    }
+
+    function move(dt) {
+      const before = Math.round(position);
+      if (mode === 'charge') {
+        started += dt;
+        if (!calm()) position = -0.2 * Math.min(1, started / 0.35) + Math.sin(clock * 46) * 0.007;
+      } else if (mode === 'spin' && calm()) {
+        speed = 0; // reduced motion: the drum waits, and the letter simply appears
+      } else if (mode === 'spin') {
+        const t = (started += dt);
+        // a short pull back, like a hand winding it up, and then off it goes
+        speed = t < 0.26 ? -2.4 * Math.sin((t / 0.26) * Math.PI) : SPEED * Math.min(1, ((t - 0.26) / 0.55) ** 2);
+        position += speed * dt;
+      } else if (mode === 'stop') {
+        const s = stopping;
+        s.t += dt;
+        const was = position;
+        if (s.t < s.time) {
+          // the same speed at the start of the braking, a little past the letter at its end
+          position = s.from + s.way * (1 - (1 - s.t / s.time) ** 3);
+        } else {
+          const t = s.t - s.time;
+          position = s.to + 0.13 * Math.exp(-7 * t) * Math.cos(13 * t);
+          if (t > 0.62) return land();
+        }
+        speed = (position - was) / dt;
+      } else if (mode === 'landed') {
+        popSpeed += ((1 - pop) * 190 - popSpeed * 15) * dt;
+        pop += popSpeed * dt;
+        sparks = sparks.filter((s) => s.y < H + 40);
+        for (const s of sparks) { s.vy += 1100 * dt; s.vx *= 1 - 1.2 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.r += s.vr * dt; s.f += s.vf * dt; }
+      } else if (!calm()) position = Math.sin(clock * 1.5) * 0.045; // breathing, waiting for the press
+      if (Math.round(position) !== before && (mode === 'spin' || mode === 'stop')) { kick = 1; options.onTick?.(); }
+      kick *= Math.exp(-16 * dt);
+    }
+
+    function frame(now) {
+      if (dead) return;
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min((now - (last || now)) / 1000, 0.05);
+      last = now;
+      // a slow phone gets a lighter drum, once
+      if (mode === 'spin' && dt) {
+        pace += (dt - pace) * 0.08;
+        if (pace > 0.025 && !coarse) { coarse = true; W = 0; }
+      }
+      if (!canvas.clientWidth) return; // the screen is hidden
+      clock += dt;
+      measure();
+      // small steps keep the springs steady on a slow phone
+      for (let left = dt; left > 0; left -= 1 / 120) move(Math.min(left, 1 / 120));
+      paint();
+    }
+
+    const build = () => { if (!dead) strip = strips(letters, Math.min(window.devicePixelRatio || 1, 2) > 1 ? 1.5 : 1); };
+    Promise.resolve(document.fonts?.load(FONT(100), 'א')).catch(() => {}).then(build);
+    raf = requestAnimationFrame(frame);
+
+    const api = {
+      get mode() { return mode; },
+      get letter() { return letters[((Math.round(position) % n) + n) % n]; },
+      charge() { if (mode === 'idle') { mode = 'charge'; started = 0; } },
+      spin() {
+        if (mode === 'spin' || mode === 'stop') return;
+        if (mode === 'landed') position = ((position % n) + n) % n;
+        started = mode === 'charge' ? 0.26 : 0; // already wound up
+        sparks = []; mode = 'spin'; speed = 0;
+      },
+      stop(index, least = 10) {
+        if (mode !== 'spin') return;
+        if (calm()) { position = index; return land(); }
+        let to = Math.ceil(position) + least;
+        while (((to % n) + n) % n !== index) to += 1;
+        const way = to + 0.13 - position;
+        stopping = { from: position, to, way, t: 0, time: 3 * way / Math.max(speed, 6) };
+        mode = 'stop';
+      },
+      reset() { mode = 'idle'; position = 0; speed = 0; sparks = []; },
+      destroy() { dead = true; cancelAnimationFrame(raf); },
+    };
+    return api;
+  }
+  window.LetterWheel = { mount };
+})();

@@ -10,15 +10,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&family=Secular+One&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
   <main class="screen" id="open">
     <h1 class="sr-only" tabindex="-1">ארץ עיר</h1>
 
     <div class="stage" id="stage" data-state="intro" data-sound="on">
-      <video class="vid intro" id="introVid" src="characters/liam/intro/liam-intro-king2.mp4?v=2" poster="characters/liam/intro/liam-poster-king2.jpg?v=2" playsinline preload="auto" aria-label="ליאם מציג את עצמו"></video>
-      <video class="vid loop" id="loopVid" src="characters/liam/intro/liam-loop-king2.mp4?v=2" muted loop playsinline preload="auto" aria-hidden="true"></video>
+      <video class="vid intro" id="introVid" src="characters/liam/intro/liam-intro-king2.mp4?v=3" poster="characters/liam/intro/liam-poster-king2.jpg?v=3" playsinline preload="auto" aria-label="ליאם מציג את עצמו"></video>
+      <video class="vid loop" id="loopVid" src="characters/liam/intro/liam-loop-king2.mp4?v=3" muted loop playsinline preload="auto" aria-hidden="true"></video>
       <button class="soundbtn" id="introSound" type="button" aria-label="הפעל קול">
         <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500Z" fill="currentColor"/><path d="m16 9.500 5 5m0-5-5 5"/></svg>
       </button>
@@ -113,56 +113,41 @@
     <p class="note" role="status"></p>
   </main>
 
-  <main class="screen" id="intro" hidden>
-    <div class="logo" role="img" aria-label="ארץ עיר">
-      <span>ארץ</span>
-      <span>עיר</span>
-    </div>
-
-    <h1 tabindex="-1">סיבוב</h1>
-    <p class="sub"></p>
-    <p class="bubble"></p>
-    <ul></ul>
-    <p class="time"></p>
-    <button class="play" type="button">לגלגל!</button>
+  <main class="screen dark" id="intro" hidden>
+    <div class="strips" role="img"></div>
+    <header class="head">
+      <div class="spinlogo" role="img" aria-label="ארץ עיר"></div>
+      <h1 tabindex="-1">סיבוב 1</h1>
+      <select class="timepick" aria-label="זמן לסיבוב"></select>
+    </header>
+    <p class="lead"></p>
+    <ul class="labels"></ul>
+    <button class="big" type="button">יאללה לגלגל</button>
   </main>
 
-  <main class="screen" id="pick" hidden>
-    <div class="logo" role="img" aria-label="ארץ עיר">
-      <span>ארץ</span>
-      <span>עיר</span>
-    </div>
-
-    <h1 tabindex="-1">על מה משחקים?</h1>
-    <p class="sub">סיבוב 2 מתוך 3: אתם בוחרים, 5 עד 7 קטגוריות. תשובה שנכתבת מוקדם שווה יותר.</p>
-
+  <main class="screen dark" id="pick" hidden>
+    <div class="strips" role="img"></div>
+    <header class="head">
+      <div class="spinlogo" role="img" aria-label="ארץ עיר"></div>
+      <h1 tabindex="-1">סיבוב 2</h1>
+      <select class="timepick" aria-label="זמן לסיבוב"></select>
+    </header>
+    <p class="lead">אתם בוחרים <bdi dir="ltr">5-7</bdi> קטגוריות</p>
     <form>
       <div class="chips"></div>
-      <p class="time" role="status"></p>
-      <button class="play" type="submit">המשך</button>
+      <button class="big" type="submit">יאללה לגלגל</button>
     </form>
   </main>
 
-  <main class="screen" id="wheel" hidden>
-    <div class="logo" role="img" aria-label="ארץ עיר">
-      <span>ארץ</span>
-      <span>עיר</span>
-    </div>
-
-    <h1 tabindex="-1">איזו אות?</h1>
-
-    <div class="machine">
-      <div class="lights" aria-hidden="true"></div>
-      <div class="window">
-        <div class="drum" role="img" aria-label="גלגל אותיות"></div>
-      </div>
-      <div class="lights" aria-hidden="true"></div>
-    </div>
-
-    <p class="result" role="status"></p>
-    <button class="play spin" type="button">סובבו</button>
-    <button class="play go" type="button">יאללה בוא נשחק!</button>
-    <p class="note">נוגעים בכפתור או בגלגל (במחשב: מקש הרווח)</p>
+  <main class="screen dark" id="wheel" hidden>
+    <h1 class="sr-only" tabindex="-1">איזו אות?</h1>
+    <canvas class="reel" role="img" aria-label="גלגל אותיות"></canvas>
+    <div class="spinlogo" role="img" aria-label="ארץ עיר"></div>
+    <p class="result sr-only" role="status"></p>
+    <b class="chosen" hidden></b>
+    <button class="respin" type="button">עוד פעם</button>
+    <button class="big spin" type="button">סובב</button>
+    <button class="big go" type="button">יאללה לשחק</button>
   </main>
 
   <main class="screen" id="round" hidden>
@@ -190,36 +175,51 @@
     <button class="play again" type="button">לתוצאות</button>
   </main>
 
-  <main class="screen" id="results" hidden>
-    <h1 tabindex="-1">תוצאות</h1>
-    <p class="total" aria-label="הניקוד שלכם מול ליאם"></p>
-    <p class="sub">אתם : ליאם</p>
-    <ul class="rows"></ul>
-    <p class="verdict" role="status"></p>
-    <p class="match"></p>
-    <p class="tip"></p>
-    <form class="feedback" hidden>
-      <label>מה הפריע? מה חסר?<textarea rows="2" maxlength="500"></textarea></label>
-      <button class="skip" type="submit">שליחה</button>
-      <p class="note" role="status"></p>
-    </form>
-    <button class="play next" type="button"></button>
+  <main class="screen dark" id="results" hidden>
+    <h1 class="sr-only" tabindex="-1">תוצאות</h1>
+    <div class="strips" role="img"></div>
+    <header class="head">
+      <div class="spinlogo" role="img" aria-label="ארץ עיר"></div>
+      <p class="total" role="status"><span class="me"></span><i>:</i><span class="him"></span></p>
+      <div class="face" data-mood="win" role="img" aria-label="ליאם">
+        <img class="win" src="characters/liam/results/liam-win-face.webp?v=3" alt="">
+        <img class="sulk" src="characters/liam/results/liam-sulk-face.webp?v=3" alt="">
+      </div>
+    </header>
+    <div class="reading">
+      <div class="scroll" tabindex="0" role="region" aria-label="כל התוצאות">
+        <div class="final">
+          <p class="verdict"></p>
+          <p class="match"></p>
+        </div>
+        <ul class="rows"></ul>
+        <p class="tip"></p>
+        <form class="feedback" hidden>
+          <label>מה הפריע? מה חסר?<textarea rows="2" maxlength="500"></textarea></label>
+          <button class="send" type="submit">שליחה</button>
+          <p class="note" role="status"></p>
+        </form>
+      </div>
+      <div class="rail" aria-hidden="true"><i></i></div>
+    </div>
+    <button class="big next" type="button"></button>
   </main>
 
-  <script src="art/logo/city-globe.js?v=2"></script>
-  <script src="app.js?v=2"></script>
-  <script src="words.js?v=2"></script>
-  <script src="bigwords.js?v=2"></script>
-  <script src="names.js?v=2"></script>
-  <script src="foods.js?v=2"></script>
-  <script src="extras.js?v=2"></script>
-  <script src="wheel.js?v=2"></script>
-  <script src="pick.js?v=2"></script>
-  <script src="round.js?v=2"></script>
-  <script src="check.js?v=2"></script>
-  <script src="unknown.js?v=2"></script>
-  <script src="results.js?v=2"></script>
-  <script src="match.js?v=2"></script>
-  <script src="stats.js?v=2"></script>
+  <script src="art/logo/city-globe.js?v=3"></script>
+  <script src="app.js?v=3"></script>
+  <script src="words.js?v=3"></script>
+  <script src="bigwords.js?v=3"></script>
+  <script src="names.js?v=3"></script>
+  <script src="foods.js?v=3"></script>
+  <script src="extras.js?v=3"></script>
+  <script src="letter-wheel.js?v=3"></script>
+  <script src="wheel.js?v=3"></script>
+  <script src="pick.js?v=3"></script>
+  <script src="round.js?v=3"></script>
+  <script src="check.js?v=3"></script>
+  <script src="unknown.js?v=3"></script>
+  <script src="results.js?v=3"></script>
+  <script src="match.js?v=3"></script>
+  <script src="stats.js?v=3"></script>
 </body>
 </html>

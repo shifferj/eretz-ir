@@ -8,40 +8,50 @@
   let round = 1;
   let total = { mine: 0, his: 0 };
 
-  function toWheel() {
-    show('wheel');
-    // after a round the wheel still shows the last letter: this press takes it back to alef
-    const wheel = document.querySelector('#wheel');
-    if (wheel.classList.contains('landed')) wheel.querySelector('.spin').click();
+  // the strips at the top: how many of the rounds are behind us, this one included
+  function strips() {
+    document.querySelectorAll('.strips').forEach((box) => {
+      box.setAttribute('aria-label', `סיבוב ${round} מתוך ${ROUNDS}`);
+      box.replaceChildren(...Array.from({ length: ROUNDS }, (_, i) => {
+        const strip = document.createElement('i');
+        strip.className = i < round ? 'on' : '';
+        return strip;
+      }));
+    });
   }
 
-  function intro(title, line, picked) {
+  function toWheel() {
+    window.Wheel.reset(); // after a round it still shows the last letter
+    show('wheel');
+  }
+
+  function intro(line, picked) {
     window.Picked.set(picked);
-    const seconds = window.Picked.seconds();
-    screen.querySelector('h1').textContent = `סיבוב ${round} מתוך ${ROUNDS}`;
-    screen.querySelector('.sub').textContent = title;
-    screen.querySelector('.bubble').textContent = line;
+    screen.querySelector('h1').textContent = `סיבוב ${round}`;
+    screen.querySelector('.lead').textContent = line;
     screen.querySelector('ul').replaceChildren(...picked.map((category) => {
       const item = document.createElement('li');
       item.textContent = window.CATEGORIES[category];
+      item.className = item.textContent.length > 10 ? 'long' : '';
       return item;
     }));
-    screen.querySelector('.time').textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} דקות`;
     show('intro');
   }
 
   function begin() {
+    strips();
+    window.Wheel.prepare();
     if (round === 1) {
       const all = window.CATEGORIES.map((name, i) => i).sort(() => Math.random() - 0.5);
-      intro('המחשב בחר את הקטגוריות', 'היריב שלכם הוא ליאם הגיימר. בהצלחה!', all.slice(0, 5).sort((a, b) => a - b));
+      intro('ואלה הקטגוריות שהמחשב בחר', all.slice(0, 5).sort((a, b) => a - b));
     } else if (round === 2) {
       window.Picked.open();
     } else {
-      intro('ליאם בחר את הקטגוריות', 'עכשיו זה המגרש שלי!', LIAM_PICKS.map((name) => window.CATEGORIES.indexOf(name)));
+      intro('ואלה הקטגוריות שליאם בחר', LIAM_PICKS.map((name) => window.CATEGORIES.indexOf(name)));
     }
   }
 
-  screen.querySelector('.play').addEventListener('click', toWheel);
+  screen.querySelector('.big').addEventListener('click', toWheel);
 
   window.Match = {
     toWheel,

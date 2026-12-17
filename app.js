@@ -1,9 +1,25 @@
 const PROFILE_KEY = 'eretz-ir-profile';
 
+// the spinning logo of the dark screens: one at a time, only while its screen is shown
+let stopScreenLogo = null;
+function screenLogo(id) {
+  if (typeof stopScreenLogo === 'function') stopScreenLogo();
+  stopScreenLogo = null;
+  const box = document.querySelector(`#${id} .spinlogo`);
+  if (!box) return;
+  box.replaceChildren();
+  try {
+    stopScreenLogo = window.CityPlanet.mount(box);
+  } catch {
+    box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=3" alt="">';
+  }
+}
+
 function show(id) {
   document.querySelectorAll('.screen').forEach((screen) => {
     screen.hidden = screen.id !== id;
   });
+  screenLogo(id);
   window.scrollTo(0, 0);
   document.querySelector(`#${id} h1`).focus({ preventScroll: true });
 }
@@ -90,7 +106,7 @@ const logoBox = document.getElementById('homeLogo');
 try {
   stopLogo = window.CityPlanet.mount(logoBox);
 } catch {
-  logoBox.innerHTML = '<img src="art/logo/logo-sticker.webp?v=2" alt="" width="100" height="100">';
+  logoBox.innerHTML = '<img src="art/logo/logo-sticker.webp?v=3" alt="" width="100" height="100">';
 }
 
 document.querySelector('#open .play').addEventListener('click', () => {

@@ -5,8 +5,7 @@
   const KEY = 'eretz-ir-categories';
   const screen = document.querySelector('#pick');
   const chips = screen.querySelector('.chips');
-  const time = screen.querySelector('.time');
-  const button = screen.querySelector('.play');
+  const button = screen.querySelector('.big');
 
   // the player chooses the time, up to three minutes, for every round. 70 seconds unless chosen otherwise.
   const TIME_KEY = 'eretz-ir-seconds';
@@ -38,25 +37,20 @@
 
   function update() {
     chosen = [...chips.querySelectorAll('input:checked')].map((input) => Number(input.value));
-    const clock = clockOf(current());
     button.disabled = chosen.length < MIN;
     // at the maximum, the rest wait until one is unticked
     chips.querySelectorAll('input').forEach((input) => (input.disabled = !input.checked && chosen.length >= MAX));
-    time.textContent = button.disabled
-      ? `חסרות עוד ${MIN - chosen.length}`
-      : `${chosen.length} קטגוריות, ${clock} דקות`;
+    const missing = MIN - chosen.length;
+    button.textContent = missing === 1 ? 'חסרה עוד אחת' : missing > 1 ? `חסרות עוד ${missing}` : 'יאללה לגלגל';
   }
 
   chips.addEventListener('change', update);
 
   // the manual time, on the choosing screen and on the screen before rounds 1 and 3
-  const timeBoxes = [screen, document.querySelector('#intro')].map((where) => {
-    const label = document.createElement('label');
-    label.className = 'timepick';
-    label.innerHTML = `<span>זמן לסיבוב</span><select>${TIME_OPTIONS.map((s) => `<option value="${s}">${clockOf(s)} דקות</option>`).join('')}</select>`;
-    label.querySelector('select').value = seconds;
-    where.querySelector('.time').after(label);
-    return label.querySelector('select');
+  const timeBoxes = [...document.querySelectorAll('.timepick')];
+  timeBoxes.forEach((select) => {
+    select.replaceChildren(...TIME_OPTIONS.map((s) => new Option(clockOf(s), s)));
+    select.value = seconds;
   });
   timeBoxes.forEach((select) => select.addEventListener('change', () => {
     seconds = Number(select.value);
@@ -64,8 +58,6 @@
     try {
       localStorage.setItem(TIME_KEY, String(seconds));
     } catch {}
-    update();
-    document.querySelector('#intro .time').textContent = `${clockOf(current())} דקות`;
   }));
   screen.querySelector('form').addEventListener('submit', (event) => {
     event.preventDefault();

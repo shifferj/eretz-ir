@@ -192,6 +192,22 @@
   const total = screen.querySelector('.total');
   const verdict = screen.querySelector('.verdict');
   const next = screen.querySelector('.next');
+  const scroll = screen.querySelector('.scroll');
+  const rail = screen.querySelector('.rail');
+
+  // the bar at the side: always visible while there is more to scroll to
+  function bar() {
+    const { scrollTop, scrollHeight, clientHeight } = scroll;
+    const room = scrollHeight - clientHeight;
+    rail.classList.toggle('off', room <= 1);
+    if (room <= 1) return;
+    const size = Math.max(0.15, clientHeight / scrollHeight);
+    rail.firstElementChild.style.height = `${size * 100}%`;
+    rail.firstElementChild.style.top = `${(scrollTop / room) * (1 - size) * 100}%`;
+  }
+  scroll.addEventListener('scroll', bar, { passive: true });
+  new ResizeObserver(bar).observe(scroll);
+
   let rows = [];
   let scores = { mine: 0, his: 0 };
 
@@ -201,20 +217,31 @@
     if (hinted) return mine.points > 0 ? mine.points - hintCost : -10;
     return mine.points > 0 ? mine.points + bonus : mine.points;
   };
-  const reason = ({ mine, bonus, hinted, hintCost }) => {
-    if (hinted) return `${mine.why}, ${mine.points > 0 ? `רמז ‎-${hintCost}` : 'והרמז נכשל'}`;
-    return mine.points > 0 && bonus ? `${mine.why}, מהירות +${bonus}` : mine.why;
+  // why the points: one line for each part, and together they make the number in the corner
+  const reasons = ({ mine, bonus, hinted, hintCost }) => {
+    if (hinted && !(mine.points > 0)) return [...(mine.word ? [[mine.why, 0]] : []), ['הרמז לא הצליח', -10]];
+    const lines = [[mine.why, mine.points]];
+    if (hinted) lines.push(['רמז', -hintCost]);
+    else if (mine.points > 0 && bonus) lines.push(['מהירות', bonus]);
+    return lines;
   };
+  const signed = (points) => (points > 0 ? `+${points}` : String(points));
 
-  const cell = (who, { word, mark, points, why }) => `
-    <div class="cell"><small>${who}</small><b></b><span class="stamp">${mark} <bdi dir="ltr">${points}</bdi></span><em>${why}</em></div>`;
+  const cell = (who, points, lines) => `
+    <div class="cell ${who}">
+      <div class="word"><b></b><span class="stamp${points > 0 ? ' good' : ''}">${signed(points)}</span></div>
+      <div class="why">${lines.map(([, value]) => `<p><span></span><bdi dir="ltr">${signed(value)}</bdi></p>`).join('')}</div>
+      <div class="tools"></div>
+    </div>`;
 
   function summary() {
     // the penalty never pushes a round below zero
     const add = (values) => Math.max(0, values.reduce((sum, points) => sum + points, 0));
     const mine = add(rows.map(worth));
     const his = add(rows.map((row) => row.his.points));
-    total.textContent = `${mine} : ${his}`;
+    total.querySelector('.me').textContent = mine;
+    total.querySelector('.him').textContent = his;
+    total.setAttribute('aria-label', `אתם ${mine}, ליאם ${his}`);
     scores = { mine, his };
 
     const before = window.Match.total();
@@ -222,11 +249,15 @@
     const round = window.Match.round();
     const last = round === window.Match.rounds;
     const [a, b] = last ? [sum.mine, sum.his] : [mine, his];
-    const [won, lost, even] = last
-      ? ['ניצחתם את ליאם, טוב, זו לא ממש חוכמה, הוא לא העיפרון הכי מחודד. נראה אתכם מנצחים את עוזי הכלב העצבני.', 'הפסדתם לליאם, לא נורא. נסו שוב, קצת תרגול וריכוז ויש לכם את זה!', 'תיקו במשחק. ליאם: "עוד משחק, עכשיו."']
-      : ['הסיבוב שלכם! ליאם: "חימום."', 'הסיבוב של ליאם: "אמרתי לך."', 'תיקו בסיבוב. ליאם: "עוד אחד."'];
-    verdict.textContent = a > b ? won : a < b ? lost : even;
-    screen.querySelector('.match').textContent = `${last ? 'סך הכול' : `אחרי ${round} מתוך ${window.Match.rounds}`}, אתם ${sum.mine} : ליאם ${sum.his}`;
+    // Liam's face follows the score, also when an objection turns it over
+    const face = screen.querySelector('.face');
+    face.dataset.mood = b > a ? 'win' : 'sulk';
+    face.setAttribute('aria-label', b > a ? 'ליאם מרוצה' : 'ליאם מבואס');
+    const [won, lost, even] = ['ניצחתם את ליאם, טוב, זו לא ממש חוכמה, הוא לא העיפרון הכי מחודד. נראה אתכם מנצחים את עוזי הכלב העצבני.', 'הפסדתם לליאם, לא נורא. נסו שוב, קצת תרגול וריכוז ויש לכם את זה!', 'תיקו במשחק!'];
+    verdict.textContent = !last ? '' : a > b ? won : a < b ? lost : even;
+    // the sum of the match, from the second round on
+    screen.querySelector('.match').textContent = round === 1 ? '' : `${last ? 'סך הכול' : 'סך הכול עד עכשיו'}: אתם ${sum.mine}, ליאם ${sum.his}`;
+    screen.querySelector('.final').hidden = round === 1;
     screen.querySelector('.tip').textContent = last ? ''
       : rows.some((row) => !row.mine.word) ? 'טיפ: שורה ריקה עולה 5 נקודות.'
       : !rows.some((row) => row.mine.mark === '⭐') ? 'טיפ: מילה נדירה שווה 15 במקום 10.'
@@ -255,12 +286,12 @@
     draw(false);
   }
 
-  const tool = (label, onClick, disabled) => {
+  const tool = (label, onClick, className = 'ask', disabled = false) => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'ask';
+    button.className = className;
     button.textContent = label;
-    button.disabled = Boolean(disabled);
+    button.disabled = disabled;
     button.addEventListener('click', onClick);
     return button;
   };
@@ -274,85 +305,66 @@
   function draw(animate) {
     list.replaceChildren(...rows.map((row, i) => {
       const item = document.createElement('li');
-      item.innerHTML = `<h2>${row.name}</h2>${cell('אתם', { ...row.mine, points: worth(row), why: reason(row) })}${cell('ליאם', row.his)}`;
+      const mineLines = reasons(row);
+      const hisLines = [[row.his.why, row.his.points]];
+      item.innerHTML = `<h2>${row.name}</h2><div class="pair">${cell('mine', worth(row), mineLines)}${cell('his', row.his.points, hisLines)}</div>`;
+      const [mineCell, hisCell] = item.querySelectorAll('.cell');
+      const mineTools = mineCell.querySelector('.tools');
+      const hisTools = hisCell.querySelector('.tools');
       // typed text goes in as text, never as markup
       const words = item.querySelectorAll('b');
       words[0].textContent = row.mine.word || 'ריק';
       words[1].textContent = row.his.word || 'ריק';
-      // a hint that did not help: the computer's word, in red, so it is clear who gave it and that it earns nothing
-      if (row.hinted && row.hintWord && !(row.mine.points > 0)) {
-        const given = document.createElement('em');
-        given.className = 'given';
-        if (row.mine.word.length <= 2) words[0].textContent = row.hintWord;
-        given.textContent = `התשובה מהמחשב: ${row.hintWord}`;
-        item.querySelector('.cell').append(given);
-        if (row.mine.word.length <= 2) words[0].classList.add('given');
-      }
-      // the computer's hint word: what is it?
-      if (item.querySelector('em.given')) {
-        const mineCell = item.querySelector('.cell');
-        mineCell.append(tool('מה זה?', () => explainRow(row, 'explainHint', row.hintWord), row.explainHint === 'מחפשים הסבר...'));
-        if (row.explainHint) mineCell.append(textLine(row.explainHint, 'explain'));
-      }
-      // Liam's word: what is it, and is it right?
-      if (row.his.word && window.explainWord) {
-        const liamCell = item.querySelectorAll('.cell')[1];
-        const bar = document.createElement('div');
-        bar.className = 'tools';
-        bar.append(tool('מה זה?', () => explainRow(row, 'explainHis', row.his.word), row.explainHis === 'מחפשים הסבר...'));
-        if (row.his.points > 0 && row.his.why !== 'אותה תשובה' && !row.hisState) bar.append(tool('לערער', () => challengeLiam(row)));
-        if (row.hisState === 'checking') bar.append(tool('בודק...', () => {}, true));
-        liamCell.append(bar);
-        if (row.explainHis) liamCell.append(textLine(row.explainHis, 'explain'));
-        if (row.hisNote) liamCell.append(textLine(row.hisNote, 'verdict-note'));
-      }
-      if (animate) item.style.animationDelay = `${i * 0.5}s`;
-      else item.style.animation = 'none';
+      words.forEach((word) => word.classList.toggle('long', word.textContent.split(/[\s-]/).some((part) => part.length > 7)));
+      [...mineLines, ...hisLines].forEach(([text], k) => { item.querySelectorAll('.why span')[k].textContent = text; });
+
       // an objection for each answer the list does not know, one at a time
       if (row.mine.unknown && row.state === 'confirm') {
-        const ask = document.createElement('div');
-        ask.className = 'confirm';
-        ask.innerHTML = '<p>לא הצלחנו לבדוק. לאשר בכל זאת?</p>';
+        mineCell.querySelector('.why').append(textLine('לא הצלחנו לבדוק. לאשר בכל זאת?', 'ask-line'));
         for (const [label, yes] of [['כן', true], ['לא', false]]) {
-          const choice = document.createElement('button');
-          choice.type = 'button';
-          choice.className = 'suggest';
-          choice.textContent = label;
-          choice.addEventListener('click', () => {
+          mineTools.append(tool(label, () => {
             confirmRow(row, yes);
             draw(false);
             summary();
-          });
-          ask.append(choice);
+          }, 'object'));
         }
-        item.append(ask);
       } else if (row.mine.unknown) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'object';
-        button.textContent = row.state === 'checking' ? 'בודק...' : 'מתנגד!';
-        button.disabled = Boolean(row.state);
-        button.addEventListener('click', () => objectRow(row));
-        item.append(button);
+        mineTools.append(tool(row.state === 'checking' ? 'בודק...' : 'מתנגד!', () => objectRow(row), 'object', Boolean(row.state)));
+      }
+      // a hint that did not help: the computer's word, in red, so it is clear who gave it and that it earns nothing
+      if (row.hinted && row.hintWord && !(row.mine.points > 0)) {
+        if (row.mine.word.length <= 2) {
+          words[0].textContent = row.hintWord;
+          words[0].classList.add('given');
+        }
+        mineCell.querySelector('.why').append(textLine(`התשובה מהמחשב: ${row.hintWord}`, 'given'));
+        mineTools.append(tool('מה זה?', () => explainRow(row, 'explainHint', row.hintWord), 'ask', row.explainHint === 'מחפשים הסבר...'));
+        if (row.explainHint) item.append(textLine(row.explainHint, 'explain'));
       }
       // a close match in the list: "did you mean", one tap fixes the word and scores it as the listed one
       if (row.mine.suggest && row.mine.mark !== '✓' && row.state !== 'checking') {
-        const fix = document.createElement('button');
-        fix.type = 'button';
-        fix.className = 'suggest';
-        fix.textContent = `התכוונת ל${row.mine.suggest}?`;
-        fix.addEventListener('click', () => {
+        mineTools.append(tool(`התכוונת ל${row.mine.suggest}?`, () => {
           const wanted = row.mine.suggest;
           window.Unknown?.update(row.unknownId, { result: `${row.logged ? `${row.logged}, ` : ''}תוקן ל${wanted}` });
           row.state = 'done';
           row.mine = { word: wanted, ...judge(wanted, row.letter, row.category) };
           draw(false);
           summary();
-        });
-        item.append(fix);
+        }, 'suggest'));
       }
+      // Liam's word: what is it, and is it right?
+      if (row.his.word && window.explainWord) {
+        hisTools.append(tool('מה זה?', () => explainRow(row, 'explainHis', row.his.word), 'ask', row.explainHis === 'מחפשים הסבר...'));
+        if (row.his.points > 0 && row.his.why !== 'אותה תשובה' && !row.hisState) hisTools.append(tool('לערער', () => challengeLiam(row), 'appeal'));
+        if (row.hisState === 'checking') hisTools.append(tool('בודק...', () => {}, 'appeal', true));
+        if (row.hisNote) item.append(textLine(row.hisNote, 'explain'));
+        if (row.explainHis) item.append(textLine(row.explainHis, 'explain'));
+      }
+      if (animate) item.style.animationDelay = `${i * 0.12}s`;
+      else item.style.animation = 'none';
       return item;
     }));
+    bar();
   }
 
   // a check changes the table and holds the way to the next round for a few seconds at most
@@ -383,6 +395,8 @@
     draw(true);
     summary();
     show('results');
+    scroll.scrollTop = 0;
+    bar();
 
     // the comment box comes once, at the end of a match, and only when results are collected
     const feedback = screen.querySelector('.feedback');

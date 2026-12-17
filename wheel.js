@@ -1,4 +1,5 @@
-// Slot-machine letter reel: press to spin, press to stop, press to go back to alef.
+// The letter wheel: press to spin, press to stop. The drum itself is drawn by letter-wheel.js,
+// and here are the presses, the sounds and the choice of the letter.
 (() => {
   const LETTERS = [
     ['א', 'אָלֶף'], ['ב', 'בֵּית'], ['ג', 'גִּימֵל'], ['ד', 'דָּלֶת'], ['ה', 'הֵא'], ['ו', 'וָו'],
@@ -6,30 +7,20 @@
     ['מ', 'מֵם'], ['נ', 'נוּן'], ['ס', 'סָמֶךְ'], ['ע', 'עַיִן'], ['פ', 'פֵּא'], ['צ', 'צָדִי'],
     ['ק', 'קוֹף'], ['ר', 'רֵישׁ'], ['ש', 'שִׁין'], ['ת', 'תָּו'],
   ];
-  const COUNT = LETTERS.length;
-  const STEP = 360 / COUNT;
-  const SPEED = 22; // letters per second while spinning
 
   const screen = document.querySelector('#wheel');
-  const drum = screen.querySelector('.drum');
+  const canvas = screen.querySelector('.reel');
   const button = screen.querySelector('.spin');
   const result = screen.querySelector('.result');
+  const chosen = screen.querySelector('.chosen'); // the round reads its letter from here
 
-  drum.append(...LETTERS.map(([letter], i) => {
-    const face = document.createElement('span');
-    face.append(Object.assign(document.createElement('b'), { textContent: letter }));
-    face.style.transform = `rotateX(${-i * STEP}deg) translateZ(var(--radius))`;
-    return face;
-  }));
-
-  let state = 'idle'; // idle (at alef) | starting | spinning | stopping | again | landed
-  let position = 0;   // in letters, keeps growing
-  let last = 0;
-  let stop = null;
+  let state = 'idle'; // idle (at alef) | starting | spinning | stopping | landed
   let audio = null;
+  let reel = null;
 
-  function render() {
-    drum.style.transform = `translateZ(calc(-1 * var(--radius))) rotateX(${position * STEP}deg)`;
+  // drawn only once it is needed, while the player reads the categories
+  function prepare() {
+    reel ??= window.LetterWheel.mount(canvas, { letters: LETTERS.map(([letter]) => letter), onTick: tick, onLand: land });
   }
 
   function beep(frequency, delay, length, volume) {
@@ -89,6 +80,14 @@
     }) : element()));
   }
 
+  // the phone's own voice, only when the recording cannot be played
+  function say(text) {
+    if (!window.speechSynthesis) return;
+    const words = new SpeechSynthesisUtterance(text);
+    words.lang = 'he-IL';
+    window.speechSynthesis.speak(words);
+  }
+
   function announce(index) {
     const base = `sounds/${String(index + 1).padStart(2, '0')}`;
     const spoken = playFile(`${base}.wav`)
@@ -107,22 +106,6 @@
     return Promise.race([spoken, new Promise((done) => setTimeout(done, 3000))]);
   }
 
-  function frame(now) {
-    const before = Math.round(position);
-    if (state === 'spinning') {
-      position += SPEED * Math.min((now - last) / 1000, 0.05);
-      last = now;
-    } else {
-      const t = Math.min((now - stop.start) / stop.duration, 1);
-      position = stop.from + stop.distance * (1 - (1 - t) ** 3);
-      screen.classList.toggle('blur', t < 0.3);
-      if (t === 1) return land();
-    }
-    if (Math.round(position) !== before) tick();
-    render();
-    requestAnimationFrame(frame);
-  }
-
   // The letter of the previous round is kept, also after a reload.
   const LAST_KEY = 'eretz-ir-last-letter';
   let previous = null;
@@ -132,101 +115,81 @@
     // private mode: only this visit is remembered
   }
 
-  function land() {
-    position = Math.round(position);
-    render();
+  function land(index) {
     state = 'landed';
-    screen.classList.remove('blur');
+    screen.classList.remove('moving');
     screen.classList.add('landed');
-    const [letter, name] = LETTERS[position % COUNT];
-    if (letter === previous) {
-      // same letter as last round: show it, then spin again
-      result.textContent = `שוב ${name}! עוד סיבוב`;
-      beep(200, 0, 0.4, 0.2);
-      state = 'again';
-      setTimeout(() => {
-        button.disabled = false;
-        reset();
-        press();
-      }, 1500);
-      return;
-    }
+    const [letter, name] = LETTERS[index];
     previous = letter;
     try {
       localStorage.setItem(LAST_KEY, letter);
     } catch {}
-    drum.children[position % COUNT].classList.add('chosen');
+    chosen.textContent = letter;
     result.textContent = `${name}!`;
-    button.textContent = 'עוד פעם';
+    canvas.setAttribute('aria-label', letter);
     button.disabled = false;
-    drum.setAttribute('aria-label', letter);
     jingle();
-    setTimeout(() => announce(position % COUNT), 450);
+    setTimeout(() => announce(index), 450);
   }
 
   // Silent: back to alef, waiting for the next press.
   function reset() {
+    prepare();
+    reel.reset();
     state = 'idle';
-    position = 0;
-    render();
-    screen.classList.remove('landed');
-    drum.querySelector('.chosen')?.classList.remove('chosen');
+    screen.classList.remove('landed', 'moving');
+    chosen.textContent = '';
     result.textContent = '';
-    button.textContent = 'סובבו';
+    canvas.setAttribute('aria-label', 'גלגל אותיות');
+    button.disabled = false;
+    button.textContent = 'סובב';
   }
 
   function press() {
-    if (state === 'landed') {
-      reset();
-    } else if (state === 'idle') {
+    if (state === 'idle') {
+      prepare();
       unlockSound();
-      // the announcer calls alef, and only then the reel runs
+      // the announcer calls alef, and only then the drum runs
       state = 'starting';
-      result.textContent = 'אלף…';
+      screen.classList.add('moving');
       button.textContent = 'עצור!';
       button.disabled = true;
+      reel.charge();
       opening().then(() => {
         state = 'spinning';
         button.disabled = false;
-        last = performance.now();
-        screen.classList.add('blur');
-        requestAnimationFrame(frame);
+        reel.spin();
       });
     } else if (state === 'spinning') {
       state = 'stopping';
       button.disabled = true;
-      // land exactly on a letter, 14 to 35 letters further on
-      // while the word list covers only some letters, land on one of those
-      const open = LETTERS.map(([l], i) => i).filter((i) => window.WORDS?.[LETTERS[i][0]]?.length === window.CATEGORIES?.length && LETTERS[i][0] !== previous);
-      let target = Math.ceil(position + 14 + Math.random() * COUNT);
-      if (open.length) {
-        const wanted = open[Math.floor(Math.random() * open.length)];
-        while (target % COUNT !== wanted) target += 1;
-      }
-      const distance = target - position;
-      stop = {
-        from: position,
-        distance,
-        start: performance.now(),
-        duration: (3 * distance / SPEED) * 1000, // starts at the current speed
-      };
+      // a letter that has words, and never the one of the previous round
+      const all = LETTERS.map((_, i) => i).filter((i) => LETTERS[i][0] !== previous);
+      const open = all.filter((i) => window.WORDS?.[LETTERS[i][0]]?.length === window.CATEGORIES?.length);
+      const from = open.length ? open : all;
+      reel.stop(from[Math.floor(Math.random() * from.length)], 10 + Math.floor(Math.random() * 6));
     }
   }
 
   button.addEventListener('click', press);
-  // a tap on the reel does the same as the button
-  screen.querySelector('.window').addEventListener('click', () => {
+  // another letter instead of the one that came out
+  screen.querySelector('.respin').addEventListener('click', () => {
+    reset();
+    press();
+  });
+  // a tap on the drum does the same as the button
+  canvas.addEventListener('click', () => {
     if (!button.disabled) press();
   });
   document.addEventListener('keydown', (event) => {
-    if (event.code !== 'Space' || screen.hidden) return;
+    if (event.code !== 'Space' || screen.hidden || state === 'landed') return;
     event.preventDefault();
     if (!event.repeat) press();
   });
   document.addEventListener('keyup', (event) => {
-    if (event.code === 'Space' && !screen.hidden) event.preventDefault();
+    if (event.code === 'Space' && !screen.hidden && state !== 'landed') event.preventDefault();
   });
 
   window.speechSynthesis?.getVoices(); // voices load lazily
-  render();
+  window.Wheel = { prepare, reset };
 })();
