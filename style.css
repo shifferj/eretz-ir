@@ -384,13 +384,13 @@ body:has(.dark:not([hidden])) { background: #14131A; }
 .timepick { flex: none; appearance: none; -webkit-appearance: none; width: 83px; height: 48px; padding: 0; border: 0; border-radius: 24px; background: #2B2A34; color: #fff; font: 900 24px var(--body); text-align: center; text-align-last: center; direction: ltr; cursor: pointer; }
 .timepick option { color: #14131A; background: #fff; }
 .lead { flex: none; margin: 20px 12px 0; font-size: clamp(20px, 6.4vw, 25px); line-height: 1; font-weight: 700; letter-spacing: -.3px; }
-.big {
+.dark .big {
   flex: none; align-self: stretch; height: 88px; margin: 14px 18px calc(22px + max(12px, env(safe-area-inset-bottom)));
   border: 0; border-radius: 44px; background: #22E06B; color: #14131A; font: 900 38px var(--body); letter-spacing: -.5px;
   box-shadow: 0 12px 0 #0B8A3C, inset 0 5px 0 #A8FBC7, inset 0 -4px 0 rgba(0,0,0,.12); transition: transform .08s, box-shadow .08s;
 }
-.big:active:not(:disabled) { transform: translateY(9px); box-shadow: 0 3px 0 #0B8A3C, inset 0 5px 0 #A8FBC7; }
-.big:disabled { cursor: default; }
+.dark .big:active:not(:disabled) { transform: translateY(9px); box-shadow: 0 3px 0 #0B8A3C, inset 0 5px 0 #A8FBC7; }
+.dark .big:disabled { cursor: default; }
 
 /* לפני הסיבוב: הקטגוריות כמו מדבקות טקסט, ממלאות את הגובה */
 .labels { flex: 1; min-height: 0; container-type: size; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; margin: 14px 10px 0; list-style: none; }

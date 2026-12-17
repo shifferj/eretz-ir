@@ -11,7 +11,7 @@ function screenLogo(id) {
   try {
     stopScreenLogo = window.CityPlanet.mount(box);
   } catch {
-    box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=3" alt="">';
+    box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=4" alt="">';
   }
 }
 
@@ -106,7 +106,7 @@ const logoBox = document.getElementById('homeLogo');
 try {
   stopLogo = window.CityPlanet.mount(logoBox);
 } catch {
-  logoBox.innerHTML = '<img src="art/logo/logo-sticker.webp?v=3" alt="" width="100" height="100">';
+  logoBox.innerHTML = '<img src="art/logo/logo-sticker.webp?v=4" alt="" width="100" height="100">';
 }
 
 document.querySelector('#open .play').addEventListener('click', () => {
