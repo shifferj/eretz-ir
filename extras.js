@@ -8,7 +8,19 @@
     ['ל', 'שם של בן', 2, 'לביא,לאון,לואיס,לב,ליאו,לוטן,לירז,ליעד,לידור'],
     ['ל', 'אישיות מפורסמת', 1, 'לינקולן'],
     ['ל', 'מאכל', 2, 'לאפה עם שיפוד'],
+    ['ח', 'מקצוע', 2, 'חשב שכר,חשבת שכר'],
+    ['ש', 'צומח', 2, 'שיבולת,שבולת,שיבולת שועל,שבולת שועל'],
   ];
+  // words the automatic list got wrong (not a profession): taken out
+  const REMOVE = [
+    ['פ', 'מקצוע', 'פיתיה,פיזיותרפיה,פסיכודינמיקה,פודיאטריה,פוליטרוק,פרינקיפים,פרוונות,פיתום,פסיכולוגיית העצמי,פחלוץ'],
+  ];
+  for (const [letter, name, words] of REMOVE) {
+    const lists = window.WORDS[letter]?.[window.CATEGORIES.indexOf(name)];
+    if (!lists) continue;
+    const gone = words.split(',');
+    for (let i = 0; i < 3; i++) lists[i] = lists[i].split(',').filter((w) => w && !gone.includes(w)).join(',');
+  }
   // other ways to write the same answer
   Object.assign(window.ALIASES ??= {}, { 'לינקולין': 'לינקולן', 'לינקוליין': 'לינקולן', 'ליקולן': 'לינקולן' });
 
