@@ -35,12 +35,13 @@
     const i = [...list.children].indexOf(row);
     const box = row.querySelector('.hint');
     const letter = screen.querySelector('.badge').textContent;
-    const prefix = window.Scoring.hint(letter, picked[i]);
+    const opened = window.Scoring.hint(letter, picked[i]);
+    const prefix = opened?.prefix;
     if (!prefix) {
       box.textContent = 'אין'; // nothing to open here, and nothing is charged
       return;
     }
-    hinted[i] = true;
+    hinted[i] = opened.word; // a word, so the results can show it if the hint did not help
     box.textContent = '';
     if (!inputs[i].value.startsWith(prefix)) inputs[i].value = prefix;
     inputs[i].focus();

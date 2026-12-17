@@ -388,3 +388,4 @@ form .play { margin-top: 8px; }
 .confirm { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; }
 .confirm p { flex: 1; font: 400 16px var(--body); }
 .confirm .suggest { grid-column: auto; min-width: 64px; }
+.given { color: #c0392b; font-style: normal; }

@@ -16,14 +16,20 @@
   const placeName = (word) => word.trim().replace(/^(ה?אוקיינוס|ה?אגם|ה?מדבר|ה?נהר|ה?נחל|ה?עמק|בקעת|ה?בקעה|ה?ים|ה?הר|הרי|מפרץ|מפל|מצר|האי|אי)\s+/, '');
 
   // A hint opens one more letter of an easy word; rarer words only if there is no easy one.
-  // Never the last letter, so it is not the whole answer.
+  // Never the last letter, so it is not the whole answer. The whole word is kept, to show it when the hint did not help.
   function hint(letter, category) {
     const place = window.CATEGORIES[category] === 'מקום בטבע';
     for (const tier of tiers(letter, category)) {
       const open = tier
         .map((word) => (place ? placeName(word) : word))
         .filter((word) => word.startsWith(letter) && word.length > 2 && word[1] !== ' ');
-      if (open.length) return open[Math.floor(Math.random() * open.length)].slice(0, 2);
+      if (open.length) {
+        // one word is a clearer hint (and a clearer answer to show) than a long name
+        const single = open.filter((word) => !word.includes(' '));
+        const pool = single.length ? single : open;
+        const word = pool[Math.floor(Math.random() * pool.length)];
+        return { prefix: word.slice(0, 2), word };
+      }
     }
     return null;
   }
@@ -211,6 +217,15 @@
       const words = item.querySelectorAll('b');
       words[0].textContent = row.mine.word || 'ריק';
       words[1].textContent = row.his.word || 'ריק';
+      // a hint that did not help: the computer's word, in red, so it is clear who gave it and that it earns nothing
+      if (row.hinted && row.hintWord && !(row.mine.points > 0)) {
+        const given = document.createElement('em');
+        given.className = 'given';
+        if (row.mine.word.length <= 2) words[0].textContent = row.hintWord;
+        given.textContent = `התשובה מהמחשב: ${row.hintWord}`;
+        item.querySelector('.cell').append(given);
+        if (row.mine.word.length <= 2) words[0].classList.add('given');
+      }
       if (animate) item.style.animationDelay = `${i * 0.5}s`;
       else item.style.animation = 'none';
       // an objection for each answer the list does not know, one at a time
@@ -274,6 +289,7 @@
     rows.forEach((row, i) => {
       row.bonus = speedBonus(written[i] ?? Infinity);
       row.hinted = Boolean(hinted[i]);
+      row.hintWord = typeof hinted[i] === 'string' ? hinted[i] : ''; // the word the computer opened
     });
     // answers the list does not know are kept on this device, for the owner to read later
     const stamp = Date.now();
