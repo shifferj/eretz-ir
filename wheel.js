@@ -101,6 +101,12 @@
     return Promise.race([spoken, new Promise((done) => setTimeout(done, 2500))]);
   }
 
+  // The festive opening call when the spin starts (alef itself stays short at the stop).
+  function opening() {
+    const spoken = playFile('sounds/opening.mp3').catch(() => announce(0));
+    return Promise.race([spoken, new Promise((done) => setTimeout(done, 3000))]);
+  }
+
   function frame(now) {
     const before = Math.round(position);
     if (state === 'spinning') {
@@ -179,7 +185,7 @@
       result.textContent = 'אלף…';
       button.textContent = 'עצור!';
       button.disabled = true;
-      announce(0).then(() => {
+      opening().then(() => {
         state = 'spinning';
         button.disabled = false;
         last = performance.now();
