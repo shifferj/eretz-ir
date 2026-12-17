@@ -31,6 +31,61 @@
       <button class="again" id="introAgain" type="button">עוד פעם</button>
     </div>
 
+    <!-- ציור זמני של ליאם: מסך הסיבוב מעתיק אותו (round.js), לא מוצג כאן -->
+    <div hidden>
+      <svg class="liam" viewBox="0 0 360 300" role="img" aria-label="ליאם, גיימר עם משקפיים עבים, חולצת משבצות ואוזניות">
+        <defs>
+          <pattern id="plaid" width="26" height="26" patternUnits="userSpaceOnUse">
+            <rect width="26" height="26" fill="#cfe6dc"/>
+            <rect width="8" height="26" fill="#6fae9b" opacity=".45"/>
+            <rect width="26" height="8" fill="#6fae9b" opacity=".45"/>
+            <rect x="17" width="2" height="26" fill="#e0785f" opacity=".7"/>
+            <rect y="17" width="26" height="2" fill="#e0785f" opacity=".7"/>
+          </pattern>
+        </defs>
+
+        <!-- גוף ושרוולים -->
+        <path d="M84 300 C84 214 118 180 180 180 C242 180 276 214 276 300 Z" fill="url(#plaid)" stroke="#22344a" stroke-width="4"/>
+        <path d="M110 208 C76 222 62 258 70 288 L112 288 C112 262 118 244 132 232" fill="url(#plaid)" stroke="#22344a" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M250 208 C284 222 298 258 290 288 L248 288 C248 262 242 244 228 232" fill="url(#plaid)" stroke="#22344a" stroke-width="4" stroke-linejoin="round"/>
+
+        <!-- צוואר, צווארון וכפתורים עד למעלה -->
+        <rect x="160" y="160" width="40" height="34" fill="#f2c9a5" stroke="#22344a" stroke-width="4"/>
+        <path d="M156 184 L180 196 L166 214 L148 192 Z M204 184 L180 196 L194 214 L212 192 Z" fill="#eef7f3" stroke="#22344a" stroke-width="4" stroke-linejoin="round"/>
+        <g fill="#22344a"><circle cx="180" cy="200" r="4"/><circle cx="180" cy="224" r="4"/><circle cx="180" cy="250" r="4"/><circle cx="180" cy="276" r="4"/></g>
+
+        <!-- ראש, שיער ואוזניות בלי מיקרופון -->
+        <path d="M122 92 C122 46 148 32 180 32 C212 32 238 46 238 92 C238 140 214 174 180 174 C146 174 122 140 122 92 Z" fill="#f2c9a5" stroke="#22344a" stroke-width="4"/>
+        <path d="M122 88 C112 46 146 18 184 24 C224 18 248 50 238 90 C228 66 214 58 204 56 C190 68 158 72 138 62 C128 68 124 76 122 88 Z" fill="#7a4a35" stroke="#22344a" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M112 96 C104 -2 256 -2 248 96" fill="none" stroke="#3d5672" stroke-width="10" stroke-linecap="round"/>
+        <rect x="100" y="84" width="26" height="46" rx="12" fill="#3d5672" stroke="#22344a" stroke-width="4"/>
+        <rect x="234" y="84" width="26" height="46" rx="12" fill="#3d5672" stroke="#22344a" stroke-width="4"/>
+
+        <!-- משקפיים מגדילות -->
+        <g fill="#f4fbff" stroke="#22344a" stroke-width="8">
+          <circle cx="153" cy="106" r="24"/>
+          <circle cx="207" cy="106" r="24"/>
+        </g>
+        <path d="M177 102 Q180 97 183 102" fill="none" stroke="#22344a" stroke-width="6"/>
+        <g class="eyes" fill="#22344a">
+          <circle cx="155" cy="108" r="12"/>
+          <circle cx="205" cy="108" r="12"/>
+          <circle cx="159" cy="103" r="4" fill="#fff"/>
+          <circle cx="209" cy="103" r="4" fill="#fff"/>
+        </g>
+        <path d="M180 126 q7 12 -4 14" fill="none" stroke="#22344a" stroke-width="4" stroke-linecap="round"/>
+        <path d="M162 151 q18 12 38 -3" fill="none" stroke="#22344a" stroke-width="4" stroke-linecap="round"/>
+
+        <!-- ידיים ועט דיגיטלי -->
+        <g fill="#f2c9a5" stroke="#22344a" stroke-width="4">
+          <ellipse cx="92" cy="288" rx="23" ry="12"/>
+          <ellipse cx="268" cy="288" rx="23" ry="12"/>
+        </g>
+        <path d="M262 288 L292 244" stroke="#22344a" stroke-width="11" stroke-linecap="round"/>
+        <path d="M262 288 L292 244" stroke="#f4b740" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+    </div>
+
     <button class="play" type="button">כנס למשחק!</button>
   </main>
 
