@@ -23,8 +23,6 @@ const form = document.querySelector('#about form');
 const stage = document.getElementById('stage');
 const introVid = document.getElementById('introVid');
 const loopVid = document.getElementById('loopVid');
-const idleVid = document.getElementById('idleVid');
-const SEEN_KEY = 'eretz-ir-intro-seen';
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const playBtn = document.querySelector('#open .play');
@@ -35,49 +33,56 @@ function stageState(state) {
 }
 
 function startLoop() {
-  idleVid.pause();
   introVid.pause();
   stageState('loop');
   loopVid.currentTime = 0;
   if (!calm) loopVid.play().catch(() => {});
 }
 
-function playIntro() {
-  idleVid.pause();
+// Liam starts talking by himself. A phone blocks sound until the first tap:
+// then he plays silently with a speaker sign, and the tap starts him over with sound.
+let heard = false;
+
+function playWithSound() {
+  heard = true;
   loopVid.pause();
-  introVid.currentTime = 0;
   introVid.muted = false;
+  introVid.currentTime = 0;
+  stage.dataset.sound = 'on';
   stageState('intro');
-  introVid.play().catch(() => stageState('still'));
+  return introVid.play();
+}
+
+function autoStart() {
+  if (calm) {
+    stage.dataset.sound = 'off';
+    return;
+  }
+  playWithSound().catch(() => {
+    if (!introVid.paused) return; // a tap already started him
+    heard = false;
+    stage.dataset.sound = 'off';
+    introVid.muted = true;
+    introVid.play().catch(() => {});
+  });
 }
 
 function stopMedia() {
-  idleVid.pause();
   introVid.pause();
   loopVid.pause();
 }
 
-introVid.addEventListener('ended', () => {
-  try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* private mode */ }
-  startLoop();
-});
-document.getElementById('introStart').addEventListener('click', playIntro);
-stage.addEventListener('click', (event) => {
-  if (stage.dataset.state === 'idle' && !event.target.closest('button')) playIntro();
-});
-document.getElementById('introSkip').addEventListener('click', () => {
-  try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* private mode */ }
-  startLoop();
+introVid.addEventListener('ended', startLoop);
+document.getElementById('introSkip').addEventListener('click', startLoop);
+document.getElementById('open').addEventListener('click', (event) => {
+  if (heard || event.target.closest('.play, .introskip')) return;
+  playWithSound().catch(() => {});
 });
 // a video that cannot load: keep the still picture, the game works as usual
 introVid.addEventListener('error', () => stageState('still'));
-idleVid.addEventListener('error', () => stageState('still'));
-if (calm) idleVid.pause();
 loopVid.addEventListener('error', () => stageState('still'));
 
-let seen = false;
-try { seen = localStorage.getItem(SEEN_KEY) === '1'; } catch { /* private mode */ }
-if (seen) startLoop();
+if (!document.getElementById(location.hash.slice(1))) autoStart();
 
 // the spinning logo: one at a time, stopped when the home screen is left
 let stopLogo = null;
@@ -85,7 +90,7 @@ const logoBox = document.getElementById('homeLogo');
 try {
   stopLogo = window.CityPlanet.mount(logoBox);
 } catch {
-  logoBox.innerHTML = '<img src="art/logo/logo-sticker.webp?v=1" alt="" width="100" height="100">';
+  logoBox.innerHTML = '<img src="art/logo/logo-sticker.webp?v=2" alt="" width="100" height="100">';
 }
 
 document.querySelector('#open .play').addEventListener('click', () => {

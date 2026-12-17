@@ -415,28 +415,25 @@ form .play { margin-top: 8px; }
   object-fit: contain;
   background: #fff;
 }
-.stage .idle { visibility: hidden; }
-.stage[data-state="idle"] .idle { visibility: visible; }
-.stage[data-state="idle"] .intro,
-.stage[data-state="idle"] .loop,
 .stage[data-state="intro"] .loop,
+.stage[data-state="still"] .loop,
 .stage[data-state="loop"] .intro { visibility: hidden; }
-.startbtn {
+/* הטלפון חסם קול: סימן רמקול, נגיעה בכל מקום מפעילה */
+.soundbtn {
   position: absolute;
-  bottom: 6px;
-  inset-inline-start: 6px;
-  min-height: 40px;
-  padding: 0 16px;
-  border: 2px solid var(--ink);
-  border-radius: 20px;
-  background: var(--sun);
-  color: var(--ink);
-  font-family: var(--body);
-  font-size: 15px;
-  box-shadow: 0 3px 0 var(--ink);
+  top: 8px;
+  left: 8px;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #14131A;
+  color: #fff;
   cursor: pointer;
 }
-.startbtn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.soundbtn:focus-visible { outline: 4px solid #FFC400; outline-offset: 2px; }
 .introskip {
   position: absolute;
   top: 6px;
@@ -451,18 +448,18 @@ form .play { margin-top: 8px; }
   font-size: 15px;
   cursor: pointer;
 }
-.stage:not([data-state="idle"]) .startbtn,
 .stage:not([data-state="intro"]) .introskip,
-.stage[data-state="still"] .startbtn { display: none; }
-.stage[data-state="idle"] { cursor: pointer; }
+.stage[data-sound="off"] .introskip,
+.stage[data-sound="on"] .soundbtn,
+.stage[data-state="still"] .soundbtn { display: none; }
+.stage[data-sound="off"] { cursor: pointer; }
 
 /* מסך הבית החדש */
 body:has(#open:not([hidden])) { background: #14131A; }
 #open { position: relative; height: 100dvh; min-height: 480px; padding: 0; overflow: hidden; background: #14131A; color: #14131A; }
 .homelogo { position: absolute; top: 6px; right: 6px; width: 100px; height: 100px; }
 .homelogo img { width: 100%; height: 100%; display: block; }
-#open .introskip, #open .startbtn { top: 6px; bottom: auto; inset-inline-start: auto; left: 6px; min-height: 36px; padding: 0 12px; font-size: 14px; }
-#open .stage[data-state="idle"] .startbtn { top: 6px; bottom: auto; }
+#open .introskip { top: 6px; bottom: auto; inset-inline-start: auto; left: 6px; min-height: 36px; padding: 0 12px; font-size: 14px; }
 .bottom { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px 18px 30px; }
 #open .play {
   width: 100%; height: 122px; min-height: 0; margin: 0; border: 0; border-radius: 61px;

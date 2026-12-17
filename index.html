@@ -10,17 +10,18 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&family=Secular+One&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=1">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
   <main class="screen" id="open">
     <h1 class="sr-only" tabindex="-1">ארץ עיר</h1>
 
-    <div class="stage" id="stage" data-state="idle">
-      <video class="vid idle" id="idleVid" src="characters/liam/intro/liam-idle.mp4?v=1" poster="characters/liam/intro/liam-poster.jpg?v=1" muted loop autoplay playsinline preload="auto" aria-hidden="true"></video>
-      <video class="vid intro" id="introVid" src="characters/liam/intro/liam-intro-king2.mp4?v=1" poster="characters/liam/intro/liam-poster-king2.jpg?v=1" playsinline preload="auto" aria-label="ליאם מציג את עצמו"></video>
-      <video class="vid loop" id="loopVid" src="characters/liam/intro/liam-loop-king2.mp4?v=1" muted loop playsinline preload="auto" aria-hidden="true"></video>
-      <button class="startbtn" id="introStart" type="button" aria-label="הפעל את הפתיח של ליאם">▶ הקש לשמוע</button>
+    <div class="stage" id="stage" data-state="intro" data-sound="on">
+      <video class="vid intro" id="introVid" src="characters/liam/intro/liam-intro-king2.mp4?v=2" poster="characters/liam/intro/liam-poster-king2.jpg?v=2" playsinline preload="auto" aria-label="ליאם מציג את עצמו"></video>
+      <video class="vid loop" id="loopVid" src="characters/liam/intro/liam-loop-king2.mp4?v=2" muted loop playsinline preload="auto" aria-hidden="true"></video>
+      <button class="soundbtn" id="introSound" type="button" aria-label="הפעל קול">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500Z" fill="currentColor"/><path d="m16 9.500 5 5m0-5-5 5"/></svg>
+      </button>
       <button class="introskip" id="introSkip" type="button">דלג</button>
     </div>
 
@@ -205,20 +206,20 @@
     <button class="play next" type="button"></button>
   </main>
 
-  <script src="art/logo/city-globe.js?v=1"></script>
-  <script src="app.js?v=1"></script>
-  <script src="words.js?v=1"></script>
-  <script src="bigwords.js?v=1"></script>
-  <script src="names.js?v=1"></script>
-  <script src="foods.js?v=1"></script>
-  <script src="extras.js?v=1"></script>
-  <script src="wheel.js?v=1"></script>
-  <script src="pick.js?v=1"></script>
-  <script src="round.js?v=1"></script>
-  <script src="check.js?v=1"></script>
-  <script src="unknown.js?v=1"></script>
-  <script src="results.js?v=1"></script>
-  <script src="match.js?v=1"></script>
-  <script src="stats.js?v=1"></script>
+  <script src="art/logo/city-globe.js?v=2"></script>
+  <script src="app.js?v=2"></script>
+  <script src="words.js?v=2"></script>
+  <script src="bigwords.js?v=2"></script>
+  <script src="names.js?v=2"></script>
+  <script src="foods.js?v=2"></script>
+  <script src="extras.js?v=2"></script>
+  <script src="wheel.js?v=2"></script>
+  <script src="pick.js?v=2"></script>
+  <script src="round.js?v=2"></script>
+  <script src="check.js?v=2"></script>
+  <script src="unknown.js?v=2"></script>
+  <script src="results.js?v=2"></script>
+  <script src="match.js?v=2"></script>
+  <script src="stats.js?v=2"></script>
 </body>
 </html>
