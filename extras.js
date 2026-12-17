@@ -31,6 +31,21 @@
     const gone = words.split(',');
     for (let i = 0; i < 3; i++) lists[i] = lists[i].split(',').filter((w) => w && !gone.includes(w)).join(',');
   }
+  // words Liam must not pick (too odd, too obscure, or not really the category), though they stay valid answers
+  const NOT_EASY = {
+    'חי': 'שחרור,שפיריות,שרקן,שנבוב,שלך,לטאות,חלזונות,עופות,רכיכות,צדפות,ברכייה,ברווזן,חדשן,דג-חרב,מנעלן,לבנתן,ניבתן,פנק,קאק,קרקיר,קאקאפו,קטלן,קזואר,גרגרן,אונדטרה',
+    'צומח': 'טיגריס',
+    'עיר': 'במקו,דורס,לובז,אדירנה,בנג\'ול,ביסאו,ברזוויל,טמפרה,טהימפהו,לומה,לוסקה,לואנדה,הארארה,וינדהוק,נג\'מנה,יאונדה,קמפלה,קיטו,קישינב,גלאזגו,בריזבן,טשקנט,מנאמה',
+    'מאכל': 'איירן,גולש',
+    'מקצוע': 'אריגה,קדרות,אביר,גיישה,לייקה,נינג\'ה,סמוראי,אחיות',
+  };
+  for (const [name, words] of Object.entries(NOT_EASY)) {
+    const at = window.CATEGORIES.indexOf(name);
+    const gone = words.split(',');
+    for (const letter of Object.keys(window.EASY ?? {})) {
+      window.EASY[letter][at] = window.EASY[letter][at].split(',').filter((w) => w && !gone.includes(w)).join(',');
+    }
+  }
   // other ways to write the same answer
   Object.assign(window.ALIASES ??= {}, { 'לינקולין': 'לינקולן', 'לינקוליין': 'לינקולן', 'ליקולן': 'לינקולן', 'פיזורתרפיסט': 'פיזיותרפיסט', 'יקינטון': 'יקינתון', 'פיזיוטרפיסט': 'פיזיותרפיסט' });
 
