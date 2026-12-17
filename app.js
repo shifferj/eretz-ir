@@ -20,7 +20,67 @@ function finish(profile) {
 const form = document.querySelector('#about form');
 
 // no age screen: the game starts straight from the opening (the #about markup stays hidden, unused)
-document.querySelector('#open .play').addEventListener('click', () => finish({}));
+const stage = document.getElementById('stage');
+const introVid = document.getElementById('introVid');
+const loopVid = document.getElementById('loopVid');
+const idleVid = document.getElementById('idleVid');
+const SEEN_KEY = 'eretz-ir-intro-seen';
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function stageState(state) {
+  stage.dataset.state = state;
+}
+
+function startLoop() {
+  idleVid.pause();
+  introVid.pause();
+  stageState('loop');
+  loopVid.currentTime = 0;
+  if (!calm) loopVid.play().catch(() => {});
+}
+
+function playIntro() {
+  idleVid.pause();
+  loopVid.pause();
+  introVid.currentTime = 0;
+  introVid.muted = false;
+  stageState('intro');
+  introVid.play().catch(() => stageState('still'));
+}
+
+function stopMedia() {
+  idleVid.pause();
+  introVid.pause();
+  loopVid.pause();
+}
+
+introVid.addEventListener('ended', () => {
+  try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* private mode */ }
+  startLoop();
+});
+document.getElementById('introStart').addEventListener('click', playIntro);
+stage.addEventListener('click', (event) => {
+  if (stage.dataset.state === 'idle' && !event.target.closest('button')) playIntro();
+});
+document.getElementById('introAgain').addEventListener('click', playIntro);
+document.getElementById('introSkip').addEventListener('click', () => {
+  try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* private mode */ }
+  startLoop();
+});
+// a video that cannot load: keep the still picture, the game works as usual
+introVid.addEventListener('error', () => stageState('still'));
+idleVid.addEventListener('error', () => stageState('still'));
+if (calm) idleVid.pause();
+loopVid.addEventListener('error', () => stageState('still'));
+
+let seen = false;
+try { seen = localStorage.getItem(SEEN_KEY) === '1'; } catch { /* private mode */ }
+if (seen) startLoop();
+
+document.querySelector('#open .play').addEventListener('click', () => {
+  stopMedia();
+  finish({});
+});
 document.querySelector('.skip').addEventListener('click', () => {
   form.reset();
   finish({});
