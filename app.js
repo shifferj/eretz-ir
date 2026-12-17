@@ -65,7 +65,6 @@ document.getElementById('introStart').addEventListener('click', playIntro);
 stage.addEventListener('click', (event) => {
   if (stage.dataset.state === 'idle' && !event.target.closest('button')) playIntro();
 });
-document.getElementById('introAgain').addEventListener('click', playIntro);
 document.getElementById('introSkip').addEventListener('click', () => {
   try { localStorage.setItem(SEEN_KEY, '1'); } catch { /* private mode */ }
   startLoop();
@@ -80,8 +79,19 @@ let seen = false;
 try { seen = localStorage.getItem(SEEN_KEY) === '1'; } catch { /* private mode */ }
 if (seen) startLoop();
 
+// the spinning logo: one at a time, stopped when the home screen is left
+let stopLogo = null;
+const logoBox = document.getElementById('homeLogo');
+try {
+  stopLogo = window.CityPlanet.mount(logoBox);
+} catch {
+  logoBox.innerHTML = '<img src="art/logo/logo-sticker.webp" alt="" width="100" height="100">';
+}
+
 document.querySelector('#open .play').addEventListener('click', () => {
   stopMedia();
+  if (typeof stopLogo === 'function') stopLogo();
+  stopLogo = null;
   finish({});
 });
 document.querySelector('.skip').addEventListener('click', () => {

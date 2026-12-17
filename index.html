@@ -4,23 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#e6eef4">
+  <meta name="theme-color" content="#14131A">
   <title>ארץ־עיר</title>
   <meta name="claude:search" content="משחק ארץ־עיר בעברית בשלב בנייה: מסך פתיחה, שאלת גיל וגלגל אותיות בסגנון מכונת מזל עם כרוז. נוגעים כדי לסובב ולעצור.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Secular+One&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&family=Secular+One&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main class="screen" id="open">
-    <div class="logo" role="img" aria-label="ארץ עיר">
-      <span>ארץ</span>
-      <span>עיר</span>
-    </div>
-
-    <h1>יש לך אומץ מול ליאם?</h1>
-    <p class="sub">אות אחת, הקטגוריות שלכם, ושעון שרץ.</p>
+    <h1 class="sr-only" tabindex="-1">ארץ עיר</h1>
 
     <div class="stage" id="stage" data-state="idle">
       <video class="vid idle" id="idleVid" src="characters/liam/intro/liam-idle.mp4" poster="characters/liam/intro/liam-poster.jpg" muted loop autoplay playsinline preload="auto" aria-hidden="true"></video>
@@ -28,8 +22,9 @@
       <video class="vid loop" id="loopVid" src="characters/liam/intro/liam-loop-king2.mp4" muted loop playsinline preload="auto" aria-hidden="true"></video>
       <button class="startbtn" id="introStart" type="button" aria-label="הפעל את הפתיח של ליאם">▶ הקש לשמוע</button>
       <button class="introskip" id="introSkip" type="button">דלג</button>
-      <button class="again" id="introAgain" type="button">עוד פעם</button>
     </div>
+
+    <div class="homelogo" id="homeLogo" role="img" aria-label="ארץ עיר"></div>
 
     <!-- ציור זמני של ליאם: מסך הסיבוב מעתיק אותו (round.js), לא מוצג כאן -->
     <div hidden>
@@ -86,7 +81,9 @@
       </svg>
     </div>
 
-    <button class="play" type="button">כנס למשחק!</button>
+    <div class="bottom" id="homeBottom">
+      <button class="play" type="button"><span class="small">יאללה בוא לשחק</span><span class="big">ארץ עיר!!</span></button>
+    </div>
   </main>
 
   <main class="screen" id="about" hidden>
@@ -169,11 +166,13 @@
 
   <main class="screen" id="round" hidden>
     <h1 class="sr-only" tabindex="-1">סיבוב</h1>
-    <header class="bar">
-      <div class="badge" aria-label="האות"></div>
+    <header class="top">
+      <div class="roundlogo" id="roundLogo" role="img" aria-label="ארץ עיר"></div>
       <div class="clock" role="timer" aria-label="שניות שנותרו"></div>
+      <div class="roundliam" id="roundLiam"></div>
       <button class="done" type="button">סיימתי</button>
     </header>
+    <div class="badge" aria-label="האות"></div>
 
     <div class="rival">
       <div class="says">
@@ -182,7 +181,10 @@
       </div>
     </div>
 
-    <div class="answers"></div>
+    <div class="list">
+      <div class="answers"></div>
+      <div class="scrollbar" aria-hidden="true"><i></i></div>
+    </div>
 
     <button class="play again" type="button">לתוצאות</button>
   </main>
@@ -203,6 +205,7 @@
     <button class="play next" type="button"></button>
   </main>
 
+  <script src="art/logo/city-globe.js"></script>
   <script src="app.js"></script>
   <script src="words.js"></script>
   <script src="bigwords.js"></script>

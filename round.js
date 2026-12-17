@@ -12,6 +12,54 @@
   const bubble = screen.querySelector('.bubble');
   const done = screen.querySelector('.done');
   const again = screen.querySelector('.again');
+  const listBox = screen.querySelector('.list');
+  const thumb = screen.querySelector('.scrollbar i');
+  const fmt = (n) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
+
+  // Liam behind the table: the short video if it exists, otherwise the picture. Never blocks the game.
+  const liamBox = screen.querySelector('#roundLiam');
+  function showLiam() {
+    const still = '<img src="characters/liam/play/liam-phone-small.webp" alt="ליאם משחק מולך">';
+    liamBox.innerHTML = still;
+    const video = document.createElement('video');
+    video.src = 'characters/liam/play/liam-phone-45s.mp4';
+    video.muted = true;
+    video.loop = true;
+    video.autoplay = true;
+    video.playsInline = true;
+    video.setAttribute('aria-label', 'ליאם משחק מולך');
+    video.addEventListener('loadeddata', () => liamBox.replaceChildren(video));
+    video.addEventListener('error', () => {});
+    video.load();
+    video.play?.().catch(() => {});
+  }
+
+  // one spinning logo at a time
+  let stopLogo = null;
+  function showLogo() {
+    stopLogo?.();
+    const box = screen.querySelector('#roundLogo');
+    box.replaceChildren();
+    try {
+      stopLogo = window.CityPlanet.mount(box);
+    } catch {
+      stopLogo = null;
+      box.innerHTML = '<img src="art/logo/logo-sticker.webp" alt="">';
+    }
+  }
+  function hideLogo() {
+    if (typeof stopLogo === 'function') stopLogo();
+    stopLogo = null;
+  }
+
+  // the scroll bar that is always visible when the list scrolls
+  function bar() {
+    const { scrollTop, scrollHeight, clientHeight } = list;
+    thumb.style.height = `${(clientHeight / scrollHeight) * 100}%`;
+    thumb.style.top = `${(scrollTop / scrollHeight) * 100}%`;
+  }
+  list.addEventListener('scroll', bar, { passive: true });
+  new ResizeObserver(bar).observe(list);
 
   // Temporary Liam: a copy of the opening art. The pattern needs its own id,
   // because a pattern inside a hidden screen does not paint.
@@ -59,7 +107,11 @@
   }
 
   // finishing early is always allowed: every empty row costs points, so stopping is a tactic
-  const checkFull = () => (done.disabled = false);
+  const checkFull = () => {
+    done.disabled = false;
+    inputs.forEach((input, i) => list.children[i]?.classList.toggle('empty', !filled(input)));
+    screen.classList.toggle('full', inputs.length > 0 && inputs.every(filled));
+  };
 
   // the table and Liam's dots are rebuilt for every round
   function build() {
@@ -67,13 +119,15 @@
     seconds = window.Picked.seconds();
     list.replaceChildren(...picked.map((category, i) => {
       const row = document.createElement('label');
-      row.innerHTML = `<span>${window.CATEGORIES[category]}</span>
+      row.innerHTML = `<span${window.CATEGORIES[category].length > 10 ? ' class="long"' : ''}>${window.CATEGORIES[category]}</span>
         <input type="text" autocomplete="off" autocorrect="off" spellcheck="false"
                enterkeyhint="${i === picked.length - 1 ? 'done' : 'next'}">
         <i class="hint"><button type="button">רמז</button></i>`;
       return row;
     }));
     inputs = [...list.querySelectorAll('input')];
+    listBox.classList.toggle('more', picked.length > 5);
+    list.scrollTop = 0;
     dots.replaceChildren(...picked.map(() => document.createElement('i')));
   }
 
@@ -141,7 +195,7 @@
     const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
     if (left === shown) return;
     shown = left;
-    clock.textContent = left;
+    clock.textContent = fmt(left);
     while (plan.length && plan[0][0] <= seconds - left) plan.shift()[1]();
     if (left > 0 && left <= 10) {
       screen.classList.add('hurry');
@@ -179,7 +233,8 @@
     fillDots(0);
     planRival();
     shown = seconds;
-    clock.textContent = seconds;
+    clock.textContent = fmt(seconds);
+    showLiam();
     end = Date.now() + seconds * 1000;
     clearInterval(timer);
     timer = setInterval(tick, 200);
@@ -192,6 +247,8 @@
     audio?.resume();
     start(document.querySelector('#wheel .chosen').textContent);
     show('round');
+    showLogo();
+    bar();
     inputs[0].focus();
     caretToEnd(inputs[0]);
   });
@@ -217,17 +274,29 @@
     if (event.key !== 'Enter') return;
     event.preventDefault();
     const i = inputs.indexOf(event.target);
-    const next = inputs[i + 1] ?? inputs.find((input) => !filled(input));
-    next?.focus();
+    // the next empty row after this one, wrapping to the first empty one
+    const after = [...inputs.slice(i + 1), ...inputs.slice(0, i)];
+    after.find((input) => !filled(input))?.focus();
   });
   list.addEventListener('focusin', (event) => {
-    event.target.closest('label').scrollIntoView({ block: 'nearest' });
+    // only the list scrolls: keep the whole active row in view, and a part of the next one
+    const row = event.target.closest('label');
+    requestAnimationFrame(() => {
+      const peek = 26;
+      const top = row.offsetTop - peek;
+      const bottom = row.offsetTop + row.offsetHeight + peek;
+      if (top < list.scrollTop) list.scrollTo({ top, behavior: 'smooth' });
+      else if (bottom > list.scrollTop + list.clientHeight) list.scrollTo({ top: bottom - list.clientHeight, behavior: 'smooth' });
+      bar();
+    });
     // after the tap has placed the cursor, move it past the letter
     if (event.target.matches('input')) setTimeout(() => caretToEnd(event.target));
   });
 
   done.addEventListener('click', () => finish('כבר? נראה מה כתבת.'));
   again.addEventListener('click', () => {
+    hideLogo();
+    liamBox.querySelector('video')?.pause();
     window.showResults(
       screen.querySelector('.badge').textContent,
       picked,

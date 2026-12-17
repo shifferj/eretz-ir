@@ -22,7 +22,7 @@
   };
 
   // players are told, on the first screens
-  document.querySelector('#open .sub').insertAdjacentHTML('afterend', '<p class="note">התוצאות נשמרות בלי שם, כדי לשפר את המשחק.</p>');
+  document.getElementById('homeBottom').insertAdjacentHTML('beforeend', '<p class="homenote">התוצאות נשמרות בלי שם, כדי לשפר את המשחק.</p>');
   document.querySelector('#about .sub').textContent = 'כדי להתאים את המשחק. בלי שם ובלי פרטים מזהים.';
 
   const form = document.querySelector('#results .feedback');

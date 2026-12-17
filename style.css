@@ -401,18 +401,19 @@ form .play { margin-top: 8px; }
 /* מסך הפתיחה: הפתיח של ליאם והלולאה של היד */
 .stage {
   position: relative;
-  width: min(100%, 50vh);
+  width: 100%;
+  flex: 0 1 auto;
+  min-height: 0;
   aspect-ratio: 4 / 5;
-  margin: auto auto 0;
+  background: #fff;
 }
 .stage .vid {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  mix-blend-mode: multiply;
-  background: transparent;
+  object-fit: contain;
+  background: #fff;
 }
 .stage .idle { visibility: hidden; }
 .stage[data-state="idle"] .idle { visibility: visible; }
@@ -436,7 +437,7 @@ form .play { margin-top: 8px; }
   cursor: pointer;
 }
 .startbtn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
-.introskip, .again {
+.introskip {
   position: absolute;
   top: 6px;
   inset-inline-start: 6px;
@@ -452,15 +453,75 @@ form .play { margin-top: 8px; }
 }
 .stage:not([data-state="idle"]) .startbtn,
 .stage:not([data-state="intro"]) .introskip,
-.stage:not([data-state="loop"]) .again { display: none; }
 .stage[data-state="still"] .startbtn { display: none; }
 .stage[data-state="idle"] { cursor: pointer; }
 
+/* מסך הבית החדש */
+body:has(#open:not([hidden])) { background: #14131A; }
+#open { position: relative; height: 100dvh; min-height: 480px; padding: 0; overflow: hidden; background: #14131A; color: #14131A; }
+.homelogo { position: absolute; top: 6px; right: 6px; width: 100px; height: 100px; }
+.homelogo img { width: 100%; height: 100%; display: block; }
+#open .introskip, #open .startbtn { top: 6px; bottom: auto; inset-inline-start: auto; left: 6px; min-height: 36px; padding: 0 12px; font-size: 14px; }
+#open .stage[data-state="idle"] .startbtn { top: 6px; bottom: auto; }
+.bottom { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px 18px 30px; }
+#open .play {
+  width: 100%; height: 122px; min-height: 0; margin: 0; border: 0; border-radius: 61px;
+  background: #22E06B; color: #14131A; font-family: var(--body); font-weight: 900;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  box-shadow: 0 14px 0 #0B8A3C, inset 0 6px 0 #A8FBC7, inset 0 -5px 0 rgba(0,0,0,.12);
+  transition: transform .08s, box-shadow .08s;
+}
+#open .play:active { transform: translateY(10px); box-shadow: 0 4px 0 #0B8A3C, inset 0 6px 0 #A8FBC7; }
+#open .play:focus-visible { outline: 4px solid #FFC400; outline-offset: 6px; }
+#open .play .small { font-size: 30px; line-height: 1.05; }
+#open .play .big { font-size: 52px; line-height: 1; letter-spacing: -1px; }
+.homenote { margin-top: 18px; color: #8d8f9a; font-size: 12px; }
+
 /* אחרי שליאם סיים לדבר: הכפתור פועם */
 @keyframes enterpulse {
-  0%, 100% { transform: translateY(0) scale(1); box-shadow: 0 6px 0 var(--ink), 0 0 0 0 rgba(244, 183, 64, .55); }
-  50% { transform: translateY(-3px) scale(1.05); box-shadow: 0 10px 0 var(--ink), 0 0 0 14px rgba(244, 183, 64, 0); }
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
 }
 #open .play.ready { animation: enterpulse 1.3s ease-in-out infinite; }
-#open .play.ready:active { animation: none; transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
+#open .play.ready:active { animation: none; transform: translateY(10px); box-shadow: 0 4px 0 #0B8A3C, inset 0 6px 0 #A8FBC7; }
 @media (prefers-reduced-motion: reduce) { #open .play.ready { animation: none; } }
+
+/* מסך הסיבוב החדש (שלב 2) */
+body:has(#round:not([hidden])) { background: #fff; }
+#round { height: 100dvh; max-height: 520px; min-height: 0; padding: 0 14px 12px; overflow: hidden; background: #fff; color: #14131A; font-family: Rubik, Arial, sans-serif; }
+#round .top { flex: none; height: 92px; display: flex; align-items: center; justify-content: space-between; gap: 0; }
+#round .roundlogo { flex: none; width: 83px; height: 83px; margin-right: -8px; }
+#round .roundlogo img { width: 100%; height: 100%; display: block; }
+#round .clock { width: 78px; font: 900 32px/1 Rubik, Arial, sans-serif; letter-spacing: -1px; font-variant-numeric: tabular-nums; direction: ltr; text-align: center; }
+#round.hurry .clock { color: #D0341A; animation: none; }
+#round .roundliam { flex: none; align-self: flex-end; width: 92px; height: 84px; overflow: hidden; }
+#round .roundliam > * { display: block; width: 120px; height: 120px; margin-right: -14px; object-fit: cover; }
+#round .done { width: auto; min-height: 0; height: 50px; padding: 0 15px; border: 3px solid #14131A; border-radius: 16px; background: #fff; color: inherit; font: 900 19px Rubik, Arial, sans-serif; box-shadow: 0 4px 0 #14131A; cursor: pointer; }
+#round .done:active { transform: translateY(4px); box-shadow: none; }
+#round.full .done { background: #22E06B; }
+#round .badge, #round .dots, #round .rival { display: none; }
+#round.over .rival { display: block; flex: none; margin: 0 0 8px; border: 0; text-align: center; }
+#round.over .says { display: block; padding: 0; }
+#round.over .rival .bubble { margin: 0 auto; font-size: 17px; border-color: #14131A; }
+
+#round .list { position: relative; flex: 1; min-height: 0; }
+#round .answers { position: relative; height: 100%; overflow: hidden; display: flex; flex-direction: column; gap: 6px; margin: 0 -4px; padding: 3px 4px; text-align: start; }
+#round .answers label { position: relative; flex: 1 1 0; min-height: 0; display: flex; align-items: center; gap: 10px; padding: 0 14px 0 6px; border: 0; border-radius: 14px; background: #F3F5F8; box-shadow: none; transition: flex-grow .2s ease-out; scroll-margin: 0; }
+#round .answers label:focus-within { flex-grow: 1.3; z-index: 2; background: #FFF1BF; box-shadow: 0 0 0 3px #FFC400; }
+#round .answers span { flex: none; width: 96px; font: 700 19px/1.05 Rubik, Arial, sans-serif; }
+#round .answers span.long { font-size: 15px; }
+#round .answers input { flex: 1; width: 0; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: 900 26px Rubik, Arial, sans-serif; }
+#round .answers .hint { display: none; flex: none; font: 700 17px Rubik, Arial, sans-serif; }
+#round .answers label.empty:focus-within .hint { display: block; }
+#round .hint button { min-width: 0; min-height: 0; height: 44px; padding: 0 14px; border: 0; border-radius: 11px; background: #fff; color: inherit; font: 700 17px Rubik, Arial, sans-serif; cursor: pointer; }
+#round.over .hint { display: none !important; }
+#round .rival .liam { display: none; }
+#round .list.more .answers { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+#round .list.more .answers::-webkit-scrollbar { display: none; }
+#round .list.more .answers label { flex: 0 0 44px; }
+#round .list.more .answers label:focus-within { flex-basis: 56px; }
+#round .scrollbar { display: none; position: absolute; left: -11px; top: 3px; bottom: 3px; width: 6px; border-radius: 3px; background: #DDE1E8; }
+#round .list.more .scrollbar { display: block; }
+#round .scrollbar i { position: absolute; left: 0; width: 6px; border-radius: 3px; background: #14131A; }
+#round .play.again { align-self: stretch; margin-top: 10px; min-height: 54px; background: #22E06B; border: 3px solid #14131A; box-shadow: 0 4px 0 #14131A; font: 900 22px Rubik, Arial, sans-serif; }
+@media (prefers-reduced-motion: reduce) { #round * { transition: none !important; } }
