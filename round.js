@@ -51,8 +51,8 @@
     }
   }
 
-  // finishing early is allowed with at most one empty row: speed against its penalty
-  const checkFull = () => (done.disabled = inputs.filter((input) => !filled(input)).length > 1);
+  // finishing early is always allowed: every empty row costs points, so stopping is a tactic
+  const checkFull = () => (done.disabled = false);
 
   // the table and Liam's dots are rebuilt for every round
   function build() {

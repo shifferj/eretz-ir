@@ -357,7 +357,7 @@ form .play { margin-top: 8px; }
 .cell small, .cell em { font-size: 13px; font-style: normal; color: var(--soft); }
 .cell b { font-size: 19px; overflow-wrap: anywhere; }
 .stamp { font: 400 18px var(--display); }
-.object { grid-column: 1 / -1; min-height: 44px; background: var(--sun); border: 3px solid var(--ink); border-radius: 22px; font: 400 18px var(--display); color: var(--ink); cursor: pointer; }
+.object, .suggest { grid-column: 1 / -1; min-height: 44px; background: var(--sun); border: 3px solid var(--ink); border-radius: 22px; font: 400 18px var(--display); color: var(--ink); cursor: pointer; }
 .verdict { font: 400 20px var(--display); margin: 6px 0; }
 @keyframes reveal { from { opacity: 0; transform: scale(.85); } }
 @media (prefers-reduced-motion: reduce) { .rows li { animation: none; } }
@@ -385,3 +385,6 @@ form .play { margin-top: 8px; }
 .feedback { width: 100%; margin-bottom: 12px; }
 .feedback[hidden] { display: none; }
 .feedback textarea { display: block; width: 100%; margin-top: 6px; padding: 8px; border: 3px solid var(--ink); border-radius: 14px; font: 500 17px var(--body); color: var(--ink); }
+.confirm { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; }
+.confirm p { flex: 1; font: 400 16px var(--body); }
+.confirm .suggest { grid-column: auto; min-width: 64px; }

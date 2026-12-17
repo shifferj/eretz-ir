@@ -1,0 +1,22 @@
+// Hand-made fixes on top of the big list. Survives a rebuild of bigwords.js.
+// Each line: letter, category, tier (1 common, 2 regular, 3 rare), words. A word listed here moves to that tier.
+(() => {
+  const EXTRA = [
+    ['ל', 'שם של בת', 1, 'ליאת,לימור,ליהי,לינוי,לאה,ליאור,לירון,ליאל'],
+    ['ל', 'שם של בת', 2, 'לירית,לילה,לירז,לורן,לנה,לילך,לבנה,לוסי,ליסה,ליאורה'],
+    ['ל', 'שם של בן', 1, 'ליאור,לירון,לירן,ליאם,לוי,ליאל'],
+    ['ל', 'שם של בן', 2, 'לביא,לאון,לואיס,לב,ליאו,לוטן,לירז,ליעד,לידור'],
+    ['ל', 'אישיות מפורסמת', 1, 'לינקולן'],
+    ['ל', 'מאכל', 2, 'לאפה עם שיפוד'],
+  ];
+  // other ways to write the same answer
+  Object.assign(window.ALIASES ??= {}, { 'לינקולין': 'לינקולן', 'לינקוליין': 'לינקולן', 'ליקולן': 'לינקולן' });
+
+  for (const [letter, name, tier, words] of EXTRA) {
+    const lists = window.WORDS[letter]?.[window.CATEGORIES.indexOf(name)];
+    if (!lists) continue;
+    const added = words.split(',');
+    for (let i = 0; i < 3; i++) lists[i] = lists[i].split(',').filter((w) => w && !added.includes(w)).join(',');
+    lists[tier - 1] = [lists[tier - 1], ...added].filter(Boolean).join(',');
+  }
+})();

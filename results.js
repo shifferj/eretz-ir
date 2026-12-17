@@ -28,6 +28,25 @@
     return null;
   }
 
+  // one typo away: a letter more, less, different, or two swapped
+  const near = (a, b) => {
+    if (a === b || Math.abs(a.length - b.length) > 1) return false;
+    let i = 0;
+    while (i < a.length && i < b.length && a[i] === b[i]) i++;
+    const x = a.slice(i);
+    const y = b.slice(i);
+    return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1) || (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
+  };
+  // a listed word the player may have meant, for "did you mean"
+  function closest(key, letter, category) {
+    if (key.length < 4) return null;
+    for (const list of tiers(letter, category)) {
+      const hit = list.find((w) => w && near(key, clean(w)));
+      if (hit) return hit;
+    }
+    return null;
+  }
+
   function judge(word, letter, category) {
     let key = clean(word);
     if (window.CATEGORIES[category] === 'מקום בטבע') {
@@ -49,7 +68,7 @@
       const parts = word.trim().split(/\s+/);
       if (parts.length > 1) tier = [...parts].reverse().map((p) => find(clean(p))).find(Boolean) ?? 0;
     }
-    if (!tier) return { mark: '?', points: 0, why: 'לא במאגר', unknown: true };
+    if (!tier) return { mark: '?', points: 0, why: 'לא במאגר', unknown: true, suggest: closest(key, letter, category) };
     return { mark: tier === 3 ? '⭐' : '✓', points: POINTS[tier], why: TIER_NAMES[tier] };
   }
 
@@ -74,11 +93,67 @@
         mine.points = his.points = SAME;
         mine.why = his.why = 'אותה תשובה';
       }
-      return { name: window.CATEGORIES[category], mine, his };
+      return { name: window.CATEGORIES[category], category, letter, mine, his };
     });
   }
 
-  window.Scoring = { judge, play, speedBonus, hint };
+  // One objection per answer, checked on Wikipedia. When Wikipedia cannot be asked, the player decides.
+  const options = { wait: 8000 }; // longest a check may take, in ms
+  let generation = 0; // changes with every new results screen, so a late answer never touches a newer round
+  let onChange = () => {};
+
+  const asked = (word, name) => Promise.race([
+    Promise.resolve().then(() => window.checkWord(word, name)),
+    new Promise((resolve, reject) => setTimeout(() => reject(new Error('slow')), options.wait)),
+  ]);
+
+  const note = (row, result) => {
+    row.logged = result;
+    window.Unknown?.update(row.unknownId, { objection: 'כן', result });
+    window.report?.({ type: 'objection', letter: row.mine.word.charAt(0), category: row.name, word: row.mine.word, result });
+  };
+
+  // found: true or false from Wikipedia, null when it could not be asked (nothing is given then)
+  function settle(row, found) {
+    if (found === null) {
+      row.state = 'confirm';
+      note(row, 'לא נבדק');
+      return;
+    }
+    row.state = 'done';
+    Object.assign(row.mine, found
+      ? { mark: '✓', points: POINTS[2], why: 'אושר בוויקיפדיה, רגיל', unknown: false }
+      : { mark: '✗', why: 'ויקיפדיה: לא נמצא בקטגוריה', unknown: false });
+    note(row, found ? 'אושר' : 'נדחה');
+  }
+
+  // the player's own yes or no, after "could not check"
+  function confirmRow(row, yes) {
+    if (row.state !== 'confirm' || !row.mine.unknown) return;
+    row.state = 'done';
+    Object.assign(row.mine, yes
+      ? { mark: '✓', points: POINTS[2], why: 'לא נבדק, אושר על ידכם, רגיל', unknown: false }
+      : { mark: '✗', why: 'לא אושר', unknown: false });
+    note(row, yes ? 'לא נבדק, אושר ידנית' : 'לא נבדק, לא אושר');
+  }
+
+  async function objectRow(row) {
+    if (row.state || !row.mine.unknown) return; // one objection per answer, also on a double tap
+    const mine = row.mine;
+    const round = generation;
+    row.state = 'checking';
+    onChange();
+    let found = null;
+    try {
+      found = await asked(row.mine.word, row.name);
+    } catch {}
+    // the game moved on, or the word was fixed meanwhile: this answer no longer counts for anything
+    if (round !== generation || row.mine !== mine) return;
+    settle(row, found);
+    onChange();
+  }
+
+  window.Scoring = { judge, play, speedBonus, hint, settle, confirmRow, objectRow, options, newRound: () => generation++, onChange: (fn) => (onChange = fn) };
   if (typeof document === 'undefined') return;
 
   const screen = document.querySelector('#results');
@@ -87,7 +162,6 @@
   const verdict = screen.querySelector('.verdict');
   const next = screen.querySelector('.next');
   let rows = [];
-  let objected = false;
   let scores = { mine: 0, his: 0 };
 
   // only the player gets the speed bonus: Liam is the easy rival
@@ -139,42 +213,74 @@
       words[1].textContent = row.his.word || 'ריק';
       if (animate) item.style.animationDelay = `${i * 0.5}s`;
       else item.style.animation = 'none';
-      // one objection per round, for a real word the small list does not know yet
-      if (row.mine.unknown && !objected) {
+      // an objection for each answer the list does not know, one at a time
+      if (row.mine.unknown && row.state === 'confirm') {
+        const ask = document.createElement('div');
+        ask.className = 'confirm';
+        ask.innerHTML = '<p>לא הצלחנו לבדוק. לאשר בכל זאת?</p>';
+        for (const [label, yes] of [['כן', true], ['לא', false]]) {
+          const choice = document.createElement('button');
+          choice.type = 'button';
+          choice.className = 'suggest';
+          choice.textContent = label;
+          choice.addEventListener('click', () => {
+            confirmRow(row, yes);
+            draw(false);
+            summary();
+          });
+          ask.append(choice);
+        }
+        item.append(ask);
+      } else if (row.mine.unknown) {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'object';
-        button.textContent = 'מתנגד!';
-        button.addEventListener('click', async () => {
-          objected = true;
-          list.querySelectorAll('.object').forEach((other) => (other.disabled = true));
-          button.textContent = 'בודקים בוויקיפדיה...';
-          let found = null; // null: could not ask, so the player is trusted
-          try {
-            found = await window.checkWord(row.mine.word, row.name);
-          } catch {}
-          Object.assign(row.mine, found === false
-            ? { mark: '✗', why: 'ויקיפדיה: לא נמצא בקטגוריה', unknown: false }
-            : { mark: '✓', points: POINTS[2], why: found ? 'אושר בוויקיפדיה, רגיל' : 'התקבל בערעור, רגיל', unknown: false });
+        button.textContent = row.state === 'checking' ? 'בודק...' : 'מתנגד!';
+        button.disabled = Boolean(row.state);
+        button.addEventListener('click', () => objectRow(row));
+        item.append(button);
+      }
+      // a close match in the list: "did you mean", one tap fixes the word and scores it as the listed one
+      if (row.mine.suggest && row.mine.mark !== '✓' && row.state !== 'checking') {
+        const fix = document.createElement('button');
+        fix.type = 'button';
+        fix.className = 'suggest';
+        fix.textContent = `התכוונת ל${row.mine.suggest}?`;
+        fix.addEventListener('click', () => {
+          const wanted = row.mine.suggest;
+          window.Unknown?.update(row.unknownId, { result: `${row.logged ? `${row.logged}, ` : ''}תוקן ל${wanted}` });
+          row.state = 'done';
+          row.mine = { word: wanted, ...judge(wanted, row.letter, row.category) };
           draw(false);
           summary();
-          window.report?.({
-            type: 'objection', letter: row.mine.word.charAt(0), category: row.name, word: row.mine.word,
-            result: found === null ? 'לא נבדק' : found ? 'אושר' : 'נדחה',
-          });
         });
-        item.append(button);
+        item.append(fix);
       }
       return item;
     }));
   }
 
+  // a check changes the table and holds the way to the next round for a few seconds at most
+  window.Scoring.onChange(() => {
+    next.disabled = rows.some((row) => row.state === 'checking');
+    draw(false);
+    summary();
+  });
+
   window.showResults = (letter, picked, answers, liamCount, written, hinted) => {
     rows = play(letter, picked, answers, liamCount);
-    objected = false;
+    window.Scoring.newRound();
+    next.disabled = false;
     rows.forEach((row, i) => {
       row.bonus = speedBonus(written[i] ?? Infinity);
       row.hinted = Boolean(hinted[i]);
+    });
+    // answers the list does not know are kept on this device, for the owner to read later
+    const stamp = Date.now();
+    rows.forEach((row, i) => {
+      if (!row.mine.unknown) return;
+      row.unknownId = `${stamp}-${i}`;
+      window.Unknown?.add({ id: row.unknownId, word: row.mine.word, category: row.name, letter });
     });
     screen.querySelector('h1').textContent = `תוצאות, האות ${letter}`;
     draw(true);

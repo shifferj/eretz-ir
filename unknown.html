@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>תשובות שלא זוהו</title>
+  <style>
+    body { font-family: 'Rubik', 'Arial Hebrew', Arial, sans-serif; background: #e6eef4; color: #22344a; margin: 0; padding: 24px; }
+    main { max-width: 760px; margin: 0 auto; }
+    h1 { margin-bottom: 8px; }
+    p { margin-bottom: 14px; color: #52677f; }
+    button { font: inherit; padding: 8px 16px; margin-inline-end: 8px; border: 0; border-radius: 8px; background: #f4b740; color: #22344a; cursor: pointer; }
+    button.plain { background: #fff; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; background: #fff; }
+    th, td { padding: 6px 10px; text-align: start; border-bottom: 1px solid #d5e0e9; }
+    th { background: #b9cbda; }
+    [role="status"] { margin-inline-start: 8px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>תשובות שלא זוהו</h1>
+  <p id="summary"></p>
+  <button id="copy" type="button">העתק הכול</button>
+  <button id="clear" type="button" class="plain">נקה</button>
+  <span role="status"></span>
+  <table>
+    <thead><tr><th>מילה</th><th>קטגוריה</th><th>אות</th><th>ערעור</th><th>תוצאה</th><th>תאריך</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</main>
+<script src="unknown.js"></script>
+<script>
+  const COLUMNS = ['word', 'category', 'letter', 'objection', 'result', 'date'];
+  const HEAD = ['מילה', 'קטגוריה', 'אות', 'ערעור', 'תוצאה', 'תאריך'];
+  const body = document.querySelector('#rows');
+  const status = document.querySelector('[role="status"]');
+  const day = (iso) => (iso || '').slice(0, 16).replace('T', ' ');
+  const cells = (item) => COLUMNS.map((key) => (key === 'date' ? day(item[key]) : item[key] ?? ''));
+
+  function draw() {
+    const items = window.Unknown.all().slice().reverse();
+    body.replaceChildren(...items.map((item) => {
+      const tr = document.createElement('tr');
+      cells(item).forEach((text) => {
+        const td = document.createElement('td');
+        td.textContent = text; // typed text goes in as text, never as markup
+        tr.append(td);
+      });
+      return tr;
+    }));
+    const approved = items.filter((item) => item.result === 'אושר').length;
+    document.querySelector('#summary').textContent = items.length
+      ? `${items.length} תשובות, מתוכן ${approved} אושרו בערעור (המועמדות הטובות להוספה למאגר).`
+      : 'עוד אין תשובות. הרשימה נשמרת במכשיר הזה בלבד.';
+  }
+
+  // tab-separated, so it pastes straight into a sheet
+  const text = () => [HEAD, ...window.Unknown.all().map(cells)]
+    .map((row) => row.map((cell) => String(cell).replace(/[\t\r\n]+/g, ' ')).join('\t')).join('\n');
+
+  document.querySelector('#copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(text());
+    } catch {
+      const area = document.createElement('textarea');
+      area.value = text();
+      document.body.append(area);
+      area.select();
+      document.execCommand('copy');
+      area.remove();
+    }
+    status.textContent = 'הועתק';
+  });
+  document.querySelector('#clear').addEventListener('click', () => {
+    if (!confirm('למחוק את כל הרשימה?')) return;
+    window.Unknown.clear();
+    status.textContent = '';
+    draw();
+  });
+  draw();
+</script>
+</body>
+</html>
