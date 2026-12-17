@@ -1,6 +1,6 @@
 // The 3D letter wheel: a real curved drum drawn on a canvas, no library and no WebGL.
 // const w = LetterWheel.mount(canvas, { letters, onTick, onLand });
-// w.charge()  wound up and trembling, waiting for the announcer      w.spin()
+// w.charge()  sets off slowly, while the announcer speaks      w.spin()  full speed
 // w.stop(index, least)  lands on letters[index], at least that many letters further on
 // w.reset()  back to the first letter      w.destroy()
 (() => {
@@ -93,23 +93,26 @@
     let rows = [];
     let shade = null;
     let W = 0, H = 0, ratio = 1, unit = 1, middle = 0;
-    let mode = 'idle', position = 0, speed = 0, clock = 0, raf = 0, last = 0, kick = 0, pop = 0, popSpeed = 0, sparks = [], stopping = null, pace = 0.016, coarse = false, started = 0, dead = false;
+    let mode = 'idle', position = 0, speed = 0, clock = 0, raf = 0, last = 0, kick = 0, pop = 0, popSpeed = 0, sparks = [], stopping = null, pace = 0.016, coarse = false, lighter = false, base = 0, started = 0, push = 0, queued = null, dead = false;
 
     function measure() {
       const w = canvas.clientWidth, h = canvas.clientHeight;
-      if (!w || !h || (w === W && h === H)) return;
-      W = w; H = h;
-      ratio = Math.min(window.devicePixelRatio || 1, coarse ? 1.25 : 2);
+      const light = coarse && (mode === 'spin' || mode === 'stop');
+      if (!w || !h || (w === W && h === H && light === lighter)) return;
+      // a phone's address bar comes and goes and changes the height: the drum keeps its place and shape
+      if (w !== W || Math.abs(h - base) > 160) base = h;
+      W = w; H = h; lighter = light;
+      ratio = Math.min(window.devicePixelRatio || 1, light ? 1.25 : 2);
       canvas.width = Math.round(W * ratio);
       canvas.height = Math.round(H * ratio);
-      middle = H * (options.middle ?? 0.43);
+      middle = base * (options.middle ?? 0.43);
       // as wide as the screen, and tall enough to fill it
       unit = Math.min(W / 390, 1.25);
-      const reach = Math.max(middle, (H - middle) * 0.9) / 283;
+      const reach = Math.max(middle, (base - middle) * 0.9) / 283;
       const tall = Math.max(1, Math.min(reach / unit, 1.2));
       // for every screen row: which point of the drum is seen there
       rows = [];
-      const step = coarse ? 3 : 1.5;
+      const step = light ? 3 : 1.5;
       let angle = -1.5;
       const yOf = (a) => RADIUS * Math.sin(a) * EYE / (EYE + RADIUS * (1 - Math.cos(a))) * unit * tall;
       const top = yOf(-1.4), bottom = yOf(1.4);
@@ -217,16 +220,15 @@
 
     function move(dt) {
       const before = Math.round(position);
-      if (mode === 'charge') {
-        started += dt;
-        if (!calm()) position = -0.2 * Math.min(1, started / 0.35) + Math.sin(clock * 46) * 0.007;
-      } else if (mode === 'spin' && calm()) {
+      if ((mode === 'charge' || mode === 'spin') && calm()) {
         speed = 0; // reduced motion: the drum waits, and the letter simply appears
-      } else if (mode === 'spin') {
-        const t = (started += dt);
-        // a short pull back, like a hand winding it up, and then off it goes
-        speed = t < 0.26 ? -2.4 * Math.sin((t / 0.26) * Math.PI) : SPEED * Math.min(1, ((t - 0.26) / 0.55) ** 2);
+      } else if (mode === 'charge' || mode === 'spin') {
+        // one smooth pull: slowly while the announcer speaks, and then up to full speed
+        started += dt;
+        const ease = Math.min(1, started / (mode === 'charge' ? 0.8 : 1)) ** 2;
+        speed = push + ((mode === 'charge' ? 1.1 : SPEED) - push) * ease;
         position += speed * dt;
+        if (queued && mode === 'spin' && started >= 1) { const ask = queued; queued = null; api.stop(...ask); }
       } else if (mode === 'stop') {
         const s = stopping;
         s.t += dt;
@@ -245,8 +247,8 @@
         pop += popSpeed * dt;
         sparks = sparks.filter((s) => s.y < H + 40);
         for (const s of sparks) { s.vy += 1100 * dt; s.vx *= 1 - 1.2 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.r += s.vr * dt; s.f += s.vf * dt; }
-      } else if (!calm()) position = Math.sin(clock * 1.5) * 0.045; // breathing, waiting for the press
-      if (Math.round(position) !== before && (mode === 'spin' || mode === 'stop')) { kick = 1; options.onTick?.(); }
+      }
+      if (Math.round(position) !== before && mode !== 'idle' && mode !== 'landed') { kick = 1; options.onTick?.(); }
       kick *= Math.exp(-16 * dt);
     }
 
@@ -258,7 +260,7 @@
       // a slow phone gets a lighter drum, once
       if (mode === 'spin' && dt) {
         pace += (dt - pace) * 0.08;
-        if (pace > 0.025 && !coarse) { coarse = true; W = 0; }
+        if (pace > 0.025 && !coarse) coarse = true;
       }
       if (!canvas.clientWidth) return; // the screen is hidden
       clock += dt;
@@ -275,20 +277,21 @@
     const api = {
       get mode() { return mode; },
       get letter() { return letters[((Math.round(position) % n) + n) % n]; },
-      charge() { if (mode === 'idle') { mode = 'charge'; started = 0; } },
+      charge() { if (mode === 'idle') { mode = 'charge'; started = 0; push = 0; } },
       spin() {
         if (mode === 'spin' || mode === 'stop') return;
         if (mode === 'landed') position = ((position % n) + n) % n;
-        started = mode === 'charge' ? 0.26 : 0; // already wound up
-        sparks = []; mode = 'spin'; speed = 0;
+        push = mode === 'charge' ? speed : 0; // goes on from the speed it already has
+        started = 0; queued = null; sparks = []; mode = 'spin';
       },
       stop(index, least = 10) {
         if (mode !== 'spin') return;
         if (calm()) { position = index; return land(); }
+        if (started < 1) { queued = [index, least]; return; } // pressed while still picking up speed
         let to = Math.ceil(position) + least;
         while (((to % n) + n) % n !== index) to += 1;
         const way = to + 0.13 - position;
-        stopping = { from: position, to, way, t: 0, time: 3 * way / Math.max(speed, 6) };
+        stopping = { from: position, to, way, t: 0, time: 3 * way / speed };
         mode = 'stop';
       },
       reset() { mode = 'idle'; position = 0; speed = 0; sparks = []; },
