@@ -8,21 +8,18 @@
   const time = screen.querySelector('.time');
   const button = screen.querySelector('.play');
 
-  // 70 seconds for five, and 15 more for every extra category
-  const secondsFor = (count) => 70 + 15 * (count - MIN);
-
-  // a slower player may set the time by hand: it then replaces the automatic time, for every round
+  // the player chooses the time, up to three minutes, for every round. 70 seconds unless chosen otherwise.
   const TIME_KEY = 'eretz-ir-seconds';
-  const TIME_OPTIONS = [90, 120, 150, 180, 240, 300];
+  const TIME_OPTIONS = [70, 90, 120, 150, 180];
   const clockOf = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-  let manual = null;
+  let seconds = TIME_OPTIONS[0];
   try {
     const saved = Number(localStorage.getItem(TIME_KEY));
-    if (TIME_OPTIONS.includes(saved)) manual = saved;
+    if (TIME_OPTIONS.includes(saved)) seconds = saved;
   } catch {
-    // nothing saved: the automatic time
+    // nothing saved: 70 seconds
   }
-  const current = () => manual ?? secondsFor(chosen.length);
+  const current = () => seconds;
 
   let chosen = [0, 1, 2, 3, 4];
   try {
@@ -56,17 +53,16 @@
   const timeBoxes = [screen, document.querySelector('#intro')].map((where) => {
     const label = document.createElement('label');
     label.className = 'timepick';
-    label.innerHTML = `<span>זמן לסיבוב</span><select><option value="">לפי הקטגוריות</option>${TIME_OPTIONS.map((s) => `<option value="${s}">${clockOf(s)} דקות</option>`).join('')}</select>`;
-    label.querySelector('select').value = manual ?? '';
+    label.innerHTML = `<span>זמן לסיבוב</span><select>${TIME_OPTIONS.map((s) => `<option value="${s}">${clockOf(s)} דקות</option>`).join('')}</select>`;
+    label.querySelector('select').value = seconds;
     where.querySelector('.time').after(label);
     return label.querySelector('select');
   });
   timeBoxes.forEach((select) => select.addEventListener('change', () => {
-    manual = select.value ? Number(select.value) : null;
+    seconds = Number(select.value);
     timeBoxes.forEach((other) => (other.value = select.value));
     try {
-      if (manual) localStorage.setItem(TIME_KEY, String(manual));
-      else localStorage.removeItem(TIME_KEY);
+      localStorage.setItem(TIME_KEY, String(seconds));
     } catch {}
     update();
     document.querySelector('#intro .time').textContent = `${clockOf(current())} דקות`;
