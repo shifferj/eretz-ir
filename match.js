@@ -2,7 +2,7 @@
 // The winner is whoever has more points over all three.
 (() => {
   const ROUNDS = 3;
-  const LIAM_PICKS = ['עיר', 'מקצוע', 'מאכל', 'סרט או סדרה', 'דמות מפורסמת']; // what he is good at
+  const LIAM_PICKS = ['עיר', 'מקצוע', 'מאכל', 'שם של בן', 'אישיות מפורסמת']; // what he is good at
 
   const screen = document.querySelector('#intro');
   let round = 1;

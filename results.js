@@ -3,7 +3,7 @@
   const POINTS = [0, 10, 12, 15];
   const SAME = 5;
   const EMPTY = -5; // an unfilled category costs points
-  const TIER_NAMES = ['', 'שכיח', 'יפה!', 'נדיר!'];
+  const TIER_NAMES = ['', 'שכיח', 'רגיל', 'נדיר!'];
 
   const strip = (word) => word.replace(/[\s'"׳״’‘”“\-–־.]/g, '').replace(/יי/g, 'י').replace(/וו/g, 'ו');
   const clean = (word) => {
@@ -150,7 +150,7 @@
           } catch {}
           Object.assign(row.mine, found === false
             ? { mark: '✗', why: 'ויקיפדיה: לא נמצא בקטגוריה', unknown: false }
-            : { mark: '✓', points: POINTS[1], why: found ? 'אושר בוויקיפדיה' : 'התקבל בערעור', unknown: false });
+            : { mark: '✓', points: POINTS[2], why: found ? 'אושר בוויקיפדיה, רגיל' : 'התקבל בערעור, רגיל', unknown: false });
           draw(false);
           summary();
           window.report?.({
