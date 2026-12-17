@@ -452,3 +452,12 @@ form .play { margin-top: 8px; }
 .stage:not([data-state="loop"]) .again { display: none; }
 .stage[data-state="still"] .startbtn { display: none; }
 .stage[data-state="idle"] { cursor: pointer; }
+
+/* אחרי שליאם סיים לדבר: הכפתור פועם */
+@keyframes enterpulse {
+  0%, 100% { transform: translateY(0) scale(1); box-shadow: 0 6px 0 var(--ink), 0 0 0 0 rgba(244, 183, 64, .55); }
+  50% { transform: translateY(-3px) scale(1.05); box-shadow: 0 10px 0 var(--ink), 0 0 0 14px rgba(244, 183, 64, 0); }
+}
+#open .play.ready { animation: enterpulse 1.3s ease-in-out infinite; }
+#open .play.ready:active { animation: none; transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
+@media (prefers-reduced-motion: reduce) { #open .play.ready { animation: none; } }

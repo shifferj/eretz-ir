@@ -27,8 +27,11 @@ const idleVid = document.getElementById('idleVid');
 const SEEN_KEY = 'eretz-ir-intro-seen';
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const playBtn = document.querySelector('#open .play');
+
 function stageState(state) {
   stage.dataset.state = state;
+  playBtn.classList.toggle('ready', state === 'loop');
 }
 
 function startLoop() {
