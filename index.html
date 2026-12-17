@@ -10,15 +10,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&family=Secular+One&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
   <main class="screen" id="open">
     <h1 class="sr-only" tabindex="-1">ארץ עיר</h1>
 
     <div class="stage" id="stage" data-state="intro" data-sound="on">
-      <video class="vid intro" id="introVid" src="characters/liam/intro/liam-intro-king2.mp4?v=5" poster="characters/liam/intro/liam-poster-king2.jpg?v=5" playsinline preload="auto" aria-label="ליאם מציג את עצמו"></video>
-      <video class="vid loop" id="loopVid" src="characters/liam/intro/liam-loop-king2.mp4?v=5" muted loop playsinline preload="auto" aria-hidden="true"></video>
+      <video class="vid intro" id="introVid" src="characters/liam/intro/liam-intro-king2.mp4?v=6" poster="characters/liam/intro/liam-poster-king2.jpg?v=6" playsinline preload="auto" aria-label="ליאם מציג את עצמו"></video>
+      <video class="vid loop" id="loopVid" src="characters/liam/intro/liam-loop-king2.mp4?v=6" muted loop playsinline preload="auto" aria-hidden="true"></video>
       <button class="soundbtn" id="introSound" type="button" aria-label="הפעל קול">
         <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500Z" fill="currentColor"/><path d="m16 9.500 5 5m0-5-5 5"/></svg>
       </button>
@@ -121,6 +121,11 @@
       <select class="timepick" aria-label="זמן לסיבוב"></select>
     </header>
     <p class="lead"></p>
+    <!-- סיבוב 3: ליאם. הסרטון מחליף את התמונה לבד כשהקובץ קיים -->
+    <div class="liamstage" role="img" aria-label="ליאם בחר את הקטגוריות">
+      <img src="characters/liam/picks/liam-picks.webp?v=6" alt="">
+      <video src="characters/liam/picks/liam-picks.mp4?v=6" muted loop playsinline preload="none" aria-hidden="true"></video>
+    </div>
     <ul class="labels"></ul>
     <button class="big" type="button">יאללה לגלגל</button>
   </main>
@@ -182,8 +187,8 @@
       <div class="spinlogo" role="img" aria-label="ארץ עיר"></div>
       <p class="total" role="status"><span class="me"></span><i>:</i><span class="him"></span></p>
       <div class="face" data-mood="win" role="img" aria-label="ליאם">
-        <img class="win" src="characters/liam/results/liam-win-face.webp?v=5" alt="">
-        <img class="sulk" src="characters/liam/results/liam-sulk-face.webp?v=5" alt="">
+        <img class="win" src="characters/liam/results/liam-win-face.webp?v=6" alt="">
+        <img class="sulk" src="characters/liam/results/liam-sulk-face.webp?v=6" alt="">
       </div>
     </header>
     <div class="reading">
@@ -205,21 +210,21 @@
     <button class="big next" type="button"></button>
   </main>
 
-  <script src="art/logo/city-globe.js?v=5"></script>
-  <script src="app.js?v=5"></script>
-  <script src="words.js?v=5"></script>
-  <script src="bigwords.js?v=5"></script>
-  <script src="names.js?v=5"></script>
-  <script src="foods.js?v=5"></script>
-  <script src="extras.js?v=5"></script>
-  <script src="letter-wheel.js?v=5"></script>
-  <script src="wheel.js?v=5"></script>
-  <script src="pick.js?v=5"></script>
-  <script src="round.js?v=5"></script>
-  <script src="check.js?v=5"></script>
-  <script src="unknown.js?v=5"></script>
-  <script src="results.js?v=5"></script>
-  <script src="match.js?v=5"></script>
-  <script src="stats.js?v=5"></script>
+  <script src="art/logo/city-globe.js?v=6"></script>
+  <script src="app.js?v=6"></script>
+  <script src="words.js?v=6"></script>
+  <script src="bigwords.js?v=6"></script>
+  <script src="names.js?v=6"></script>
+  <script src="foods.js?v=6"></script>
+  <script src="extras.js?v=6"></script>
+  <script src="letter-wheel.js?v=6"></script>
+  <script src="wheel.js?v=6"></script>
+  <script src="pick.js?v=6"></script>
+  <script src="round.js?v=6"></script>
+  <script src="check.js?v=6"></script>
+  <script src="unknown.js?v=6"></script>
+  <script src="results.js?v=6"></script>
+  <script src="match.js?v=6"></script>
+  <script src="stats.js?v=6"></script>
 </body>
 </html>

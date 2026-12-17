@@ -397,6 +397,20 @@ body:has(.dark:not([hidden])) { background: #14131A; }
 .labels li { flex: 1; min-height: 0; max-height: 92px; display: flex; align-items: center; padding: 0 24px; border-radius: 18px; background: #fff; color: #14131A; font-size: 46px; font-size: min(54px, 15cqw, 15cqh); line-height: 1; font-weight: 900; letter-spacing: -1.5px; white-space: nowrap; }
 .labels li.long { font-size: 38px; font-size: min(44px, 11.8cqw, 15cqh); }
 
+/* סיבוב 3, המגרש של ליאם: סגול, ליאם למעלה והקטגוריות שלו מתחתיו */
+body:has(#intro.liams:not([hidden])), #intro.liams { background: #2A2148; }
+.liamstage { display: none; }
+.liams .liamstage { position: relative; flex: 1; min-height: 0; max-height: 380px; display: block; margin: 16px 14px 0; border-radius: 26px; overflow: hidden; background: #fff; box-shadow: 0 8px 0 #9C8BE8; }
+.liamstage img, .liamstage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
+@media (max-height: 620px) { .liamstage img, .liamstage video { object-fit: contain; } .liams .lead { margin-top: 8px; } .liams .liamstage { margin-top: 10px; } .liams .labels { margin-top: 18px; } }
+.liamstage video { opacity: 0; transition: opacity .25s; }
+.liamstage video.ready { opacity: 1; }
+.liams .strips i { background: #4B3F78; }
+.liams .strips i.on { background: #B8A9FF; }
+.liams .timepick { background: #43376E; }
+.liams .labels { flex: none; container-type: normal; flex-flow: row wrap; gap: 8px; margin: 24px 10px 0; }
+.liams .labels li, .liams .labels li.long { flex: none; height: clamp(42px, 7.8vh, 56px); padding: 0 18px; border-radius: 16px; background: #D6D0F5; font-size: clamp(25px, 4.9vh, 34px); letter-spacing: -1px; }
+
 /* בחירת קטגוריות */
 #pick form { flex: 1; min-height: 0; margin: 0; }
 #pick .chips { flex: 1; min-height: 0; max-height: 440px; margin: auto 0; padding: 16px 14px 4px; display: flex; flex-wrap: wrap; justify-content: center; align-content: space-evenly; gap: 6px 10px; }
@@ -409,7 +423,7 @@ body:has(.dark:not([hidden])) { background: #14131A; }
 @media (max-height: 620px), (max-width: 374px) { #pick .chips span { height: 50px; padding: 0 18px; font-size: 23px; } }
 
 /* הגלגל: הגליל מצויר על כל המסך, הכפתור מעליו */
-#wheel .reel { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+#wheel .reel { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 #wheel .spinlogo { position: absolute; top: max(8px, env(safe-area-inset-top)); right: 8px; pointer-events: none; }
 #wheel .big { position: relative; margin-top: auto; }
 .respin { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 12px; height: 52px; padding: 0 20px; border: 0; border-radius: 26px; background: #2B2A34; color: #fff; font: 900 20px var(--body); }

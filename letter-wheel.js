@@ -3,6 +3,8 @@
 // w.charge()  sets off slowly, while the announcer speaks      w.spin()  full speed
 // w.stop(index, least)  lands on letters[index], at least that many letters further on
 // w.reset()  back to the first letter      w.destroy()
+// By hand: a finger on the drum stops it, a drag turns it, and the speed of the swipe decides how far it goes on.
+// Options for that: allowed(index) says which letters may come out, onGrab(), onRelease(), onTap().
 (() => {
   const INK = '#14131A';
   const TILES = [['#22E06B', '#0B8A3C', '#A8FBC7'], ['#FFC400', '#B97F00', '#FFE995'], ['#FFFFFF', '#A9ACB9', '#FFFFFF']];
@@ -93,7 +95,7 @@
     let rows = [];
     let shade = null;
     let W = 0, H = 0, ratio = 1, unit = 1, middle = 0;
-    let mode = 'idle', position = 0, speed = 0, clock = 0, raf = 0, last = 0, kick = 0, pop = 0, popSpeed = 0, sparks = [], stopping = null, pace = 0.016, coarse = false, lighter = false, base = 0, started = 0, push = 0, queued = null, dead = false;
+    let mode = 'idle', position = 0, speed = 0, clock = 0, raf = 0, last = 0, kick = 0, pop = 0, popSpeed = 0, sparks = [], stopping = null, pace = 0.016, coarse = false, lighter = false, base = 0, started = 0, push = 0, queued = null, dead = false, pxPerLetter = ARC;
 
     function measure() {
       const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -110,6 +112,7 @@
       unit = Math.min(W / 390, 1.25);
       const reach = Math.max(middle, (base - middle) * 0.9) / 283;
       const tall = Math.max(1, Math.min(reach / unit, 1.2));
+      pxPerLetter = ARC * unit * tall; // how far a finger moves for one letter, at the middle of the drum
       // for every screen row: which point of the drum is seen there
       rows = [];
       const step = light ? 3 : 1.5;
@@ -238,10 +241,12 @@
           position = s.from + s.way * (1 - (1 - s.t / s.time) ** 3);
         } else {
           const t = s.t - s.time;
-          position = s.to + 0.13 * Math.exp(-7 * t) * Math.cos(13 * t);
+          position = s.to + (s.dir ?? 1) * 0.13 * Math.exp(-7 * t) * Math.cos(13 * t);
           if (t > 0.62) return land();
         }
         speed = (position - was) / dt;
+      } else if (mode === 'drag') {
+        speed *= Math.exp(-9 * dt); // the drum is in the hand: it blurs only as fast as the hand moves
       } else if (mode === 'landed') {
         popSpeed += ((1 - pop) * 190 - popSpeed * 15) * dt;
         pop += popSpeed * dt;
@@ -274,6 +279,93 @@
     Promise.resolve(document.fonts?.load(FONT(100), 'א')).catch(() => {}).then(build);
     raf = requestAnimationFrame(frame);
 
+    // The finger: it stops a spinning drum, turns it by hand, and a fast swipe sends it on its way.
+    const touch = { id: null, y0: 0, from: 0, grabbed: false, samples: [] };
+    const wrap = (p) => ((Math.round(p) % n) + n) % n;
+    const okLetter = (p) => !options.allowed || options.allowed(wrap(p));
+
+    function setPosition(p) {
+      const before = Math.round(position);
+      position = p;
+      if (Math.round(position) !== before) { kick = 1; options.onTick?.(); }
+    }
+
+    // let go: a slow release settles on the nearest allowed letter, a swipe goes as far as its speed asks
+    function release() {
+      const now = performance.now();
+      const recent = touch.samples.filter((s) => now - s.t < 110);
+      let v = 0;
+      if (recent.length >= 2) {
+        const a = recent[0], b = recent[recent.length - 1];
+        if (b.t > a.t) v = (b.p - a.p) / ((b.t - a.t) / 1000);
+      }
+      v = Math.max(-40, Math.min(40, v));
+      const strong = Math.abs(v) >= 3;
+      const dir = v >= 0 ? 1 : -1;
+      const reach = Math.abs(v) * 0.75; // letters it would travel at this speed
+      const here = Math.round(position);
+      let best = null;
+      for (let p = here - 45; p <= here + 45; p++) {
+        if (!okLetter(p)) continue;
+        const way = p - position;
+        if (strong && way * dir < 0.5) continue;
+        const score = strong ? Math.abs(Math.abs(way) - reach) : Math.abs(way);
+        if (!best || score < best.score) best = { p, way, score };
+      }
+      if (!best) best = { p: here, way: here - position };
+      const side = strong ? dir : (Math.sign(best.way) || 1);
+      const way = best.p + side * 0.13 - position;
+      const pace = Math.max(Math.abs(v), 4);
+      stopping = { from: position, to: best.p, way, dir: side, t: 0, time: Math.min(4.5, Math.max(0.4, 3 * Math.abs(way) / pace)) };
+      speed = v;
+      mode = 'stop';
+      options.onRelease?.();
+    }
+
+    function grab(event) {
+      touch.grabbed = true;
+      touch.y0 = event.clientY;
+      touch.from = position;
+      touch.samples = [];
+      mode = 'drag';
+      speed = 0;
+      queued = null;
+      options.onGrab?.();
+    }
+
+    canvas.addEventListener('pointerdown', (event) => {
+      if (touch.id !== null || (event.pointerType === 'mouse' && event.button !== 0)) return;
+      if (mode === 'charge' || mode === 'landed') return;
+      touch.id = event.pointerId;
+      touch.y0 = event.clientY;
+      touch.grabbed = false;
+      try { canvas.setPointerCapture(event.pointerId); } catch { /* the finger is already gone */ }
+      // a turning drum is caught right away; a still one waits to see if this is a tap or a swipe
+      if (!calm() && (mode === 'spin' || mode === 'stop')) grab(event);
+    });
+    canvas.addEventListener('pointermove', (event) => {
+      if (event.pointerId !== touch.id || calm()) return;
+      if (!touch.grabbed) {
+        if (Math.abs(event.clientY - touch.y0) < 6) return;
+        grab(event);
+        return;
+      }
+      setPosition(touch.from - (event.clientY - touch.y0) / pxPerLetter);
+      touch.samples.push({ t: performance.now(), p: position });
+      if (touch.samples.length > 8) touch.samples.shift();
+      const [a, b] = [touch.samples[Math.max(0, touch.samples.length - 3)], touch.samples[touch.samples.length - 1]];
+      if (b.t > a.t) speed = Math.max(-SPEED * 1.5, Math.min(SPEED * 1.5, (b.p - a.p) / ((b.t - a.t) / 1000)));
+    });
+    const lift = (event) => {
+      if (event.pointerId !== touch.id) return;
+      touch.id = null;
+      try { canvas.releasePointerCapture(event.pointerId); } catch { /* nothing to release */ }
+      if (touch.grabbed) { touch.grabbed = false; release(); }
+      else if (event.type === 'pointerup') options.onTap?.();
+    };
+    canvas.addEventListener('pointerup', lift);
+    canvas.addEventListener('pointercancel', lift);
+
     const api = {
       get mode() { return mode; },
       get letter() { return letters[((Math.round(position) % n) + n) % n]; },
@@ -294,7 +386,7 @@
         stopping = { from: position, to, way, t: 0, time: 3 * way / speed };
         mode = 'stop';
       },
-      reset() { mode = 'idle'; position = 0; speed = 0; sparks = []; },
+      reset() { mode = 'idle'; position = 0; speed = 0; sparks = []; touch.id = null; touch.grabbed = false; },
       destroy() { dead = true; cancelAnimationFrame(raf); },
     };
     return api;

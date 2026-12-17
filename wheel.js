@@ -14,13 +14,32 @@
   const result = screen.querySelector('.result');
   const chosen = screen.querySelector('.chosen'); // the round reads its letter from here
 
-  let state = 'idle'; // idle (at alef) | starting | spinning | stopping | landed
+  let state = 'idle'; // idle (at alef) | starting | spinning | dragging (in the hand) | stopping | landed
   let audio = null;
   let reel = null;
 
   // drawn only once it is needed, while the player reads the categories
   function prepare() {
-    reel ??= window.LetterWheel.mount(canvas, { letters: LETTERS.map(([letter]) => letter), onTick: tick, onLand: land });
+    reel ??= window.LetterWheel.mount(canvas, {
+      letters: LETTERS.map(([letter]) => letter),
+      onTick: tick,
+      onLand: land,
+      // by hand: the letters that may come out, a finger on the drum, letting go, and a plain tap
+      allowed: (index) => choices().includes(index),
+      onGrab: () => {
+        unlockSound();
+        state = 'dragging';
+        screen.classList.add('moving');
+        button.textContent = 'עצור!';
+        button.disabled = true;
+      },
+      onRelease: () => {
+        unlockSound();
+        state = 'stopping';
+        button.disabled = true;
+      },
+      onTap: () => { if (!button.disabled) press(); },
+    });
   }
 
   function beep(frequency, delay, length, volume) {
@@ -145,6 +164,13 @@
     button.textContent = 'סובב';
   }
 
+  // a letter that has words, and never the one of the previous round
+  function choices() {
+    const all = LETTERS.map((_, i) => i).filter((i) => LETTERS[i][0] !== previous);
+    const open = all.filter((i) => window.WORDS?.[LETTERS[i][0]]?.length === window.CATEGORIES?.length);
+    return open.length ? open : all;
+  }
+
   function press() {
     if (state === 'idle') {
       prepare();
@@ -163,10 +189,7 @@
     } else if (state === 'spinning') {
       state = 'stopping';
       button.disabled = true;
-      // a letter that has words, and never the one of the previous round
-      const all = LETTERS.map((_, i) => i).filter((i) => LETTERS[i][0] !== previous);
-      const open = all.filter((i) => window.WORDS?.[LETTERS[i][0]]?.length === window.CATEGORIES?.length);
-      const from = open.length ? open : all;
+      const from = choices();
       reel.stop(from[Math.floor(Math.random() * from.length)], 10 + Math.floor(Math.random() * 6));
     }
   }
@@ -177,10 +200,7 @@
     reset();
     press();
   });
-  // a tap on the drum does the same as the button
-  canvas.addEventListener('click', () => {
-    if (!button.disabled) press();
-  });
+  // a tap on the drum does the same as the button (the drum itself reports it, with the swipes)
   document.addEventListener('keydown', (event) => {
     if (event.code !== 'Space' || screen.hidden || state === 'landed') return;
     event.preventDefault();

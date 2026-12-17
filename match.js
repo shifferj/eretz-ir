@@ -20,7 +20,17 @@
     });
   }
 
+  // round 3 is Liam's: his screen has him in it, as a video once the file is there
+  const liamVideo = screen.querySelector('.liamstage video');
+  liamVideo.addEventListener('playing', () => liamVideo.classList.add('ready'));
+  function liamStage(on) {
+    screen.classList.toggle('liams', on);
+    if (on && !matchMedia('(prefers-reduced-motion: reduce)').matches) liamVideo.play().catch(() => {});
+    else liamVideo.pause();
+  }
+
   function toWheel() {
+    liamVideo.pause();
     window.Wheel.reset(); // after a round it still shows the last letter
     show('wheel');
   }
@@ -35,6 +45,7 @@
       item.className = item.textContent.length > 10 ? 'long' : '';
       return item;
     }));
+    liamStage(round === ROUNDS);
     show('intro');
   }
 
