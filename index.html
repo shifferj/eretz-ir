@@ -8,15 +8,15 @@
   <title>ארץ־עיר</title>
   <meta name="claude:search" content="משחק ארץ־עיר בעברית בשלב בנייה: מסך פתיחה, שאלת גיל וגלגל אותיות בסגנון מכונת מזל עם כרוז. נוגעים כדי לסובב ולעצור.">
   <link rel="preload" href="fonts/varela-round-hebrew-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
   <main class="screen" id="open">
     <h1 class="sr-only" tabindex="-1">ארץ עיר</h1>
 
     <div class="stage" id="stage" data-state="intro" data-sound="on">
-      <video class="vid intro" id="introVid" src="characters/liam/intro/liam-intro-king2.mp4?v=20" poster="characters/liam/intro/liam-poster-king2.jpg?v=20" playsinline preload="auto" aria-label="ליאם מציג את עצמו"></video>
-      <video class="vid loop" id="loopVid" src="characters/liam/intro/liam-loop-king2.mp4?v=20" muted loop playsinline preload="auto" aria-hidden="true"></video>
+      <video class="vid intro" id="introVid" src="characters/liam/intro/liam-intro-king2.mp4?v=22" poster="characters/liam/intro/liam-poster-king2.jpg?v=22" playsinline preload="auto" aria-label="ליאם מציג את עצמו"></video>
+      <video class="vid loop" id="loopVid" src="characters/liam/intro/liam-loop-king2.mp4?v=22" muted loop playsinline preload="auto" aria-hidden="true"></video>
       <button class="soundbtn" id="introSound" type="button" aria-label="הפעל קול">
         <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500Z" fill="currentColor"/><path d="m16 9.500 5 5m0-5-5 5"/></svg>
       </button>
@@ -126,8 +126,8 @@
     <p class="lead"></p>
     <!-- סיבוב 3: ליאם. הסרטון מחליף את התמונה לבד כשהקובץ קיים -->
     <div class="liamstage" role="img" aria-label="ליאם בחר את הקטגוריות">
-      <img src="characters/liam/picks/liam-picks.webp?v=20" alt="">
-      <video src="characters/liam/picks/liam-picks.mp4?v=20" muted loop playsinline preload="none" aria-hidden="true"></video>
+      <img src="characters/liam/picks/liam-picks.webp?v=22" alt="">
+      <video src="characters/liam/picks/liam-picks.mp4?v=22" muted loop playsinline preload="none" aria-hidden="true"></video>
     </div>
     <ul class="labels"></ul>
     <button class="big" type="button">יאללה לגלגל</button>
@@ -190,6 +190,7 @@
     <h1 class="sr-only" tabindex="-1">השחקן שלי</h1>
     <div class="scroll">
       <section class="card" aria-live="polite"></section>
+      <button class="editme" type="button" hidden>✏️ שנה דמות או שם</button>
       <form class="edit">
         <div class="chosen" aria-live="polite"></div>
         <h2>בחר דמות</h2>
@@ -214,10 +215,10 @@
       <div class="spinlogo" role="img" aria-label="ארץ עיר"></div>
       <p class="total" role="status"><span class="me"></span><i>:</i><span class="him"></span></p>
       <div class="face" data-mood="win" role="img" aria-label="ליאם">
-        <img class="win" src="characters/liam/results/liam-win-face.webp?v=20" alt="">
-        <img class="sulk" src="characters/liam/results/liam-sulk-face.webp?v=20" alt="">
-        <video class="win" src="characters/liam/results/liam-win.mp4?v=20" muted loop playsinline preload="auto" aria-hidden="true"></video>
-        <video class="sulk" src="characters/liam/results/liam-sulk.mp4?v=20" muted loop playsinline preload="auto" aria-hidden="true"></video>
+        <img class="win" src="characters/liam/results/liam-win-face.webp?v=22" alt="">
+        <img class="sulk" src="characters/liam/results/liam-sulk-face.webp?v=22" alt="">
+        <video class="win" src="characters/liam/results/liam-win.mp4?v=22" muted loop playsinline preload="auto" aria-hidden="true"></video>
+        <video class="sulk" src="characters/liam/results/liam-sulk.mp4?v=22" muted loop playsinline preload="auto" aria-hidden="true"></video>
       </div>
     </header>
     <div class="reading">
@@ -225,6 +226,7 @@
         <div class="final">
           <p class="verdict"></p>
           <p class="match"></p>
+          <button class="tome" type="button" hidden><span class="face-me"></span><span class="tome-label">לדף הניקוד והסטטיסטיקה</span></button>
         </div>
         <ul class="rows"></ul>
         <p class="tip"></p>
@@ -239,25 +241,25 @@
     <button class="big next" type="button"></button>
   </main>
 
-  <script src="art/logo/city-globe.js?v=20"></script>
-  <script src="app.js?v=20"></script>
-  <script src="words.js?v=20"></script>
-  <script src="bigwords.js?v=20"></script>
-  <script src="names.js?v=20"></script>
-  <script src="foods.js?v=20"></script>
-  <script src="extras.js?v=20"></script>
-  <script src="basics.js?v=20"></script>
-  <script src="letter-wheel.js?v=20"></script>
-  <script src="wheel.js?v=20"></script>
-  <script src="pick.js?v=20"></script>
-  <script src="round.js?v=20"></script>
-  <script src="check.js?v=20"></script>
-  <script src="learn.js?v=20"></script>
-  <script src="unknown.js?v=20"></script>
-  <script src="mood.js?v=20"></script>
-  <script src="results.js?v=20"></script>
-  <script src="match.js?v=20"></script>
-  <script src="stats.js?v=20"></script>
-  <script src="profile.js?v=20"></script>
+  <script src="art/logo/city-globe.js?v=22"></script>
+  <script src="app.js?v=22"></script>
+  <script src="words.js?v=22"></script>
+  <script src="bigwords.js?v=22"></script>
+  <script src="names.js?v=22"></script>
+  <script src="foods.js?v=22"></script>
+  <script src="extras.js?v=22"></script>
+  <script src="basics.js?v=22"></script>
+  <script src="letter-wheel.js?v=22"></script>
+  <script src="wheel.js?v=22"></script>
+  <script src="pick.js?v=22"></script>
+  <script src="round.js?v=22"></script>
+  <script src="check.js?v=22"></script>
+  <script src="learn.js?v=22"></script>
+  <script src="unknown.js?v=22"></script>
+  <script src="mood.js?v=22"></script>
+  <script src="results.js?v=22"></script>
+  <script src="match.js?v=22"></script>
+  <script src="stats.js?v=22"></script>
+  <script src="profile.js?v=22"></script>
 </body>
 </html>

@@ -329,13 +329,22 @@
     verdict.textContent = !last ? '' : a > b ? won : a < b ? lost : even;
     window.LiamMood?.set(b > a ? 'win' : 'sulk'); // only the score decides, so the clip and the text agree
     // the sum of the match, from the second round on
-    screen.querySelector('.match').textContent = round === 1 ? '' : `${last ? 'סך הכול' : 'סך הכול עד עכשיו'}: אתם ${sum.mine}, ליאם ${sum.his}`;
+    const matchLine = screen.querySelector('.match');
+    matchLine.textContent = round === 1 ? '' : `${sum.mine} : ${sum.his}`; // yours on the right, like the score above
+    matchLine.setAttribute('aria-label', round === 1 ? '' : `אתם ${sum.mine}, ליאם ${sum.his}`);
     screen.querySelector('.final').hidden = round === 1;
     screen.querySelector('.tip').textContent = last ? ''
       : rows.some((row) => !row.mine.word) ? 'טיפ: שורה ריקה עולה 5 נקודות.'
       : !rows.some((row) => row.mine.mark === '⭐') ? 'טיפ: מילה נדירה שווה 20 במקום 10.'
       : 'טיפ: מילה שנכתבת ב־20 השניות הראשונות שווה עוד 3 נקודות.';
     next.textContent = last ? 'משחק חדש' : `לסיבוב ${round + 1}`;
+    const tome = screen.querySelector('.tome');
+    tome.hidden = !(last && window.Profile);
+    if (!tome.hidden) {
+      tome.querySelector('.face-me').innerHTML = window.Profile.avatarHtml?.() || '';
+      const name = window.Profile.me?.().name;
+      tome.querySelector('.tome-label').textContent = `${name ? `${name}, ` : ''}לדף הניקוד והסטטיסטיקה`;
+    }
   }
 
   // "what is this?": a short explanation from Wikipedia, kept on the row so a redraw does not lose it
@@ -459,6 +468,8 @@
 
   window.showResults = (letter, picked, answers, liamCount, written, hinted, hintLen = []) => {
     rows = play(letter, picked, answers, liamCount);
+    currentLetter = letter;
+    counted = false;
     window.Scoring.newRound();
     next.disabled = false;
     rows.forEach((row, i) => {
@@ -498,7 +509,12 @@
     });
   };
 
-  next.addEventListener('click', () => {
+  // the player's profile counts each round once, as it ended, after every check and appeal
+  let counted = false;
+  let currentLetter = '';
+  function countRound() {
+    if (counted) return;
+    counted = true;
     // the player's profile counts the round as it ended, after every check and appeal
     window.Profile?.addRound(rows.map((row) => {
       const valid = row.mine.points > 0 && worth(row) > 0;
@@ -507,11 +523,20 @@
         typo: Boolean(row.mine.fixed || String(row.mine.why || '').includes('טעות כתיב')),
         tier: !valid ? 0 : row.mine.mark === '⭐' ? 3 : row.mine.points >= 15 ? 2 : 1,
       };
-    }), scores.mine);
+    }), scores.mine, currentLetter);
     if (window.Match.round() === window.Match.rounds) {
       const sum = window.Match.total();
       window.Profile?.endGame({ won: sum.mine + scores.mine > sum.his + scores.his });
     }
+  }
+  next.addEventListener('click', () => {
+    countRound();
     window.Match.next(scores.mine, scores.his);
+  });
+  // after the last round: a way to the player's page, to see the numbers
+  const toMe = screen.querySelector('.tome');
+  toMe.addEventListener('click', () => {
+    countRound();
+    window.Profile?.open();
   });
 })();

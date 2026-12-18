@@ -159,8 +159,18 @@
   };
 
   let rounds = [];
-  function addRound(rows, roundPoints) {
-    rounds.push(roundStats(rows, roundPoints));
+  function addRound(rows, roundPoints, letter) {
+    const r = roundStats(rows, roundPoints);
+    rounds.push(r);
+    // how each letter goes for you: points per category, over all the rounds with it
+    if (letter) {
+      me.letters = me.letters || {};
+      const l = (me.letters[letter] = me.letters[letter] || { rounds: 0, cells: 0, points: 0 });
+      l.rounds += 1;
+      l.cells += r.cells;
+      l.points += r.points;
+      save();
+    }
   }
   // a game ended: it joins the last 20, and the index, status, level and categories follow
   function endGame(extra = {}) {
@@ -169,8 +179,13 @@
     rounds = [];
     me.games = [...me.games, g].slice(-WINDOW);
     me.played += 1;
+    me.lastPlayed = Date.now();
     me.xp += gameXp(g);
     me.totals.wins += g.won ? 1 : 0;
+    // records: best score, and wins in a row against Liam
+    me.best = Math.max(me.best || 0, g.points || 0);
+    me.streak = g.won ? (me.streak || 0) + 1 : 0;
+    me.bestStreak = Math.max(me.bestStreak || 0, me.streak);
     me.totals.valid += g.valid;
     me.totals.rare += g.rare;
     me.totals.perfect += g.perfect;
@@ -208,34 +223,101 @@
     const typed = screen.querySelector('.namebox input')?.value.trim();
     box.innerHTML = `${avatarHtml(me.avatar, 'xl')}<p>${typed || me.name || ''}</p>`;
   }
+  // the strongest and the weakest letter, once there are two letters to compare
+  function letterLine() {
+    const played = Object.entries(me.letters || {}).filter(([, l]) => l.cells).map(([k, l]) => [k, l.points / l.cells]);
+    if (played.length < 2) return '';
+    played.sort((a, b) => b[1] - a[1]);
+    const best = played[0][0];
+    const worst = played[played.length - 1][0];
+    return `<h3>🔤 אותיות</h3><ul class="tiles letters"><li><b>${best}</b><span>האות הכי חזקה שלך</span></li><li><b>${worst}</b><span>האות הכי חלשה שלך</span></li></ul>`;
+  }
+  // the ladder of statuses: what you passed, where you are, and what is next
+  function ladder(value, mine) {
+    const at = STATUSES.findIndex(([from]) => from === mine);
+    const next = STATUSES[at - 1];
+    const opens = next && UNLOCKS.find(([from]) => from === next[0]);
+    const steps = STATUSES.map(([from, icon, name], i) => {
+      const kind = i === at ? 'now' : i === at - 1 ? 'next' : i > at ? 'done' : '';
+      const tail = kind === 'now' ? ' · אתה כאן' : '';
+      const extra = kind === 'next' && opens ? ` · פותח ${opens[1]}` : '';
+      return `<li class="${kind}"><em>${icon}</em><span>${name}${tail}</span><small>${from}${extra}</small></li>`;
+    }).join('');
+    const togo = next ? `<p class="togo">עוד ${Math.max(1, next[0] - value)} נקודות במדד ואתה ${next[2]} ${next[1]}</p>` : '<p class="togo">הגעת לפסגה 👑</p>';
+    return `<h3>🏆 הדירוג שלך</h3><div class="box"><ol class="ladder">${steps}</ol>${togo}</div>`;
+  }
   const clock = (sec) => { const s = Math.round(sec || 0); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  let editing = false;
+  screen.querySelector('.editme').addEventListener('click', () => {
+    editing = true;
+    draw();
+    screen.querySelector('.edit').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   function draw() {
     const card = screen.querySelector('.card');
     // before the first game: just you, and an invitation. No numbers yet.
     if (!me.played) {
       card.hidden = true;
+      screen.querySelector('.play-now').textContent = 'בוא נשחק כבר!!';
+      screen.querySelector('.editme').hidden = true;
+      screen.querySelector('.edit').hidden = false;
       drawChosen();
       return;
     }
     card.hidden = false;
+    screen.querySelector('.play-now').textContent = 'לגלגל האותיות';
+    // after the first game the page is about your scores; the avatar and the name fold away under one button
+    screen.querySelector('.editme').hidden = editing;
+    screen.querySelector('.edit').hidden = !editing;
     drawChosen();
-    const now = index(me.games, me.played);
-    const status = statusOf(me.status || now.value);
+    const now = { ...index(me.games, me.played) };
+    // a long break: after 14 days, one point a day, never below the line of the status under yours. One game brings it back.
+    const away = me.lastPlayed ? Math.floor((Date.now() - me.lastPlayed) / 864e5) : 0;
+    let missed = '';
+    let held = me.status || now.value;
+    if (away > 14) {
+      const at = STATUSES.findIndex(([from]) => from === statusOf(held)[0]);
+      const floor = (STATUSES[at + 1] || STATUSES[at])[0];
+      const before = now.value;
+      now.value = Math.max(Math.min(floor, before), before - (away - 14));
+      if (now.value < held) held = statusOf(now.value)[0];
+      if (before > now.value) missed = `<p class="missed">ליאם מתגעגע 😈 לא שיחקת ${away} יום, המדד ירד ב־${before - now.value}</p>`;
+    }
+    const status = statusOf(held);
     const lv = levelOf(me.xp);
-    const weakest = Object.entries(now.parts).filter(([k]) => k !== 'experience').sort((a, b) => a[1] - b[1])[0];
+    const wins = me.totals.wins || 0;
+    const lost = me.played - wins;
     card.innerHTML = `
-      <div class="who">${avatarHtml(me.avatar, 'lg')}<div><h2>${me.name || 'שחקן חדש'}</h2>
-        <p class="status">${status[1]} ${status[2]}</p></div></div>
-      <div class="score"><b>${now.value}</b><span>מדד ארץ עיר</span></div>
-      <div class="level"><span>רמה ${lv.level}</span><i style="--p:${Math.round((100 * lv.into) / lv.need)}%"></i>
-        <small>${Math.round(lv.into)} / ${lv.need} נקודות מסע</small></div>
-      <ul class="stats">
+      <div class="box top">
+        <div class="who">${avatarHtml(me.avatar, 'lg')}<div><h2>${me.name || 'שחקן חדש'}</h2>
+          <p class="status">${status[1]} ${status[2]}</p></div>
+          <div class="score"><b>${now.value}</b><span>מדד ארץ עיר</span></div></div>
+        <div class="level"><span>רמה ${lv.level}</span><i style="--p:${Math.round((100 * lv.into) / lv.need)}%"></i>
+          <small>${Math.round(lv.into)} / ${lv.need} נקודות מסע</small></div>
+        ${missed}
+      </div>
+      ${ladder(now.value, status[0])}
+      <h3>😈 מול ליאם</h3>
+      <div class="box versus">
+        <div>${avatarHtml(me.avatar, 'md')}<b>${wins}</b><span>${me.name || 'אתה'}</span></div>
+        <i>:</i>
+        <div><span class="avatar md liam" style="--c:#7B5CFF"><img src="characters/liam/play/liam-phone-cut.webp" alt=""></span><b>${lost}</b><span>ליאם</span></div>
+        <p>ניצחונות. החברים יצטרפו כשנפתח משחק עם חברים.</p>
+      </div>
+      <h3>🎮 משחקים</h3>
+      <ul class="tiles">
+        <li class="wide"><div><b>${me.played}</b><span>משחקים</span></div><div><b>${wins}</b><span>ניצחונות</span></div><div><b>${Math.round((100 * wins) / me.played)}%</b><span>אחוז ניצחון</span></div></li>
+        <li><b>${me.bestStreak || 0}</b><span>רצף ניצחונות שיא</span></li>
+        <li><b>${me.best || 0}</b><span>שיא נקודות</span></li>
+      </ul>
+      <h3>⏱️ זמן ומילים</h3>
+      <ul class="tiles">
         <li><b>${clock(me.totals.seconds / me.played)}</b><span>זמן ממוצע למשחק</span></li>
         <li><b>${me.totals.answers ? Math.round(me.totals.seconds / me.totals.answers) : 0} שנ׳</b><span>ממוצע לקטגוריה</span></li>
         <li><b>${me.totals.typos || 0}</b><span>שגיאות כתיב</span></li>
         <li><b>${me.totals.hints || 0}</b><span>רמזים</span></li>
       </ul>
-      ${weakest ? `<p class="tip">${TIPS[weakest[0]]}</p>` : ''}`;
+      ${letterLine()}`;
   }
 
   // name and avatar, no sign-up
@@ -307,17 +389,28 @@
     draw();
   });
 
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
+  function keep() {
     const checked = nameBox.value.trim() ? checkName(nameBox.value) : { ok: true, name: me.name };
     if (!checked.ok) {
       note.textContent = checked.why;
-      return;
+      return false;
     }
     me.name = checked.name;
     me.avatar = Number(form.querySelector('input[name=avatar]:checked')?.value ?? me.avatar);
     save();
-    document.querySelector('#homeBottom .play').click(); // straight into a game
+    return true;
+  }
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!keep()) return;
+    if (!me.played) {
+      document.querySelector('#homeBottom .play').click(); // a new player: into the game from the start
+      return;
+    }
+    // a player who has played: a new match, straight to the letter wheel
+    editing = false;
+    window.Match.start();
+    window.Match.toWheel();
   });
   nameBox.addEventListener('input', drawChosen);
   // a new avatar is kept at once, the card follows
@@ -346,7 +439,7 @@
     if (document.querySelector('#results .feedback textarea').value.trim()) helped('feedback');
   }, true);
 
-  window.Profile = { addRound, endGame, helped, open, me: () => me, ...core };
+  window.Profile = { addRound, endGame, helped, open, me: () => me, avatarHtml: () => avatarHtml(me.avatar), ...core };
   try {
     if (sessionStorage.getItem('eretz-ir-back-to-me')) {
       sessionStorage.removeItem('eretz-ir-back-to-me');
