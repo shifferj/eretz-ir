@@ -322,6 +322,11 @@
     const face = screen.querySelector('.face');
     face.dataset.mood = b > a ? 'win' : 'sulk';
     face.setAttribute('aria-label', b > a ? 'ליאם מרוצה' : 'ליאם מבואס');
+    // only the clip that shows is played
+    face.querySelectorAll('video').forEach((clip) => {
+      if (clip.classList.contains(face.dataset.mood)) clip.play?.().catch(() => {});
+      else clip.pause?.();
+    });
     const [won, lost, even] = ['ניצחתם את ליאם, טוב, זו לא ממש חוכמה, הוא לא העיפרון הכי מחודד. נראה אתכם מנצחים את עוזי הכלב העצבני.', 'הפסדתם לליאם, לא נורא. נסו שוב, קצת תרגול וריכוז ויש לכם את זה!', 'תיקו במשחק!'];
     verdict.textContent = !last ? '' : a > b ? won : a < b ? lost : even;
     // the sum of the match, from the second round on
@@ -462,6 +467,8 @@
       row.hinted = Boolean(hinted[i]);
       row.hintCost = 3 * Math.max(1, (hintLen[i] || 2) - 1); // 3 for each letter the hint opened
       row.hintWord = typeof hinted[i] === 'string' ? hinted[i] : ''; // the word the computer opened
+      row.second = written[i] ?? null; // when it was written, for the player's profile
+      row.hintLetters = hintLen[i] || 0;
     });
     // answers the list does not know are kept on this device, for the owner to read later
     const stamp = Date.now();
@@ -492,5 +499,19 @@
     });
   };
 
-  next.addEventListener('click', () => window.Match.next(scores.mine, scores.his));
+  next.addEventListener('click', () => {
+    // the player's profile counts the round as it ended, after every check and appeal
+    window.Profile?.addRound(rows.map((row) => {
+      const valid = row.mine.points > 0 && worth(row) > 0;
+      return {
+        word: row.mine.word, valid, second: row.second, hinted: row.hinted, hintLetters: row.hintLetters,
+        tier: !valid ? 0 : row.mine.mark === '⭐' ? 3 : row.mine.points >= 15 ? 2 : 1,
+      };
+    }), scores.mine);
+    if (window.Match.round() === window.Match.rounds) {
+      const sum = window.Match.total();
+      window.Profile?.endGame({ won: sum.mine + scores.mine > sum.his + scores.his });
+    }
+    window.Match.next(scores.mine, scores.his);
+  });
 })();

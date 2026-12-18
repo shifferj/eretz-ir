@@ -464,6 +464,7 @@ body:has(#intro.liams:not([hidden])), #intro.liams { background: #2A2148; }
 .total i { color: #A3A5B2; font-size: 30px; font-style: normal; }
 .face { position: relative; width: 68px; height: 68px; }
 .face img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; background: #fff; object-fit: cover; transition: opacity .25s; }
+.face video { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; transition: opacity .25s; }
 .face[data-mood="win"] .sulk, .face[data-mood="sulk"] .win { opacity: 0; }
 .reading { position: relative; flex: 1; min-height: 0; }
 .reading::after { content: ''; position: absolute; inset: auto 0 0; height: 40px; background: linear-gradient(rgba(20,19,26,0), #14131A); pointer-events: none; }
@@ -596,3 +597,59 @@ body:has(#round:not([hidden])) { background: #14131A; }
 .lead, .cell .why, .explain, .tip, .verdict, .match, .feedback, .feedback textarea, #results .note, #round.over .rival .bubble, .homenote { font-family: Rubik, Arial, sans-serif; }
 .lead { font-weight: 500; }
 .cell .why { font-weight: 400; }
+
+/* הסיבוב מתחיל לבד אחרי שהאות נוחתת: בלי "עוד פעם" ובלי "יאללה לשחק" */
+#wheel .respin, #wheel .go { display: none !important; }
+
+/* השחקן שלי: כרטיס, מדד, רמה ושישה פסים (multiplayers.md, שלב 1) */
+.homelinks { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.homelinks .rules { border: 0; cursor: pointer; }
+#me { padding: 14px 16px 12px; gap: 10px; }
+#me .scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+#me .card { background: #23222B; border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+#me .who { display: flex; align-items: center; gap: 14px; }
+#me h2 { margin: 0; font: 400 26px 'Varela Round', Rubik, Arial, sans-serif; color: #fff; }
+#me .status { margin: 4px 0 0; font: 500 17px Rubik, Arial, sans-serif; color: #D6D0F5; }
+.avatar { position: relative; flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; overflow: hidden; background: var(--c); box-shadow: 0 0 0 3px #14131A, 0 0 0 5px var(--c); }
+.avatar.lg { width: 84px; height: 84px; }
+.avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.avatar b { font: 400 24px 'Varela Round', Rubik, Arial, sans-serif; color: #14131A; }
+.avatar.lg b { font-size: 38px; }
+#me .score { display: flex; align-items: baseline; gap: 10px; }
+#me .score b { font: 400 64px/1 'Varela Round', Rubik, Arial, sans-serif; color: #22E06B; }
+#me .score b.calib { font-size: 32px; color: #FFC400; }
+#me .score span { font: 500 16px Rubik, Arial, sans-serif; color: #A9ACB9; }
+#me .level { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; font: 500 15px Rubik, Arial, sans-serif; color: #fff; }
+#me .level small { grid-column: 2; color: #A9ACB9; font-size: 13px; }
+#me i { display: block; height: 12px; border-radius: 6px; background: linear-gradient(to left, #FFC400 var(--p), #3D3C48 var(--p)); }
+#me .bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+#me .bars li { display: grid; grid-template-columns: 104px 1fr 30px; gap: 10px; align-items: center; font: 500 15px Rubik, Arial, sans-serif; color: #fff; }
+#me .bars i { background: linear-gradient(to left, #22E06B var(--p), #3D3C48 var(--p)); }
+#me .bars b { font: 400 16px 'Varela Round', Rubik, Arial, sans-serif; text-align: center; }
+#me .tip, #me .facts { margin: 0; font: 400 15px/1.4 Rubik, Arial, sans-serif; color: #D6D0F5; }
+#me .facts { color: #A9ACB9; font-size: 14px; }
+#me .edit { display: flex; flex-direction: column; gap: 12px; }
+#me .edit h2 { font-size: 20px; }
+#me .namebox { display: flex; flex-direction: column; gap: 6px; font: 500 15px Rubik, Arial, sans-serif; color: #A9ACB9; }
+#me .namebox input { height: 52px; padding: 0 14px; border: 0; border-radius: 14px; background: #fff; color: #14131A; font: 400 22px 'Varela Round', Rubik, Arial, sans-serif; }
+#me .picks { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px 6px; justify-items: center; padding: 6px; }
+#me .picks .avatar { width: 42px; height: 42px; }
+#me .picks .avatar b { font-size: 19px; }
+#me .picks input { position: absolute; opacity: 0; }
+#me .picks label { cursor: pointer; }
+#me .picks input:checked + .avatar { box-shadow: 0 0 0 3px #14131A, 0 0 0 6px #fff; transform: scale(1.08); }
+#me .picks input:focus-visible + .avatar { outline: 3px solid #FFC400; outline-offset: 4px; }
+#me .why { margin: 0; min-height: 20px; font: 500 15px Rubik, Arial, sans-serif; color: #FFC400; }
+#me .back { flex: none; height: 52px; border: 0; border-radius: 26px; background: #2B2A34; color: #fff; font: 400 19px 'Varela Round', Rubik, Arial, sans-serif; box-shadow: 0 6px 0 #0B0A10, inset 0 3px 0 #3D3C48; cursor: pointer; }
+
+/* תמונה משלך כאווטאר */
+#me .photo { display: flex; align-items: center; gap: 12px; }
+#me .photo .pick { cursor: pointer; }
+#me .photo .pick input { position: absolute; opacity: 0; }
+#me .photo .pick input:checked + .avatar { box-shadow: 0 0 0 3px #14131A, 0 0 0 6px #22E06B; }
+#me .photo .avatar { width: 52px; height: 52px; }
+#me .upload { position: relative; display: grid; place-items: center; height: 44px; padding: 0 18px; border-radius: 22px; background: #FFC400; color: #14131A; font: 500 16px Rubik, Arial, sans-serif; box-shadow: 0 5px 0 #B97F00; cursor: pointer; }
+#me .upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+#me .upload:focus-within { outline: 3px solid #fff; outline-offset: 3px; }
+#me .drop { height: 40px; padding: 0 14px; border: 0; border-radius: 20px; background: #2B2A34; color: #fff; font: 500 15px Rubik, Arial, sans-serif; cursor: pointer; }
+#me .photonote { margin: -4px 0 0; font: 400 13px Rubik, Arial, sans-serif; color: #A9ACB9; }

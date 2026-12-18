@@ -14,6 +14,7 @@
   const result = screen.querySelector('.result');
   const chosen = screen.querySelector('.chosen'); // the round reads its letter from here
 
+  let autoGo = 0; // the timer that starts the round after landing
   let state = 'idle'; // idle (at alef) | starting | spinning | dragging (in the hand) | stopping | landed
   let audio = null;
   let reel = null;
@@ -149,10 +150,16 @@
     button.disabled = false;
     jingle();
     setTimeout(() => announce(index), 450);
+    // no time to think: the round starts by itself, right after the letter is called
+    clearTimeout(autoGo);
+    autoGo = setTimeout(() => {
+      if (state === 'landed' && !screen.hidden) screen.querySelector('.go').click();
+    }, 1800);
   }
 
   // Silent: back to alef, waiting for the next press.
   function reset() {
+    clearTimeout(autoGo);
     prepare();
     reel.reset();
     state = 'idle';
