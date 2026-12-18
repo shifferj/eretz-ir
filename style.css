@@ -752,3 +752,98 @@ body:has(#round:not([hidden])) { background: #14131A; }
 /* a smaller, quieter green button at the bottom of the player screen */
 #me .play-now { align-self: center; width: auto; min-width: 200px; height: 50px; padding: 0 30px; border-radius: 25px; font-size: 20px; box-shadow: 0 5px 0 #13A24B; }
 #me .missed { margin: 0; padding: 8px 12px; border-radius: 12px; background: #2F2D3B; text-align: center; font: 500 14px Rubik, Arial, sans-serif; color: #D6D0F5; }
+
+/* friends: the room screen */
+#homeBottom .friendsbtn[hidden] { display: none; }
+#room { padding: 14px 16px 12px; gap: 10px; }
+#room h1 { margin: 6px 0 0; text-align: center; font: 400 28px 'Varela Round', Rubik, Arial, sans-serif; color: #fff; }
+#room .scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding-top: 10px; }
+#room .choose, #room .lobby { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+#room .choose[hidden], #room .lobby[hidden], #room [hidden] { display: none; }
+#room .open, #room .go { flex: none; width: auto; min-width: 220px; height: 54px; padding: 0 30px; border-radius: 27px; font-size: 22px; }
+#room .or { margin: 0; color: #77758A; font: 500 15px Rubik, Arial, sans-serif; }
+#room .join { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+#room .join label { display: flex; flex-direction: column; align-items: center; gap: 6px; font: 500 15px Rubik, Arial, sans-serif; color: #A9ACB9; }
+#room .joincode { width: 220px; height: 50px; border: 0; border-radius: 25px; background: #fff; color: #14131A; text-align: center; letter-spacing: 6px; font: 400 26px 'Varela Round', Rubik, Arial, sans-serif; box-shadow: 0 5px 0 #A9ACB9; outline: none; }
+#room .join button, #room .invite button { height: 44px; padding: 0 22px; border: 0; border-radius: 22px; background: #2B2A34; color: #fff; font: 500 16px Rubik, Arial, sans-serif; box-shadow: 0 5px 0 #0B0A10; cursor: pointer; }
+#room .invite { display: flex; gap: 10px; }
+#room .invite .share { background: #25D366; color: #0B2E17; box-shadow: 0 5px 0 #168A42; }
+#room .label { margin: 0; color: #A9ACB9; font: 500 14px Rubik, Arial, sans-serif; }
+#room .code { margin: -8px 0 0; font: 400 44px 'Varela Round', Rubik, Arial, sans-serif; color: #FFC400; letter-spacing: 2px; }
+#room .players { list-style: none; margin: 4px 0 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 8px; }
+#room .players li { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 18px; background: #23222B; font: 500 17px Rubik, Arial, sans-serif; color: #fff; }
+#room .players li > span:nth-child(2) { flex: 1; }
+#room .players li.me { background: #2F2D3B; }
+#room .players li.empty { background: none; border: 2px dashed #3D3C48; color: #77758A; }
+#room .players li.empty .avatar { background: #2B2A34; border-color: #3D3C48; }
+#room .players em { font-style: normal; font-size: 13px; color: #FFC400; }
+#room .avatar.md { width: 46px; height: 46px; }
+#room .wait, #room .note { margin: 0; text-align: center; font: 500 15px Rubik, Arial, sans-serif; color: #D6D0F5; }
+#room .note { color: #FFC400; min-height: 20px; }
+#room .go:disabled { opacity: .45; box-shadow: none; }
+#room .leave { flex: none; align-self: center; height: 44px; padding: 0 26px; border: 0; border-radius: 22px; background: #2B2A34; color: #fff; font: 500 16px Rubik, Arial, sans-serif; box-shadow: 0 5px 0 #0B0A10; cursor: pointer; }
+#me .sharephoto { display: flex; gap: 8px; align-items: center; font: 500 14px Rubik, Arial, sans-serif; color: #D6D0F5; }
+#me .sharephoto[hidden] { display: none; }
+#me .sharephoto input { width: 20px; height: 20px; accent-color: #22E06B; }
+#room .myname { display: flex; flex-direction: column; align-items: center; gap: 6px; font: 500 15px Rubik, Arial, sans-serif; color: #A9ACB9; }
+#room .myname[hidden] { display: none; }
+#room .myname input { width: 240px; height: 46px; border: 0; border-radius: 23px; background: #fff; color: #14131A; text-align: center; font: 400 20px 'Varela Round', Rubik, Arial, sans-serif; box-shadow: 0 5px 0 #A9ACB9; outline: none; }
+#room .avatar.shadow { --c: #3D3C48; }
+
+/* friends: the shared game */
+#wheel.locked .reel { pointer-events: none; }
+#round.room .liamcount, #round.room .again, #round.room .rival .dots { display: none !important; }
+#round .rivals { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 4px; }
+#round .rivalface { position: relative; display: block; }
+#round .rivalface .avatar { width: 34px; height: 34px; box-shadow: 0 0 0 2px #14131A, 0 0 0 3px var(--c); }
+#round .rivalface .avatar b { font-size: 13px; }
+#round .rivalface > b { position: absolute; bottom: -4px; left: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #22E06B; color: #0B2E17; font: 700 12px/18px Rubik, Arial, sans-serif; text-align: center; }
+#roomres { padding: 14px 16px 12px; gap: 8px; }
+#roomres h1 { margin: 4px 0 0; text-align: center; font: 400 28px 'Varela Round', Rubik, Arial, sans-serif; color: #fff; }
+#roomres .state { margin: 0; text-align: center; font: 500 15px Rubik, Arial, sans-serif; color: #D6D0F5; }
+#roomres .scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 6px 0; }
+#roomres .scroll > * { flex: none; }
+#roomres .totals { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+#roomres .totals li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 16px; background: #23222B; color: #fff; font: 500 16px Rubik, Arial, sans-serif; }
+#roomres .totals li.me { background: #2F2D3B; }
+#roomres .totals .place { width: 18px; text-align: center; color: #A9ACB9; font: 400 18px 'Varela Round', Rubik, Arial, sans-serif; }
+#roomres .totals .nm { flex: 1; }
+#roomres .totals .nm small { display: block; color: #FFC400; font-size: 12px; }
+#roomres .totals .add { color: #22E06B; font-size: 14px; }
+#roomres .totals b { min-width: 44px; text-align: left; font: 400 24px 'Varela Round', Rubik, Arial, sans-serif; }
+#roomres .avatar { width: 38px; height: 38px; }
+#roomres .avatar b { font-size: 14px; }
+#roomres .table { display: flex; flex-direction: column; gap: 10px; }
+#roomres .table section { background: #23222B; border-radius: 18px; padding: 10px 12px; }
+#roomres .table h3 { margin: 0 0 6px; font: 700 15px Rubik, Arial, sans-serif; color: #B9B7C6; }
+#roomres .table ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+#roomres .table li { display: flex; align-items: center; gap: 10px; color: #fff; font: 500 16px Rubik, Arial, sans-serif; }
+#roomres .table .avatar { width: 30px; height: 30px; }
+#roomres .table .word { flex: 1; }
+#roomres .table .word small { display: block; color: #A9ACB9; font-size: 12px; }
+#roomres .table li > b { min-width: 34px; height: 28px; border-radius: 14px; display: grid; place-items: center; font: 400 16px 'Varela Round', Rubik, Arial, sans-serif; }
+#roomres .table li.full > b { background: #22E06B; color: #0B2E17; }
+#roomres .table li.shared > b { background: #4C8DFF; color: #fff; }
+#roomres .table li.zero > b { background: #3D3C48; color: #A9ACB9; }
+#roomres .podium { background: linear-gradient(#3A2A8C, #23222B); border-radius: 22px; padding: 14px; text-align: center; }
+#roomres .podium[hidden] { display: none; }
+#roomres .podium h2 { margin: 0 0 10px; font: 400 24px 'Varela Round', Rubik, Arial, sans-serif; color: #FFC400; }
+#roomres .podium ol { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; align-items: flex-end; gap: 10px; }
+#roomres .podium li { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff; font: 500 15px Rubik, Arial, sans-serif; }
+#roomres .podium li b { font: 400 22px 'Varela Round', Rubik, Arial, sans-serif; }
+#roomres .podium .step1 { order: 2; } #roomres .podium .step1 .avatar { width: 70px; height: 70px; }
+#roomres .podium .step2 { order: 1; } #roomres .podium .step3 { order: 3; }
+#roomres .podium .avatar { width: 52px; height: 52px; }
+#roomres .actions { flex: none; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+#roomres .next { width: auto; min-width: 200px; height: 50px; padding: 0 28px; border-radius: 25px; font-size: 20px; }
+#roomres .next[hidden] { display: none; }
+#roomres .leave { height: 40px; padding: 0 22px; border: 0; border-radius: 20px; background: #2B2A34; color: #fff; font: 500 15px Rubik, Arial, sans-serif; box-shadow: 0 5px 0 #0B0A10; cursor: pointer; }
+#round.room #roundLiam { display: grid; place-items: center; width: 100%; height: 100%; }
+#round .stopsign { position: absolute; z-index: 20; inset: 38% 16px auto; margin: 0; padding: 18px 14px; border-radius: 22px; background: #FF4D5E; color: #fff; text-align: center; font: 400 26px/1.2 'Varela Round', Rubik, Arial, sans-serif; box-shadow: 0 8px 0 #A8202E; animation: stopsign .3s ease-out; pointer-events: none; }
+@keyframes stopsign { from { transform: scale(.6); opacity: 0; } }
+#room.invited .join label { display: none; }
+#room.invited .join button { height: 54px; padding: 0 34px; border-radius: 27px; background: #22E06B; color: #0B2E17; font: 400 22px 'Varela Round', Rubik, Arial, sans-serif; box-shadow: 0 6px 0 #13A24B; }
+#room.invited h1 { margin-top: 0; }
+#room .myname input::placeholder { font-size: 16px; color: #9A98A8; }
+#room .invitepic { display: none; }
+#room.invited .invitepic { display: block; width: 170px; margin: 10px 0 6px; filter: drop-shadow(0 8px 0 rgba(0,0,0,.35)); }

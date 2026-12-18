@@ -3,6 +3,7 @@
 (() => {
   let seconds = 70;
   let picked = [];
+  const inRoom = () => Boolean(window.RoomPlay?.active); // with friends: no Liam and no hints
 
   const screen = document.querySelector('#round');
   const list = screen.querySelector('.answers');
@@ -20,10 +21,10 @@
   // Liam behind the table: the short video if it exists, otherwise the picture. Never blocks the game.
   const liamBox = screen.querySelector('#roundLiam');
   function showLiam() {
-    const still = '<img src="characters/liam/play/liam-phone-cut.webp?v=22" alt="ליאם משחק מולך">';
+    const still = '<img src="characters/liam/play/liam-phone-cut.webp?v=24" alt="ליאם משחק מולך">';
     liamBox.innerHTML = still;
     const video = document.createElement('video');
-    video.src = 'characters/liam/play/liam-phone-45s.mp4?v=22';
+    video.src = 'characters/liam/play/liam-phone-45s.mp4?v=24';
     video.muted = true;
     video.loop = true;
     video.autoplay = true;
@@ -45,7 +46,7 @@
       stopLogo = window.CityPlanet.mount(box);
     } catch {
       stopLogo = null;
-      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=22" alt="">';
+      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=24" alt="">';
     }
   }
   function hideLogo() {
@@ -109,7 +110,8 @@
 
   // finishing early is always allowed: every empty row costs points, so stopping is a tactic
   const checkFull = () => {
-    done.disabled = false;
+    // in a room the button is "סטופ!", and only a full table may stop
+    done.disabled = inRoom() && !(inputs.length > 0 && inputs.every(filled));
     inputs.forEach((input, i) => list.children[i]?.classList.toggle('empty', !filled(input)));
     screen.classList.toggle('full', inputs.length > 0 && inputs.every(filled));
   };
@@ -117,13 +119,13 @@
   // the table and Liam's dots are rebuilt for every round
   function build() {
     picked = window.Picked.list();
-    seconds = window.Picked.seconds();
+    seconds = inRoom() ? window.RoomPlay.seconds : window.Picked.seconds();
     list.replaceChildren(...picked.map((category, i) => {
       const row = document.createElement('label');
       row.innerHTML = `<span${window.CATEGORIES[category].length > 10 ? ' class="long"' : ''}>${window.CATEGORIES[category]}</span>
         <input type="text" autocomplete="off" autocorrect="off" spellcheck="false"
                enterkeyhint="${i === picked.length - 1 ? 'done' : 'next'}">
-        <i class="hint"><button type="button">רמז</button></i>`;
+        <i class="hint">${inRoom() ? '' : '<button type="button">רמז</button>'}</i>`;
       return row;
     }));
     inputs = [...list.querySelectorAll('input')];
@@ -211,7 +213,7 @@
       navigator.vibrate?.(60);
       beep();
     }
-    if (left === 0) finish('נגמר הזמן!! אמרתי לך.');
+    if (left === 0) finish(inRoom() ? 'נגמר הזמן!' : 'נגמר הזמן!! אמרתי לך.');
   }
 
   function finish(line) {
@@ -223,7 +225,29 @@
     document.activeElement?.blur();
     say(line);
     window.scrollTo(0, 0);
+    // in a room the answers go to the friends by themselves
+    if (inRoom()) setTimeout(() => window.RoomPlay.finished(collect()), 900);
   }
+  const collect = () => ({
+    letter: screen.querySelector('.badge').textContent,
+    picked,
+    answers: inputs.map((input) => (filled(input) ? input.value : '')),
+    written,
+  });
+  // a friend pressed "סטופ!": a few seconds left, whatever the clock said
+  function hurry(left, line) {
+    if (screen.classList.contains('over')) return;
+    end = Math.min(end, Date.now() + left * 1000);
+    say(line);
+    // a big sign over the table, for a moment
+    const sign = document.createElement('p');
+    sign.className = 'stopsign';
+    sign.setAttribute('role', 'alert');
+    sign.textContent = line;
+    screen.append(sign);
+    setTimeout(() => sign.remove(), 2600);
+  }
+  window.Round = { hurry };
 
   function start(letter) {
     screen.querySelector('.badge').textContent = letter;
@@ -238,12 +262,20 @@
     hintLen = [];
     checkFull();
     crop(true);
-    say('נראה אותך!!');
-    fillDots(0);
-    planRival();
+    screen.classList.toggle('room', inRoom());
+    done.textContent = inRoom() ? 'סטופ!' : 'סיימתי';
+    if (inRoom()) {
+      plan = [];
+      say('');
+      window.RoomPlay.drawRivals(liamBox);
+    } else {
+      say('נראה אותך!!');
+      fillDots(0);
+      planRival();
+      showLiam();
+    }
     shown = seconds;
     clock.textContent = fmt(seconds);
-    showLiam();
     end = Date.now() + seconds * 1000;
     clearInterval(timer);
     timer = setInterval(tick, 200);
@@ -265,6 +297,7 @@
   list.addEventListener('input', (event) => {
     written[inputs.indexOf(event.target)] = seconds - (end - Date.now()) / 1000;
     checkFull();
+    if (inRoom()) window.RoomPlay.progress(inputs.filter(filled).length);
   });
 
   // a tap on a hint must not close the keyboard
@@ -302,7 +335,14 @@
     if (event.target.matches('input')) setTimeout(() => caretToEnd(event.target));
   });
 
-  done.addEventListener('click', () => finish('כבר? נראה מה כתבת.'));
+  done.addEventListener('click', () => {
+    if (inRoom()) {
+      window.RoomPlay.stop();
+      finish('סטופ!');
+      return;
+    }
+    finish('כבר? נראה מה כתבת.');
+  });
   again.addEventListener('click', () => {
     hideLogo();
     liamBox.querySelector('video')?.pause();

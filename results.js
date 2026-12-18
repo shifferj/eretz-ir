@@ -253,7 +253,7 @@
     onChange();
   }
 
-  window.Scoring = { judge, play, speedBonus, hint, settle, confirmRow, objectRow, challengeLiam, options, newRound: () => generation++, onChange: (fn) => (onChange = fn) };
+  window.Scoring = { judge, clean, play, speedBonus, hint, settle, confirmRow, objectRow, challengeLiam, options, newRound: () => generation++, onChange: (fn) => (onChange = fn) };
   if (typeof document === 'undefined') return;
 
   const screen = document.querySelector('#results');

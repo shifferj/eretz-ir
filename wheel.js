@@ -146,6 +146,7 @@
     } catch {}
     chosen.textContent = letter;
     result.textContent = `${name}!`;
+    window.Wheel.onLand?.(letter);
     canvas.setAttribute('aria-label', letter);
     button.disabled = false;
     jingle();
@@ -179,7 +180,9 @@
   }
 
   function press() {
+    if (window.Wheel.locked) return; // in a room only the host spins
     if (state === 'idle') {
+      window.Wheel.onSpin?.();
       prepare();
       unlockSound();
       // the announcer calls alef, and only then the drum runs
@@ -218,5 +221,22 @@
   });
 
   window.speechSynthesis?.getVoices(); // voices load lazily
-  window.Wheel = { prepare, reset };
+  // in a room: the friends' drums follow the host's
+  function remoteSpin() {
+    prepare();
+    if (state !== 'idle') return;
+    state = 'spinning';
+    screen.classList.add('moving');
+    reel.charge();
+    reel.spin();
+  }
+  function remoteLand(letter) {
+    const index = LETTERS.findIndex(([l]) => l === letter);
+    if (index < 0) return;
+    if (state === 'idle') remoteSpin();
+    state = 'stopping';
+    setTimeout(() => reel.stop(index, 6), 400);
+  }
+
+  window.Wheel = { prepare, reset, remoteSpin, remoteLand, locked: false, onSpin: null, onLand: null };
 })();

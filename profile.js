@@ -368,6 +368,7 @@
       me.photo = canvas.toDataURL('image/webp', 0.8);
       if (!me.photo.startsWith('data:image/webp')) me.photo = canvas.toDataURL('image/jpeg', 0.8);
       me.avatar = PHOTO;
+      me.shadow = false;
       save();
       drawPhotoPick();
       form.querySelector('input[name=avatar][value="-1"]').checked = true;
@@ -415,6 +416,7 @@
   nameBox.addEventListener('input', drawChosen);
   // a new avatar is kept at once, the card follows
   picks.addEventListener('change', () => {
+    me.shadow = false;
     me.avatar = Number(form.querySelector('input[name=avatar]:checked')?.value ?? me.avatar);
     save();
     draw();
@@ -439,7 +441,25 @@
     if (document.querySelector('#results .feedback textarea').value.trim()) helped('feedback');
   }, true);
 
-  window.Profile = { addRound, endGame, helped, open, me: () => me, avatarHtml: () => avatarHtml(me.avatar), ...core };
+  // sharing your own picture with friends in a room: off unless you tick it
+  const shareBox = form.querySelector('.sharephoto');
+  const drawShare = () => {
+    if (!shareBox) return;
+    shareBox.hidden = !me.photo;
+    shareBox.querySelector('input').checked = Boolean(me.sharePhoto);
+  };
+  shareBox?.querySelector('input').addEventListener('change', (event) => {
+    me.sharePhoto = event.target.checked;
+    save();
+  });
+  new MutationObserver(drawShare).observe(photoPick, { childList: true });
+  drawShare();
+
+  window.Profile = { addRound, endGame, helped, open, me: () => me, avatarHtml: () => avatarHtml(me.avatar), COLORS,
+    // came in by a friend's link: a shadow until an avatar is picked
+    setName: (name) => { me.name = name; me.shadow = true; save(); },
+    ...core,
+  };
   try {
     if (sessionStorage.getItem('eretz-ir-back-to-me')) {
       sessionStorage.removeItem('eretz-ir-back-to-me');

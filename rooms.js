@@ -1,0 +1,369 @@
+// Rooms with friends: 2 to 6 players, by a link or a 6-letter code. No strangers, no chat.
+// Step 1: open a room, share the link, see friends join in the lobby, and the host starts.
+// The room lives in Firebase (Realtime Database). Without Firebase set up, the friends button stays hidden.
+// For tests on one computer, ?local=1 keeps the room in this browser and shares it between its tabs.
+(() => {
+  const MAX = 6;
+  const SHADOW = -2; // no avatar chosen yet
+  const HOUR = 36e5;
+  // letters that look different from each other in any font (no ד/ר, ה/ח, ב/כ, ו/ז/ן)
+  const CODE_LETTERS = 'אגלמנספצקשת';
+  const local = new URLSearchParams(location.search).has('local');
+  const cloudReady = Boolean(window.FIREBASE_CONFIG);
+  const screen = document.querySelector('#room');
+  const button = document.querySelector('#homeBottom .friendsbtn');
+  if (!screen || !button) return;
+  if (!cloudReady && !local) return; // not switched on yet: the button stays hidden
+  button.hidden = false;
+
+  const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => CODE_LETTERS[n % CODE_LETTERS.length]).join('');
+  const cleanCode = (text) => String(text || '').replace(/[^א-ת]/g, '').slice(0, 6);
+  const linkOf = (code) => `${location.origin}${location.pathname}?room=${encodeURIComponent(code)}`;
+
+  // ---------- where the room is kept ----------
+
+  // one browser, many tabs: the room is a localStorage entry, and a channel tells the other tabs it changed
+  function localStore() {
+    const myId = sessionStorage.getItem('eretz-ir-local-id') || `p${Math.random().toString(36).slice(2, 9)}`;
+    sessionStorage.setItem('eretz-ir-local-id', myId);
+    const key = (code) => `eretz-ir-room-${code}`;
+    const channel = new BroadcastChannel('eretz-ir-rooms');
+    const latest = {}; // the newest copy each tab has seen: storage between tabs can lag behind the messages
+    const read = (code) => (code in latest ? latest[code] : JSON.parse(localStorage.getItem(key(code)) || 'null'));
+    const write = (code, room) => {
+      latest[code] = room ? JSON.parse(JSON.stringify(room)) : null;
+      if (room) localStorage.setItem(key(code), JSON.stringify(room));
+      else localStorage.removeItem(key(code));
+      channel.postMessage({ code, room }); // the room itself: another tab may still see the old copy in storage
+      listeners.forEach((l) => l.code === code && l.fn(room));
+    };
+    const listeners = new Set();
+    channel.onmessage = ({ data }) => {
+      latest[data.code] = data.room;
+      listeners.forEach((l) => l.code === data.code && l.fn(data.room));
+    };
+    return {
+      id: async () => myId,
+      get: async (code) => read(code),
+      create: async (code, room) => write(code, room),
+      setPlayer: async (code, id, player) => {
+        const room = read(code);
+        if (!room) return;
+        if (player) room.players = { ...room.players, [id]: player };
+        else delete room.players?.[id];
+        write(code, room);
+      },
+      setState: async (code, state) => {
+        const room = read(code);
+        if (room) write(code, { ...room, state });
+      },
+      set: async (code, path, value) => {
+        const room = read(code);
+        if (!room) return;
+        const keys = path.split('/');
+        let at = room;
+        keys.slice(0, -1).forEach((k) => (at = at[k] ??= {}));
+        if (value === null) delete at[keys[keys.length - 1]];
+        else at[keys[keys.length - 1]] = JSON.parse(JSON.stringify(value));
+        write(code, room);
+      },
+      remove: async (code) => write(code, null),
+      watch: (code, fn) => {
+        const entry = { code, fn };
+        listeners.add(entry);
+        fn(read(code));
+        return () => listeners.delete(entry);
+      },
+      leaveOnClose: () => {},
+    };
+  }
+
+  // Firebase: anonymous sign-in, rooms/{code} in the Realtime Database
+  function cloudStore() {
+    const v = '12.11.0';
+    // Firebase loads only when the player opens the friends screen, not for every visit
+    let started = null;
+    const load = () => (started ??= (async () => {
+      const [{ initializeApp }, auth, db] = await Promise.all([
+        import(`https://www.gstatic.com/firebasejs/${v}/firebase-app.js`),
+        import(`https://www.gstatic.com/firebasejs/${v}/firebase-auth.js`),
+        import(`https://www.gstatic.com/firebasejs/${v}/firebase-database.js`),
+      ]);
+      const app = initializeApp(window.FIREBASE_CONFIG);
+      const who = auth.getAuth(app);
+      if (!who.currentUser) await auth.signInAnonymously(who);
+      return { uid: who.currentUser.uid, base: db.getDatabase(app), db };
+    })().catch((error) => {
+      started = null; // try again next time
+      throw error;
+    }));
+    const at = async (path) => {
+      const { base, db } = await load();
+      return db.ref(base, path);
+    };
+    return {
+      id: async () => (await load()).uid,
+      get: async (code) => {
+        const { db } = await load();
+        try {
+          return (await db.get(await at(`rooms/${code}`))).val();
+        } catch {
+          return null;
+        }
+      },
+      create: async (code, room) => (await load()).db.set(await at(`rooms/${code}`), room),
+      setPlayer: async (code, id, player) => (await load()).db.set(await at(`rooms/${code}/players/${id}`), player || null),
+      setState: async (code, state) => (await load()).db.set(await at(`rooms/${code}/state`), state),
+      set: async (code, path, value) => (await load()).db.set(await at(`rooms/${code}/${path}`), value),
+      remove: async (code) => (await load()).db.remove(await at(`rooms/${code}`)),
+      watch: (code, fn) => {
+        let stop = () => {};
+        let gone = false;
+        load().then(async ({ db }) => {
+          if (gone) return;
+          stop = db.onValue(await at(`rooms/${code}`), (snap) => fn(snap.val()), () => fn(null));
+        }).catch(() => {});
+        return () => {
+          gone = true;
+          stop();
+        };
+      },
+      // closing the app takes you out of the room; the host closing it closes the room
+      leaveOnClose: async (code, id, host) => {
+        const { db } = await load();
+        db.onDisconnect(await at(host ? `rooms/${code}` : `rooms/${code}/players/${id}`)).remove();
+      },
+    };
+  }
+
+  const store = local ? localStore() : cloudStore();
+
+  // ---------- the screen ----------
+
+  const startBox = screen.querySelector('.choose');
+  const lobby = screen.querySelector('.lobby');
+  const codeBox = screen.querySelector('.joincode');
+  const note = screen.querySelector('.note');
+  const list = screen.querySelector('.players');
+  const go = screen.querySelector('.go');
+  let room = null; // { code, host, id, stop }
+
+  const profile = () => window.Profile?.me?.() || {};
+  function meAsPlayer() {
+    const me = profile();
+    // a player who has not chosen yet comes in as a shadow, until they pick an avatar
+    const player = { name: me.name || 'שחקן', avatar: me.name && !me.shadow && Number.isInteger(me.avatar) ? me.avatar : SHADOW, at: Date.now() };
+    if (me.avatar === -1 && me.photo && me.sharePhoto) player.photo = me.photo; // only if the player said so
+    return player;
+  }
+  // a friend's circle: their own picture if they share it, else the avatar they chose, else their first letter
+  function face(p) {
+    const colors = window.Profile?.COLORS || ['#FFC400'];
+    if (p.avatar === SHADOW) return '<span class="avatar md shadow"><img src="characters/avatars/shadow.svg" alt=""></span>';
+    if (p.photo) return `<span class="avatar md" style="--c:#fff"><img src="${p.photo}" alt=""></span>`;
+    const i = p.avatar >= 0 ? p.avatar : -1;
+    const img = i >= 0 ? `<img src="characters/avatars/avatar-${String(i + 1).padStart(2, '0')}.webp" alt="" onerror="this.remove()">` : '';
+    return `<span class="avatar md" style="--c:${colors[Math.max(i, 0) % colors.length]}">${img}<b>${(p.name || '?').charAt(0)}</b></span>`;
+  }
+  const safe = (text) => String(text || '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+  function drawLobby(data) {
+    if (!room) return;
+    if (!data) {
+      const closed = !room.host;
+      leave(closed ? 'המארח סגר את החדר' : '');
+      if (closed) show('room');
+      return;
+    }
+    const players = Object.entries(data.players || {}).sort((a, b) => a[1].at - b[1].at);
+    if (!data.players?.[room.id] && !room.host) {
+      leave('יצאת מהחדר');
+      return;
+    }
+    lobby.querySelector('.code').textContent = room.code.split('').join(' ');
+    list.innerHTML = players.map(([id, p]) =>
+      `<li class="${id === room.id ? 'me' : ''}">${face(p)}<span>${safe(p.name)}${id === room.id ? ' (אתה)' : ''}</span>${id === data.host ? '<em>👑 מארח</em>' : ''}</li>`).join('')
+      + (players.length < MAX ? `<li class="empty"><span class="avatar md"></span><span>מחכים לחבר… (עד ${MAX} שחקנים)</span></li>` : '');
+    const enough = players.length >= 2;
+    go.hidden = !room.host;
+    go.disabled = !enough;
+    lobby.querySelector('.wait').textContent = data.state === 'started'
+      ? 'יוצאים לדרך! 🎡'
+      : room.host
+        ? (enough ? `${players.length} שחקנים. אפשר להתחיל!` : 'שלח את הקישור לחברים. אפשר להתחיל משני שחקנים.')
+        : 'מחכים שהמארח יתחיל…';
+    if (data.state === 'started') started(data);
+    window.RoomGame?.update(data, room);
+  }
+
+  async function enter(code, host) {
+    const id = await store.id();
+    room = { code, host, id, stop: () => {} };
+    heading.textContent = 'משחק עם חברים';
+    startBox.hidden = true;
+    lobby.hidden = false;
+    room.stop = store.watch(code, drawLobby);
+    store.leaveOnClose(code, id, host)?.catch?.(() => {});
+    const url = new URL(location.href);
+    url.searchParams.set('room', code);
+    history.replaceState(null, '', url);
+  }
+
+  async function openRoom() {
+    if (!takeName()) return;
+    note.textContent = 'פותח חדר…';
+    try {
+      const id = await store.id();
+      const code = newCode();
+      await store.create(code, { host: id, created: Date.now(), state: 'lobby', players: { [id]: meAsPlayer() } });
+      note.textContent = '';
+      await enter(code, true);
+    } catch (error) {
+      console.log('room', error);
+      note.textContent = 'לא הצלחנו לפתוח חדר. בדוק שיש אינטרנט ונסה שוב.';
+    }
+  }
+
+  // a friend who came by a link and has no name yet writes one first
+  const nameRow = screen.querySelector('.myname');
+  const needName = () => !profile().name;
+  function takeName() {
+    if (!needName()) return true;
+    const checked = window.Profile?.checkName?.(nameRow.querySelector('input').value) || { ok: false, why: 'כתוב שם' };
+    if (!checked.ok) {
+      note.textContent = checked.why === 'כתוב שם' ? 'כתוב איך יקראו לך' : checked.why;
+      nameRow.querySelector('input').focus();
+      return false;
+    }
+    window.Profile.setName(checked.name);
+    nameRow.hidden = true;
+    screen.classList.remove('invited');
+    return true;
+  }
+
+  async function joinRoom(code) {
+    if (!takeName()) return;
+    code = cleanCode(code);
+    if (code.length !== 6) {
+      note.textContent = 'הקוד הוא 6 אותיות';
+      return;
+    }
+    note.textContent = 'נכנס…';
+    try {
+      const id = await store.id();
+      const data = await store.get(code);
+      const count = Object.keys(data?.players || {}).length;
+      if (!data || Date.now() - data.created > HOUR) note.textContent = 'לא מצאנו חדר עם הקוד הזה. אולי הוא כבר נסגר?';
+      else if (data.state !== 'lobby' && !data.players?.[id]) note.textContent = 'המשחק בחדר הזה כבר התחיל';
+      else if (count >= MAX && !data.players?.[id]) note.textContent = 'החדר מלא, יש בו כבר 6 שחקנים';
+      else {
+        await store.setPlayer(code, id, meAsPlayer());
+        note.textContent = '';
+        await enter(code, data.host === id);
+      }
+    } catch (error) {
+      console.log('room', error);
+      note.textContent = 'לא הצלחנו להיכנס. בדוק שיש אינטרנט ונסה שוב.';
+    }
+  }
+
+  async function leave(why = '') {
+    window.RoomGame?.stop();
+    screen.classList.remove('invited');
+    if (room) {
+      const { code, id, host, stop } = room;
+      room = null;
+      stop();
+      try {
+        if (host) await store.remove(code);
+        else await store.setPlayer(code, id, null);
+      } catch {}
+    }
+    const url = new URL(location.href);
+    url.searchParams.delete('room');
+    history.replaceState(null, '', url);
+    lobby.hidden = true;
+    startBox.hidden = false;
+    note.textContent = why;
+  }
+
+  // the shared game itself is the next step; for now everyone sees that it started together
+  function started() {
+    window.Rooms.onStart?.(room);
+  }
+
+  function open(code) {
+    note.textContent = '';
+    if (!room) {
+      lobby.hidden = true;
+      startBox.hidden = false;
+    }
+    codeBox.value = code || '';
+    nameRow.hidden = !needName();
+    // came by a friend's link: only the way into that room, not "open a new room"
+    screen.querySelector('.open').hidden = Boolean(code);
+    screen.querySelector('.or').hidden = Boolean(code);
+    // a friend who came by a link and has no name yet: a personal invitation, without the code
+    const invited = Boolean(code && !room && needName());
+    screen.classList.toggle('invited', invited);
+    heading.textContent = invited ? 'הוזמנת לשחק! 🎉' : 'משחק עם חברים';
+    joinButton.textContent = invited ? 'יאללה, נכנסים!' : 'היכנס';
+    show('room');
+    if (code && !room && !needName()) joinRoom(code);
+    else if (invited) {
+      store.get(cleanCode(code)).then((data) => {
+        const host = data?.players?.[data.host]?.name;
+        if (host && screen.classList.contains('invited')) heading.textContent = `${host} מזמין אותך לשחק! 🎉`;
+      }).catch(() => {});
+    }
+  }
+  const heading = screen.querySelector('h1');
+  const joinButton = screen.querySelector('.join button');
+
+  button.addEventListener('click', () => open());
+  screen.querySelector('.open').addEventListener('click', openRoom);
+  screen.querySelector('.join').addEventListener('submit', (event) => {
+    event.preventDefault();
+    joinRoom(codeBox.value);
+  });
+  codeBox.addEventListener('input', () => {
+    const clean = cleanCode(codeBox.value);
+    if (clean !== codeBox.value) codeBox.value = clean;
+  });
+  go.addEventListener('click', async () => {
+    if (!room?.host) return;
+    await store.setState(room.code, 'started');
+    window.RoomGame?.begin();
+  });
+  screen.querySelector('.share').addEventListener('click', async () => {
+    if (!room) return;
+    const name = profile().name;
+    const text = `${name ? `${name} מזמין אותך` : 'בוא'} לשחק איתי ארץ עיר! 🌍\nהקוד: ${room.code}\n${linkOf(room.code)}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ text });
+        return;
+      } catch {}
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+  });
+  screen.querySelector('.copy').addEventListener('click', async () => {
+    if (!room) return;
+    try {
+      await navigator.clipboard.writeText(linkOf(room.code));
+      note.textContent = 'הקישור הועתק';
+    } catch {
+      note.textContent = linkOf(room.code);
+    }
+  });
+  screen.querySelector('.leave').addEventListener('click', async () => {
+    await leave();
+    show('open');
+  });
+
+  window.Rooms = { open, leave, current: () => room, face, set: (path, value) => room && store.set(room.code, path, value) };
+
+  // came in by a friend's link
+  const fromLink = cleanCode(new URLSearchParams(location.search).get('room'));
+  if (fromLink) setTimeout(() => open(fromLink), 400);
+})();
