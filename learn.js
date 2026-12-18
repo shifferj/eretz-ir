@@ -1,0 +1,67 @@
+// The game learns: an answer the list does not know is checked by AI, through the owner's Google Sheet.
+// What the AI approved is kept in the sheet and accepted for every player from then on.
+// The AI key is kept in the sheet's script, never here. Only the word, its letter and category are sent.
+(() => {
+  const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwvH1BoCngdKus73rhGYpeLJzXEm3yzzFaX5SU-Em-USLqzrMOVC5XgTlFEFIAQIkqFpw/exec';
+  const KEY = 'eretz-ir-learned';
+  let on = location.hostname.endsWith('github.io');
+  try {
+    on ||= localStorage.getItem('eretz-ir-ai-test') === '1';
+  } catch {}
+  if (!ENDPOINT || !on) return;
+
+  // approved words join the list, at their rarity: 1 common, 2 regular, 3 rare
+  function teach(words) {
+    for (const [letter, category, word, rarity] of words) {
+      const lists = window.WORDS?.[letter]?.[window.CATEGORIES.indexOf(category)];
+      if (!lists || typeof word !== 'string' || lists.some((list) => list.split(',').includes(word))) continue;
+      const at = Math.min(3, Math.max(1, rarity)) - 1;
+      lists[at] = lists[at] ? `${lists[at]},${word}` : word;
+    }
+  }
+  // what was learned before, at once; the newest list from the sheet, in the background
+  try {
+    teach(JSON.parse(localStorage.getItem(KEY)) ?? []);
+  } catch {}
+  fetch(`${ENDPOINT}?type=learned`, { signal: AbortSignal.timeout(8000) })
+    .then((response) => response.json())
+    .then(({ words }) => {
+      if (!Array.isArray(words)) return;
+      teach(words);
+      try {
+        localStorage.setItem(KEY, JSON.stringify(words.slice(-3000)));
+      } catch {}
+    })
+    .catch(() => {});
+
+  // the words of one results screen go together, in one request
+  let waiting = [];
+  let timer = 0;
+  function send() {
+    const batch = waiting;
+    waiting = [];
+    timer = 0;
+    fetch(ENDPOINT, {
+      method: 'POST',
+      body: JSON.stringify({ type: 'judge', words: batch.map(({ letter, category, word }) => ({ letter, category, word })) }),
+      signal: AbortSignal.timeout(7500),
+    })
+      .then((response) => response.json())
+      .then(({ answers }) => batch.forEach((ask, i) => ask.done(answers?.[i] ?? null)))
+      .catch(() => batch.forEach((ask) => ask.done(null)));
+  }
+
+  // rarity 1 to 3 when it fits, false when it does not, null when the AI could not answer
+  window.aiCheck = (word, category) => new Promise((resolve) => {
+    waiting.push({ letter: word.trim().charAt(0), category, word: word.trim(), done: (answer) => resolve(answer ? (answer.ok ? answer.rarity : false) : null) });
+    timer ||= setTimeout(send, 60);
+  });
+  window.aiCheck.on = true;
+
+  // an objection asks the AI first, and Wikipedia only when the AI could not answer
+  const wiki = window.checkWord;
+  window.checkWord = async (word, category) => {
+    const answer = await window.aiCheck(word, category);
+    return answer === null && wiki ? wiki(word, category) : answer;
+  };
+})();

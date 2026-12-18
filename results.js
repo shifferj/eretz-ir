@@ -185,7 +185,7 @@
     window.report?.({ type: 'objection', letter: row.mine.word.charAt(0), category: row.name, word: row.mine.word, result });
   };
 
-  // found: true or false from Wikipedia, null when it could not be asked (nothing is given then)
+  // found: a rarity 1 to 3 from the AI, true from Wikipedia, false when it does not fit, null when it could not be asked
   function settle(row, found) {
     if (found === null) {
       row.state = 'confirm';
@@ -194,8 +194,8 @@
     }
     row.state = 'done';
     Object.assign(row.mine, found
-      ? { mark: '✓', points: POINTS[2], why: 'אושר בוויקיפדיה, רגיל', unknown: false }
-      : { mark: '✗', why: 'ויקיפדיה: לא נמצא בקטגוריה', unknown: false });
+      ? { mark: '✓', points: POINTS[found === true ? 2 : found], why: `אושר בבדיקה, ${TIER_NAMES[found === true ? 2 : found]}`, unknown: false }
+      : { mark: '✗', why: 'לא מתאים לקטגוריה', unknown: false });
     note(row, found ? 'אושר' : 'נדחה');
   }
 
@@ -239,9 +239,9 @@
     if (round !== generation || row.his !== his) return; // the game moved on
     row.hisState = 'done';
     if (found === false) {
-      Object.assign(his, { mark: '✗', points: 0, why: 'ערעור התקבל: ויקיפדיה לא מצאה בקטגוריה' });
+      Object.assign(his, { mark: '✗', points: 0, why: 'ערעור התקבל: לא מתאים לקטגוריה' });
       row.hisNote = 'הערעור התקבל, ליאם מאבד את הנקודות של השורה הזו.';
-    } else if (found === true) {
+    } else if (found) {
       row.hisNote = 'הערעור נדחה: המילה מתאימה לקטגוריה, והנקודות של ליאם נשארות.';
     } else {
       row.hisNote = 'לא הצלחנו לבדוק, הנקודות של ליאם נשארות.';
@@ -469,6 +469,8 @@
     show('results');
     scroll.scrollTop = 0;
     bar();
+    // the game learns: with the AI on, every answer it does not know is checked at once, without a tap
+    if (window.aiCheck?.on) rows.forEach((row) => row.mine.unknown && window.Scoring.objectRow(row));
 
     // the comment box comes once, at the end of a match, and only when results are collected
     const feedback = screen.querySelector('.feedback');
