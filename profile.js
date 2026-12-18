@@ -63,7 +63,7 @@
       speed: clamp(((30 - perAnswer) / 25) * 100), // 5 seconds an answer or less is 100, 30 or more is 0
       rarity: valid ? clamp(((sum('tierPoints') / valid - 10) / 10) * 100) : 0, // all common 0, all rare 100
       fill: cells ? (100 * filled) / cells : 0,
-      independence: cells ? clamp(100 - (100 * hintCells) / (cells * 0.3)) : 100, // hints in 30% of the cells is 0
+      independence: cells ? clamp(100 - (100 * hintCells) / (cells * 0.3)) : 0, // nothing to show before the first game // hints in 30% of the cells is 0
       experience: clamp((100 * Math.log(1 + gamesPlayed)) / Math.log(101)), // 100 games is full
     };
   }
@@ -90,7 +90,7 @@
 
   const STATUSES = [
     [95, '👑', 'אגדת ארץ עיר'], [88, '🌍', 'אטלס'], [80, '🏛️', 'שגריר'], [70, '⚓', 'קפטן'], [60, '🗺️', 'מגלה ארצות'],
-    [50, '🔭', 'חוקר'], [35, '🧭', 'נווט'], [20, '🎒', 'תרמילאי'], [1, '🧳', 'תייר'],
+    [50, '🔭', 'חוקר'], [35, '🧭', 'נווט'], [20, '🎒', 'תרמילאי'], [1, '🌱', 'מתחיל'],
   ];
   const statusOf = (value) => STATUSES.find(([from]) => value >= from);
 
@@ -173,7 +173,7 @@
     me.totals.rare += g.rare;
     me.totals.perfect += g.perfect;
     const now = index(me.games, me.played);
-    if (!now.calibrating) Object.assign(me, nextStatus(me.status, now.value, me.lowStreak));
+    Object.assign(me, nextStatus(me.status, now.value, me.lowStreak));
     UNLOCKS.forEach(([from, name]) => me.status >= from && !me.unlocked.includes(name) && me.unlocked.push(name));
     save();
   }
@@ -196,21 +196,29 @@
     `<span class="avatar ${size}" style="--c:${COLORS[i % COLORS.length]}"><img src="characters/avatars/avatar-${String(i + 1).padStart(2, '0')}.webp" alt="" onerror="this.remove()"><b>${(me.name || '?').charAt(0)}</b></span>`;
 
   function draw() {
+    const card = screen.querySelector('.card');
+    // before the first game: just you, and an invitation. No numbers yet.
+    if (!me.played) {
+      card.innerHTML = `
+        <div class="who">${avatarHtml(me.avatar, 'lg')}<div><h2>${me.name || 'שחקן חדש'}</h2></div></div>
+        <p class="invite">שחק וצבור ניקוד ודירוג!</p>
+        <button class="big go" type="button">יאללה לשחק</button>`;
+      card.querySelector('.go').addEventListener('click', () => document.querySelector('#homeBottom .play').click());
+      return;
+    }
     const now = index(me.games, me.played);
-    const status = statusOf(me.status || (now.calibrating ? 1 : now.value));
+    const status = statusOf(me.status || now.value);
     const lv = levelOf(me.xp);
     const weakest = Object.entries(now.parts).filter(([k]) => k !== 'experience').sort((a, b) => a[1] - b[1])[0];
-    screen.querySelector('.card').innerHTML = `
+    card.innerHTML = `
       <div class="who">${avatarHtml(me.avatar, 'lg')}<div><h2>${me.name || 'שחקן חדש'}</h2>
         <p class="status">${status[1]} ${status[2]}</p></div></div>
-      <div class="score">${now.calibrating
-        ? `<b class="calib">בכיול ⏳</b><span>עוד ${CALIBRATION - me.played} משחקים עד המדד</span>`
-        : `<b>${now.value}</b><span>מדד ארץ עיר</span>`}</div>
+      <div class="score"><b>${now.value}</b><span>מדד ארץ עיר</span></div>
       <div class="level"><span>רמה ${lv.level}</span><i style="--p:${Math.round((100 * lv.into) / lv.need)}%"></i>
         <small>${Math.round(lv.into)} / ${lv.need} נקודות מסע</small></div>
       <ul class="bars">${Object.entries(now.parts).map(([k, v]) => `
         <li><span>${PART_NAMES[k][0]} ${PART_NAMES[k][1]}</span><i style="--p:${Math.round(v)}%"></i><b>${Math.round(v)}</b></li>`).join('')}</ul>
-      ${me.played && weakest ? `<p class="tip">טיפ: ${TIPS[weakest[0]]}</p>` : '<p class="tip">שחק משחק אחד, ונתחיל לספור.</p>'}
+      ${weakest ? `<p class="tip">טיפ: ${TIPS[weakest[0]]}</p>` : ''}
       <p class="facts">משחקים: ${me.played} · ניצחונות: ${me.totals.wins} · מילים נכונות: ${me.totals.valid} · מילים נדירות: ${me.totals.rare}</p>
       ${me.unlocked.length ? `<p class="facts">קטגוריות שפתחת: ${me.unlocked.join(', ')}</p>` : ''}`;
   }
