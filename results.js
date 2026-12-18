@@ -257,17 +257,15 @@
   if (typeof document === 'undefined') return;
 
   const screen = document.querySelector('#results');
-  // Liam's clip: only the one that shows plays; also called when the screen appears, since a hidden video may not start
-  window.playFace = () => {
-    const face = screen.querySelector('.face');
-    face.querySelectorAll('video').forEach((clip) => {
-      if (clip.classList.contains(face.dataset.mood)) clip.play?.().catch(() => {});
-      else clip.pause?.();
-    });
-  };
   const list = screen.querySelector('.rows');
   const total = screen.querySelector('.total');
   const verdict = screen.querySelector('.verdict');
+  const headBar = screen.querySelector('.head');
+  screen.querySelector('.scroll').addEventListener('scroll', (event) => {
+    const top = event.target.scrollTop;
+    if (top > 50) headBar.classList.add('small'); // two limits, so it does not flicker at the edge
+    else if (top < 6) headBar.classList.remove('small');
+  }, { passive: true });
   const next = screen.querySelector('.next');
   const scroll = screen.querySelector('.scroll');
   const rail = screen.querySelector('.rail');
@@ -326,13 +324,10 @@
     const round = window.Match.round();
     const last = round === window.Match.rounds;
     const [a, b] = last ? [sum.mine, sum.his] : [mine, his];
-    // Liam's face follows the score, also when an objection turns it over
-    const face = screen.querySelector('.face');
-    face.dataset.mood = b > a ? 'win' : 'sulk';
-    face.setAttribute('aria-label', b > a ? 'ליאם מרוצה' : 'ליאם מבואס');
-    window.playFace();
+    // Liam follows the score, also when an objection turns it over (mood.js)
     const [won, lost, even] = ['ניצחתם את ליאם, טוב, זו לא ממש חוכמה, הוא לא העיפרון הכי מחודד. נראה אתכם מנצחים את עוזי הכלב העצבני.', 'הפסדתם לליאם, לא נורא. נסו שוב, קצת תרגול וריכוז ויש לכם את זה!', 'תיקו במשחק!'];
     verdict.textContent = !last ? '' : a > b ? won : a < b ? lost : even;
+    window.LiamMood?.set(b > a ? 'win' : 'sulk'); // only the score decides, so the clip and the text agree
     // the sum of the match, from the second round on
     screen.querySelector('.match').textContent = round === 1 ? '' : `${last ? 'סך הכול' : 'סך הכול עד עכשיו'}: אתם ${sum.mine}, ליאם ${sum.his}`;
     screen.querySelector('.final').hidden = round === 1;

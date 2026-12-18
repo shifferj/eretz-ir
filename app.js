@@ -11,7 +11,7 @@ function screenLogo(id) {
   try {
     stopScreenLogo = window.CityPlanet.mount(box);
   } catch {
-    box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=15" alt="">';
+    box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=16" alt="">';
   }
 }
 
@@ -59,7 +59,7 @@ function show(id) {
     coming.finished.then(() => endMove?.(), () => endMove?.());
   }
   // inside the same tap: the phone only opens the keyboard for a focus that comes from a tap
-  if (id === 'results') window.playFace?.();
+  window.LiamMood?.[id === 'results' ? 'enter' : 'leave']?.(); // Liam's clip plays only while the results show
   next.querySelector('h1').focus({ preventScroll: true });
 }
 
@@ -152,7 +152,7 @@ const logoBox = document.getElementById('homeLogo');
 try {
   stopLogo = window.CityPlanet.mount(logoBox);
 } catch {
-  logoBox.innerHTML = '<img src="art/logo/logo-sticker.webp?v=15" alt="" width="100" height="100">';
+  logoBox.innerHTML = '<img src="art/logo/logo-sticker.webp?v=16" alt="" width="100" height="100">';
 }
 
 function startGame() {
