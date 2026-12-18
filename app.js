@@ -11,7 +11,7 @@ function screenLogo(id) {
   try {
     stopScreenLogo = window.CityPlanet.mount(box);
   } catch {
-    box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=19" alt="">';
+    box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=20" alt="">';
   }
 }
 
@@ -24,7 +24,17 @@ function show(id) {
   endMove?.();
   const screens = [...document.querySelectorAll('.screen')];
   const old = screens.find((screen) => !screen.hidden && screen !== next);
-  if (old?.id === 'open') stopHome();
+  if (old?.id === 'open') {
+    stopHome();
+    stage.dataset.state = 'stopped'; // back home he stays quiet, on his calm first frame, until "play again"
+    loopVid.currentTime = 0;
+    heard = true;
+  }
+  if (id === 'open' && !stopLogo) {
+    try {
+      stopLogo = window.CityPlanet.mount(logoBox);
+    } catch {}
+  }
   screenLogo(id);
   window.scrollTo(0, 0);
 
@@ -136,8 +146,9 @@ function stopHome() {
 
 introVid.addEventListener('ended', startLoop);
 document.getElementById('introSkip').addEventListener('click', startLoop);
+document.getElementById('introAgain').addEventListener('click', () => playWithSound().catch(() => {}));
 document.getElementById('open').addEventListener('click', (event) => {
-  if (heard || event.target.closest('.play, .introskip')) return;
+  if (heard || event.target.closest('.play, .introskip, .homelinks, .again')) return;
   playWithSound().catch(() => {});
 });
 // a video that cannot load: keep the still picture, the game works as usual
@@ -152,7 +163,7 @@ const logoBox = document.getElementById('homeLogo');
 try {
   stopLogo = window.CityPlanet.mount(logoBox);
 } catch {
-  logoBox.innerHTML = '<img src="art/logo/logo-sticker.webp?v=19" alt="" width="100" height="100">';
+  logoBox.innerHTML = '<img src="art/logo/logo-sticker.webp?v=20" alt="" width="100" height="100">';
 }
 
 function startGame() {

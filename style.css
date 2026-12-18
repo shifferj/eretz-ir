@@ -662,3 +662,43 @@ body:has(#round:not([hidden])) { background: #14131A; }
 /* לפני המשחק הראשון: רק הזמנה */
 #me .invite { margin: 4px 0 0; font: 400 26px/1.3 'Varela Round', Rubik, Arial, sans-serif; color: #22E06B; text-align: center; }
 #me .card .go { align-self: stretch; }
+
+/* חזרה למסך הבית: ליאם שותק, עם "נגן שוב" */
+#stage .again { display: none; }
+#stage[data-state="stopped"] .again { display: block; position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 10px 20px; border: 0; border-radius: 22px; background: rgba(20, 19, 26, .78); color: #fff; font: 500 17px Rubik, Arial, sans-serif; cursor: pointer; }
+#stage[data-state="stopped"] .introskip, #stage[data-state="stopped"] .soundbtn { display: none; }
+#me .card .tip { margin: 0; font: 400 16px/1.4 Rubik, Arial, sans-serif; color: #D6D0F5; }
+#stage[data-state="stopped"] .intro { visibility: hidden; }
+
+/* ארבעה מספרים בכרטיס */
+#me .stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#me .stats li { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; background: #2B2A34; }
+#me .stats b { font: 400 22px 'Varela Round', Rubik, Arial, sans-serif; color: #fff; unicode-bidi: plaintext; text-align: right; }
+#me .stats span { font: 400 13px Rubik, Arial, sans-serif; color: #A9ACB9; }
+
+/* מסך השחקן: שם באמצע למעלה, דמויות, ואז "יאללה בוא נשחק כבר!!" */
+#me .card[hidden] { display: none; }
+#me .namebox { text-align: center; }
+#me .namebox span { font-size: 20px; color: #fff; font-family: 'Varela Round', Rubik, Arial, sans-serif; }
+#me .namebox input { text-align: center; }
+#me .edit h2 { text-align: center; margin-top: 6px; }
+#me .photo { justify-content: center; }
+#me .photonote { text-align: center; }
+#me .why { text-align: center; }
+#me .edit h2 { margin-top: 0; }
+#me .namebox { margin-top: 10px; }
+#me .save { font-size: 26px; line-height: 1.1; padding: 0 12px; }
+
+/* הדמות שנבחרה, גדולה במרכז למעלה */
+#me .chosen { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 6px; }
+#me .chosen[hidden] { display: none; }
+.avatar.xl { width: 132px; height: 132px; box-shadow: 0 0 0 4px #14131A, 0 0 0 8px var(--c), 0 10px 30px rgba(0,0,0,.5); }
+.avatar.xl b { font-size: 56px; }
+#me .chosen p { margin: 0; min-height: 30px; font: 400 26px 'Varela Round', Rubik, Arial, sans-serif; color: #fff; }
+#me .play-now { flex: none; font-size: 28px; }
+/* תיבת השם: קטנה, פלטה לבנה בשפת המשחק */
+#me .namebox { align-items: center; gap: 8px; }
+#me .namebox span { font-size: 17px; color: #D6D0F5; }
+#me .namebox input { width: min(260px, 100%); height: 46px; padding: 0 18px; border: 0; border-radius: 23px; background: #fff; color: #14131A; font: 400 20px 'Varela Round', Rubik, Arial, sans-serif; text-align: center; box-shadow: 0 5px 0 #A9ACB9, inset 0 3px 0 #fff; outline: none; }
+#me .namebox input::placeholder { color: #A9ACB9; }
+#me .namebox input:focus { box-shadow: 0 5px 0 #0B8A3C, 0 0 0 3px #22E06B; }

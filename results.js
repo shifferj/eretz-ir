@@ -504,6 +504,7 @@
       const valid = row.mine.points > 0 && worth(row) > 0;
       return {
         word: row.mine.word, valid, second: row.second, hinted: row.hinted, hintLetters: row.hintLetters,
+        typo: Boolean(row.mine.fixed || String(row.mine.why || '').includes('טעות כתיב')),
         tier: !valid ? 0 : row.mine.mark === '⭐' ? 3 : row.mine.points >= 15 ? 2 : 1,
       };
     }), scores.mine);

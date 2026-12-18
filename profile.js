@@ -30,6 +30,8 @@
       hints: rows.filter((r) => r.hinted).length,
       hintLetters: rows.reduce((sum, r) => sum + (r.hinted ? Math.max(1, (r.hintLetters || 2) - 1) : 0), 0),
       perfect: rows.length > 0 && valid.length === rows.length && !rows.some((r) => r.hinted),
+      typos: rows.filter((r) => r.typo).length,
+      time: Math.max(0, ...rows.map((r) => (Number.isFinite(r.second) ? r.second : 0))), // the last answer of the round
       points: Math.max(0, roundPoints || 0),
       room: false,
     };
@@ -44,7 +46,7 @@
       room: Boolean(extra.room),
       cells: sum('cells'), filled: sum('filled'), valid: sum('valid'), tierPoints: sum('tierPoints'), rare: sum('rare'),
       busy: sum('busy'), timed: sum('timed'), fast: sum('fast'), hints: sum('hints'), hintLetters: sum('hintLetters'),
-      perfect: rounds.filter((r) => r.perfect).length, points: sum('points'),
+      perfect: rounds.filter((r) => r.perfect).length, points: sum('points'), typos: sum('typos'), time: sum('time'),
     };
   }
 
@@ -172,6 +174,10 @@
     me.totals.valid += g.valid;
     me.totals.rare += g.rare;
     me.totals.perfect += g.perfect;
+    me.totals.seconds = (me.totals.seconds || 0) + g.time;
+    me.totals.answers = (me.totals.answers || 0) + g.filled;
+    me.totals.typos = (me.totals.typos || 0) + g.typos;
+    me.totals.hints = (me.totals.hints || 0) + g.hints;
     const now = index(me.games, me.played);
     Object.assign(me, nextStatus(me.status, now.value, me.lowStreak));
     UNLOCKS.forEach(([from, name]) => me.status >= from && !me.unlocked.includes(name) && me.unlocked.push(name));
@@ -195,17 +201,24 @@
     :
     `<span class="avatar ${size}" style="--c:${COLORS[i % COLORS.length]}"><img src="characters/avatars/avatar-${String(i + 1).padStart(2, '0')}.webp" alt="" onerror="this.remove()"><b>${(me.name || '?').charAt(0)}</b></span>`;
 
+  // the chosen avatar, big at the top, before the first game (later the card shows it)
+  function drawChosen() {
+    const box = screen.querySelector('.chosen');
+    box.hidden = Boolean(me.played);
+    const typed = screen.querySelector('.namebox input')?.value.trim();
+    box.innerHTML = `${avatarHtml(me.avatar, 'xl')}<p>${typed || me.name || ''}</p>`;
+  }
+  const clock = (sec) => { const s = Math.round(sec || 0); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   function draw() {
     const card = screen.querySelector('.card');
     // before the first game: just you, and an invitation. No numbers yet.
     if (!me.played) {
-      card.innerHTML = `
-        <div class="who">${avatarHtml(me.avatar, 'lg')}<div><h2>${me.name || 'שחקן חדש'}</h2></div></div>
-        <p class="invite">שחק וצבור ניקוד ודירוג!</p>
-        <button class="big go" type="button">יאללה לשחק</button>`;
-      card.querySelector('.go').addEventListener('click', () => document.querySelector('#homeBottom .play').click());
+      card.hidden = true;
+      drawChosen();
       return;
     }
+    card.hidden = false;
+    drawChosen();
     const now = index(me.games, me.played);
     const status = statusOf(me.status || now.value);
     const lv = levelOf(me.xp);
@@ -216,16 +229,18 @@
       <div class="score"><b>${now.value}</b><span>מדד ארץ עיר</span></div>
       <div class="level"><span>רמה ${lv.level}</span><i style="--p:${Math.round((100 * lv.into) / lv.need)}%"></i>
         <small>${Math.round(lv.into)} / ${lv.need} נקודות מסע</small></div>
-      <ul class="bars">${Object.entries(now.parts).map(([k, v]) => `
-        <li><span>${PART_NAMES[k][0]} ${PART_NAMES[k][1]}</span><i style="--p:${Math.round(v)}%"></i><b>${Math.round(v)}</b></li>`).join('')}</ul>
-      ${weakest ? `<p class="tip">טיפ: ${TIPS[weakest[0]]}</p>` : ''}
-      <p class="facts">משחקים: ${me.played} · ניצחונות: ${me.totals.wins} · מילים נכונות: ${me.totals.valid} · מילים נדירות: ${me.totals.rare}</p>
-      ${me.unlocked.length ? `<p class="facts">קטגוריות שפתחת: ${me.unlocked.join(', ')}</p>` : ''}`;
+      <ul class="stats">
+        <li><b>${clock(me.totals.seconds / me.played)}</b><span>זמן ממוצע למשחק</span></li>
+        <li><b>${me.totals.answers ? Math.round(me.totals.seconds / me.totals.answers) : 0} שנ׳</b><span>ממוצע לקטגוריה</span></li>
+        <li><b>${me.totals.typos || 0}</b><span>שגיאות כתיב</span></li>
+        <li><b>${me.totals.hints || 0}</b><span>רמזים</span></li>
+      </ul>
+      ${weakest ? `<p class="tip">${TIPS[weakest[0]]}</p>` : ''}`;
   }
 
   // name and avatar, no sign-up
   const form = screen.querySelector('.edit');
-  const nameBox = form.querySelector('input');
+  const nameBox = form.querySelector('.namebox input');
   const note = form.querySelector('.why');
   const picks = form.querySelector('.picks');
   picks.innerHTML = Array.from({ length: AVATARS }, (_, i) =>
@@ -237,9 +252,23 @@
   function drawPhotoPick() {
     photoPick.innerHTML = me.photo ? `<img src="${me.photo}" alt="">` : '<b>+</b>';
     dropPhoto.hidden = !me.photo;
-    form.querySelector('input[name=avatar][value="-1"]').disabled = !me.photo;
   }
+  // the "+" circle opens the gallery too, while there is no photo yet
+  form.querySelector('.photo .pick').addEventListener('click', (event) => {
+    if (me.photo) return;
+    event.preventDefault();
+    photoBox.click();
+  });
+  // some phones reload the page while the gallery is open: come back to this screen, not to the start
+  photoBox.addEventListener('click', () => {
+    try {
+      sessionStorage.setItem('eretz-ir-back-to-me', '1');
+    } catch {}
+  });
   photoBox.addEventListener('change', () => {
+    try {
+      sessionStorage.removeItem('eretz-ir-back-to-me');
+    } catch {}
     const file = photoBox.files?.[0];
     photoBox.value = '';
     if (!file || !file.type.startsWith('image/')) return;
@@ -280,7 +309,7 @@
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    const checked = checkName(nameBox.value);
+    const checked = nameBox.value.trim() ? checkName(nameBox.value) : { ok: true, name: me.name };
     if (!checked.ok) {
       note.textContent = checked.why;
       return;
@@ -288,7 +317,13 @@
     me.name = checked.name;
     me.avatar = Number(form.querySelector('input[name=avatar]:checked')?.value ?? me.avatar);
     save();
-    note.textContent = 'נשמר!';
+    document.querySelector('#homeBottom .play').click(); // straight into a game
+  });
+  nameBox.addEventListener('input', drawChosen);
+  // a new avatar is kept at once, the card follows
+  picks.addEventListener('change', () => {
+    me.avatar = Number(form.querySelector('input[name=avatar]:checked')?.value ?? me.avatar);
+    save();
     draw();
   });
 
@@ -303,7 +338,8 @@
     screen.querySelector('.scroll').scrollTop = 0;
   }
   document.querySelector('#homeBottom .mebtn')?.addEventListener('click', open);
-  screen.querySelector('.back').addEventListener('click', () => show('open'));
+  // the button at the bottom: save the name and the avatar, and straight into a game
+  screen.querySelector('.play-now').addEventListener('click', () => form.requestSubmit());
 
   // feedback sent at the end of a match is help to the game
   document.querySelector('#results .feedback')?.addEventListener('submit', () => { // capture: before the form is cleared
@@ -311,4 +347,10 @@
   }, true);
 
   window.Profile = { addRound, endGame, helped, open, me: () => me, ...core };
+  try {
+    if (sessionStorage.getItem('eretz-ir-back-to-me')) {
+      sessionStorage.removeItem('eretz-ir-back-to-me');
+      setTimeout(open, 0);
+    }
+  } catch {}
 })();
