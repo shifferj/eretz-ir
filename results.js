@@ -257,6 +257,14 @@
   if (typeof document === 'undefined') return;
 
   const screen = document.querySelector('#results');
+  // Liam's clip: only the one that shows plays; also called when the screen appears, since a hidden video may not start
+  window.playFace = () => {
+    const face = screen.querySelector('.face');
+    face.querySelectorAll('video').forEach((clip) => {
+      if (clip.classList.contains(face.dataset.mood)) clip.play?.().catch(() => {});
+      else clip.pause?.();
+    });
+  };
   const list = screen.querySelector('.rows');
   const total = screen.querySelector('.total');
   const verdict = screen.querySelector('.verdict');
@@ -322,11 +330,7 @@
     const face = screen.querySelector('.face');
     face.dataset.mood = b > a ? 'win' : 'sulk';
     face.setAttribute('aria-label', b > a ? 'ליאם מרוצה' : 'ליאם מבואס');
-    // only the clip that shows is played
-    face.querySelectorAll('video').forEach((clip) => {
-      if (clip.classList.contains(face.dataset.mood)) clip.play?.().catch(() => {});
-      else clip.pause?.();
-    });
+    window.playFace();
     const [won, lost, even] = ['ניצחתם את ליאם, טוב, זו לא ממש חוכמה, הוא לא העיפרון הכי מחודד. נראה אתכם מנצחים את עוזי הכלב העצבני.', 'הפסדתם לליאם, לא נורא. נסו שוב, קצת תרגול וריכוז ויש לכם את זה!', 'תיקו במשחק!'];
     verdict.textContent = !last ? '' : a > b ? won : a < b ? lost : even;
     // the sum of the match, from the second round on
