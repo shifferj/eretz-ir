@@ -521,19 +521,17 @@ body.sliding { position: relative; height: 100dvh; overflow: hidden; }
   box-shadow: 0 8px 0 var(--side), inset 0 4px 0 var(--light), inset 0 -3px 0 rgba(0,0,0,.1);
 }
 
-/* לפני הסיבוב: ירוק וצהוב לסירוגין, כמו בגלגל */
+/* לפני הסיבוב: כל הלוחות לבנים */
 .labels { gap: 16px; }
-.labels li { border-radius: 20px; }
-.labels li:nth-child(even) { --face: #FFC400; --side: #B97F00; --light: #FFE995; }
+.labels li { border-radius: 20px; --face: #fff; --side: #A9ACB9; --light: #fff; }
 .liams .labels { gap: 16px 10px; }
 .liams .labels li { --face: #D6D0F5; --side: #8E84C9; --light: #F0EDFF; }
 
-/* בחירה: מה שנבחר צבעוני לסירוגין, השאר לוח כהה */
+/* בחירה: לוח לבן, ונהיה ירוק כשבוחרים */
 #pick .chips { gap: 16px 10px; }
 #pick .chips span { border-radius: 18px; padding: 0 20px; font-weight: 600;
-  --face: #2B2A34; --side: #0B0A10; --light: #3D3C48; color: #fff; }
-#pick .chips label:nth-child(odd) input:checked + span { --face: #22E06B; --side: #0B8A3C; --light: #A8FBC7; color: #14131A; }
-#pick .chips label:nth-child(even) input:checked + span { --face: #FFC400; --side: #B97F00; --light: #FFE995; color: #14131A; }
+  --face: #fff; --side: #A9ACB9; --light: #fff; color: #14131A; }
+#pick .chips input:checked + span { --face: #22E06B; --side: #0B8A3C; --light: #A8FBC7; color: #14131A; }
 #pick .chips input:checked + span { background: var(--face); border: 0; }
 
 /* הטבלה: שחורה. כל שורה לוח צהוב, ואחרי שממלאים הוא נהיה ירוק */
