@@ -103,7 +103,9 @@
       return hits.length === 1 ? hits[0][1] : null;
     };
     const full = key.length >= 4 && bones(key).length >= 3 ? only((other) => bones(other) === bones(key)) : null;
-    return full ?? (key.length >= 5 ? only((other) => near(key, other)) : null);
+    if (full) return { ...full, typo: false };
+    const wrong = key.length >= 5 ? only((other) => near(key, other)) : null;
+    return wrong && { ...wrong, typo: true };
   }
 
   function judge(word, letter, category) {
@@ -134,6 +136,8 @@
     let fixed = '';
     if (!tier) {
       const meant = slip(key, map, name);
+      // a wrong letter is the player's mistake: ask first, and it costs 5 points
+      if (meant?.typo) return { mark: '?', points: 0, why: 'טעות כתיב?', unknown: false, suggest: meant.word };
       if (meant) {
         tier = meant.tier;
         fixed = meant.word;
@@ -195,7 +199,7 @@
     row.state = 'done';
     Object.assign(row.mine, found
       ? { mark: '✓', points: POINTS[found === true ? 2 : found], why: `אושר בבדיקה, ${TIER_NAMES[found === true ? 2 : found]}`, unknown: false }
-      : { mark: '✗', why: 'לא מתאים לקטגוריה', unknown: false });
+      : { mark: '✗', why: `לא זוהה כ${row.name}`, unknown: false });
     note(row, found ? 'אושר' : 'נדחה');
   }
 
@@ -239,7 +243,7 @@
     if (round !== generation || row.his !== his) return; // the game moved on
     row.hisState = 'done';
     if (found === false) {
-      Object.assign(his, { mark: '✗', points: 0, why: 'ערעור התקבל: לא מתאים לקטגוריה' });
+      Object.assign(his, { mark: '✗', points: 0, why: `ערעור התקבל: לא זוהה כ${row.name}` });
       row.hisNote = 'הערעור התקבל, ליאם מאבד את הנקודות של השורה הזו.';
     } else if (found) {
       row.hisNote = 'הערעור נדחה: המילה מתאימה לקטגוריה, והנקודות של ליאם נשארות.';
@@ -376,7 +380,7 @@
       const [mineCell, hisCell] = item.querySelectorAll('.cell');
       const mineTools = mineCell.querySelector('.tools');
       // the colour tells the story: green scored, yellow waits for you, dark is nothing
-      const waits = row.mine.unknown || (row.mine.suggest && row.mine.mark !== '✓');
+      const waits = row.mine.unknown || (row.mine.suggest && !(row.mine.points > 0));
       mineCell.classList.add(worth(row) > 0 ? 'good' : waits ? 'ask' : 'zero');
       hisCell.classList.add(row.his.points > 0 ? 'good' : 'zero');
       if (row.his.word && !(row.his.points > 0) && row.hisState === 'done') hisCell.classList.add('out');
@@ -413,13 +417,16 @@
         mineTools.append(tool('מה זה?', () => explainRow(row, 'explainHint', row.hintWord), 'ask', row.explainHint === 'מחפשים הסבר...'));
         if (row.explainHint) item.append(textLine(row.explainHint, 'explain'));
       }
-      // a close match in the list: "did you mean", one tap fixes the word and scores it as the listed one
-      if (row.mine.suggest && row.mine.mark !== '✓' && row.state !== 'checking') {
+      // a close match in the list: "did you mean", one tap fixes the word and scores it as the listed one, less 5
+      if (row.mine.suggest && !(row.mine.points > 0) && row.state !== 'checking') {
         mineTools.append(tool(`התכוונת ל${row.mine.suggest}?`, () => {
           const wanted = row.mine.suggest;
           window.Unknown?.update(row.unknownId, { result: `${row.logged ? `${row.logged}, ` : ''}תוקן ל${wanted}` });
           row.state = 'done';
-          row.mine = { word: wanted, ...judge(wanted, row.letter, row.category) };
+          // the listed word's score, less 5 for the spelling mistake; the typed word stays on screen
+          const right = judge(wanted, row.letter, row.category);
+          const points = Math.max(0, right.points - 5);
+          row.mine = { ...right, word: row.mine.word, fixed: wanted, points, why: `${right.why}, פחות 5 על טעות כתיב` };
           draw(false);
           summary();
         }, 'suggest'));

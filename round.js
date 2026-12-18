@@ -9,6 +9,7 @@
   const clock = screen.querySelector('.clock');
   const rival = screen.querySelector('.rival');
   const dots = screen.querySelector('.dots');
+  const counter = screen.querySelector('.liamcount');
   const bubble = screen.querySelector('.bubble');
   const done = screen.querySelector('.done');
   const again = screen.querySelector('.again');
@@ -19,10 +20,10 @@
   // Liam behind the table: the short video if it exists, otherwise the picture. Never blocks the game.
   const liamBox = screen.querySelector('#roundLiam');
   function showLiam() {
-    const still = '<img src="characters/liam/play/liam-phone-small.webp?v=8" alt="ליאם משחק מולך">';
+    const still = '<img src="characters/liam/play/liam-phone-cut.webp?v=12" alt="ליאם משחק מולך">';
     liamBox.innerHTML = still;
     const video = document.createElement('video');
-    video.src = 'characters/liam/play/liam-phone-45s.mp4?v=8';
+    video.src = 'characters/liam/play/liam-phone-45s.mp4?v=12';
     video.muted = true;
     video.loop = true;
     video.autoplay = true;
@@ -44,7 +45,7 @@
       stopLogo = window.CityPlanet.mount(box);
     } catch {
       stopLogo = null;
-      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=8" alt="">';
+      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=12" alt="">';
     }
   }
   function hideLogo() {
@@ -167,6 +168,12 @@
   function fillDots(count) {
     [...dots.children].forEach((dot, i) => dot.classList.toggle('full', i < count));
     dots.setAttribute('aria-label', `ליאם מילא ${count} מתוך ${picked.length}`);
+    // the same count on Liam's circle, so the player sees him playing
+    counter.textContent = `${count}/${picked.length}`;
+    counter.setAttribute('aria-label', `ליאם מילא ${count} מתוך ${picked.length}`);
+    counter.classList.remove('bump');
+    void counter.offsetWidth;
+    if (count) counter.classList.add('bump');
   }
 
   // Liam is the easy rival: slow, never fills the whole table and never stops the round.
@@ -176,10 +183,12 @@
     const answers = window.Match?.round() === 3
       ? picked.length - 1
       : Math.floor(picked.length * (0.6 + Math.random() * 0.2));
-    const gap = (seconds * 0.75) / answers;
+    // the first answer comes after 6 to 10 seconds, the rest within the first 55% of the round
+    const first = 6 + Math.random() * 4;
+    const gap = Math.max(2, (seconds * 0.55 - first) / Math.max(1, answers - 1));
     let at = 0;
     plan = Array.from({ length: answers }, (_, i) => {
-      at += gap * (0.8 + Math.random() * 0.4);
+      at = i === 0 ? first : at + gap * (0.8 + Math.random() * 0.4);
       return [at, () => {
         fillDots(i + 1);
         const line = progressLine(i + 1, answers);

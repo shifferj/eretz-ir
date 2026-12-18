@@ -349,13 +349,20 @@ body:has(#round:not([hidden])) { background: #fff; }
 #round .roundlogo img { width: 100%; height: 100%; display: block; }
 #round .clock { width: 78px; font: 700 32px/1 'Varela Round', Rubik, Arial, sans-serif; letter-spacing: -1px; font-variant-numeric: tabular-nums; direction: ltr; text-align: center; }
 #round.hurry .clock { color: #D0341A; animation: none; }
-#round .roundliam { flex: none; align-self: flex-end; width: 92px; height: 84px; overflow: hidden; }
-#round .roundliam > * { display: block; width: 120px; height: 120px; margin-right: -14px; object-fit: cover; }
+/* ליאם בעיגול סגול, בלי רקע לבן. אותו עיגול יחזיק גם את הסרטון */
+#round .liamspot { position: relative; flex: none; }
+#round .liamcount { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); min-width: 40px; padding: 2px 8px; border-radius: 999px; background: #14131A; color: #F0EDFF; box-shadow: 0 0 0 2px #8E84C9; font: 700 14px/1.2 'Varela Round', Rubik, Arial, sans-serif; text-align: center; direction: ltr; font-variant-numeric: tabular-nums; }
+#round .liamcount:empty { display: none; }
+#round .liamcount.bump { animation: liambump .35s ease-out; }
+@keyframes liambump { 40% { transform: translateX(-50%) scale(1.3); background: #8E84C9; } }
+@media (prefers-reduced-motion: reduce) { #round .liamcount.bump { animation: none; } }
+#round .roundliam { flex: none; width: 78px; height: 78px; border-radius: 50%; overflow: hidden; background: #D6D0F5; box-shadow: 0 0 0 3px #8E84C9; }
+#round .roundliam > * { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
 #round .done { width: auto; min-height: 0; height: 50px; padding: 0 15px; border: 3px solid #14131A; border-radius: 16px; background: #fff; color: inherit; font: 700 19px 'Varela Round', Rubik, Arial, sans-serif; box-shadow: 0 4px 0 #14131A; cursor: pointer; }
 #round .done:active { transform: translateY(4px); box-shadow: none; }
 #round.full .done { background: #22E06B; }
 #round .badge, #round .dots, #round .rival { display: none; }
-#round.over .rival { display: block; flex: none; margin: 0 0 8px; border: 0; text-align: center; }
+#round.over .rival { display: none; }
 #round.over .says { display: block; padding: 0; }
 #round.over .rival .bubble { margin: 0 auto; font-size: 17px; border-color: #14131A; }
 
