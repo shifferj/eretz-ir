@@ -637,8 +637,8 @@ body:has(#round:not([hidden])) { background: #14131A; }
 #me .edit h2 { font-size: 20px; }
 #me .namebox { display: flex; flex-direction: column; gap: 6px; font: 500 15px Rubik, Arial, sans-serif; color: #A9ACB9; }
 #me .namebox input { height: 52px; padding: 0 14px; border: 0; border-radius: 14px; background: #fff; color: #14131A; font: 400 22px 'Varela Round', Rubik, Arial, sans-serif; }
-#me .picks { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px 6px; justify-items: center; padding: 6px; }
-#me .picks .avatar { width: 42px; height: 42px; }
+#me .picks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 8px; justify-items: center; padding: 6px; }
+#me .picks .avatar { width: 66px; height: 66px; }
 #me .picks .avatar b { font-size: 19px; }
 #me .picks input { position: absolute; opacity: 0; }
 #me .picks label { cursor: pointer; }

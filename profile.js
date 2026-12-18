@@ -1,0 +1,306 @@
+// The player's profile: name, avatar, the "Eretz Ir index" (1 to 100), status, level and the numbers behind them.
+// Stage 1 keeps everything on this device. Saving to Firebase and the secret code come next (multiplayers.md).
+(() => {
+  const KEY = 'eretz-ir-me';
+  const WINDOW = 20; // the index looks at the last 20 games
+  const CALIBRATION = 5; // until then it says "calibrating"
+
+  // ---------- the numbers (pure, also run in tests) ----------
+
+  const clamp = (n, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, n));
+
+  // one round as the results saw it, after every check and appeal
+  // rows: [{ word, valid, tier (1-3, 0 when not valid), second (when it was written, or null), hinted, hintLetters, points }]
+  function roundStats(rows, roundPoints) {
+    const written = rows.filter((r) => r.word);
+    const valid = rows.filter((r) => r.valid);
+    const seconds = valid.map((r) => r.second).filter((s) => Number.isFinite(s)).sort((a, b) => a - b);
+    // seconds between one correct answer and the next: 5 or less is fast
+    const gaps = seconds.map((s, i) => s - (i ? seconds[i - 1] : 0));
+    return {
+      cells: rows.length,
+      filled: written.length,
+      valid: valid.length,
+      tierPoints: valid.reduce((sum, r) => sum + [0, 10, 15, 20][r.tier || 1], 0),
+      rare: valid.filter((r) => r.tier === 3).length,
+      // the time it took, per correct answer: the last correct one, divided by how many
+      busy: seconds.length ? seconds[seconds.length - 1] : 0,
+      timed: seconds.length,
+      fast: gaps.filter((g) => g <= 5).length,
+      hints: rows.filter((r) => r.hinted).length,
+      hintLetters: rows.reduce((sum, r) => sum + (r.hinted ? Math.max(1, (r.hintLetters || 2) - 1) : 0), 0),
+      perfect: rows.length > 0 && valid.length === rows.length && !rows.some((r) => r.hinted),
+      points: Math.max(0, roundPoints || 0),
+      room: false,
+    };
+  }
+
+  // a game is its rounds added up
+  function gameStats(rounds, extra = {}) {
+    const sum = (k) => rounds.reduce((s, r) => s + (r[k] || 0), 0);
+    return {
+      at: extra.at ?? Date.now(),
+      won: Boolean(extra.won),
+      room: Boolean(extra.room),
+      cells: sum('cells'), filled: sum('filled'), valid: sum('valid'), tierPoints: sum('tierPoints'), rare: sum('rare'),
+      busy: sum('busy'), timed: sum('timed'), fast: sum('fast'), hints: sum('hints'), hintLetters: sum('hintLetters'),
+      perfect: rounds.filter((r) => r.perfect).length, points: sum('points'),
+    };
+  }
+
+  // the six parts of the index, each 0 to 100, over the last games
+  function parts(games, gamesPlayed) {
+    const last = games.slice(-WINDOW);
+    const sum = (k) => last.reduce((s, g) => s + (g[k] || 0), 0);
+    const cells = sum('cells');
+    const filled = sum('filled');
+    const valid = sum('valid');
+    const perAnswer = sum('timed') ? sum('busy') / sum('timed') : 30;
+    // in a room there are no hints, so a room game counts as fully independent
+    const hintCells = last.reduce((s, g) => s + (g.room ? 0 : g.hints + 0.5 * Math.max(0, g.hintLetters - g.hints)), 0);
+    return {
+      accuracy: filled ? (100 * valid) / filled : 0,
+      speed: clamp(((30 - perAnswer) / 25) * 100), // 5 seconds an answer or less is 100, 30 or more is 0
+      rarity: valid ? clamp(((sum('tierPoints') / valid - 10) / 10) * 100) : 0, // all common 0, all rare 100
+      fill: cells ? (100 * filled) / cells : 0,
+      independence: cells ? clamp(100 - (100 * hintCells) / (cells * 0.3)) : 100, // hints in 30% of the cells is 0
+      experience: clamp((100 * Math.log(1 + gamesPlayed)) / Math.log(101)), // 100 games is full
+    };
+  }
+
+  const WEIGHTS = { accuracy: 0.25, speed: 0.2, rarity: 0.2, fill: 0.15, independence: 0.1, experience: 0.1 };
+  const PART_NAMES = {
+    accuracy: ['🎯', 'דיוק'], speed: ['⚡', 'מהירות'], rarity: ['💎', 'נדירות'],
+    fill: ['📋', 'מילוי'], independence: ['🧠', 'עצמאות'], experience: ['🗓️', 'ניסיון'],
+  };
+  const TIPS = {
+    accuracy: 'בדוק שהמילה באמת מתאימה לקטגוריה לפני שאתה ממשיך.',
+    speed: 'תתחיל מהקטגוריה הכי קלה לך, ותחזור לקשות בסוף.',
+    rarity: 'מילה נדירה שווה 20 במקום 10. נסה מילה שפחות אנשים יחשבו עליה.',
+    fill: 'נסה לא להשאיר משבצות ריקות, גם מילה שכיחה עדיפה על ריק.',
+    independence: 'כל רמז מוריד מהמדד. נסה עוד כמה שניות לבד לפני שאתה לוקח רמז.',
+    experience: 'עוד משחקים, והמדד יתייצב.',
+  };
+
+  function index(games, gamesPlayed) {
+    const p = parts(games, gamesPlayed);
+    const score = Object.entries(WEIGHTS).reduce((s, [k, w]) => s + w * p[k], 0);
+    return { value: Math.round(clamp(score, 1, 100)), parts: p, calibrating: gamesPlayed < CALIBRATION };
+  }
+
+  const STATUSES = [
+    [95, '👑', 'אגדת ארץ עיר'], [88, '🌍', 'אטלס'], [80, '🏛️', 'שגריר'], [70, '⚓', 'קפטן'], [60, '🗺️', 'מגלה ארצות'],
+    [50, '🔭', 'חוקר'], [35, '🧭', 'נווט'], [20, '🎒', 'תרמילאי'], [1, '🧳', 'תייר'],
+  ];
+  const statusOf = (value) => STATUSES.find(([from]) => value >= from);
+
+  // the status moves up at once, and down only after 3 games in a row at least 5 under its line
+  function nextStatus(current, value, lowStreak) {
+    const reached = statusOf(value);
+    if (!current || reached[0] >= current) return { status: reached[0], lowStreak: 0 };
+    const low = value <= current - 5 ? lowStreak + 1 : 0;
+    return low >= 3 ? { status: reached[0], lowStreak: 0 } : { status: current, lowStreak: low };
+  }
+
+  // journey points: quality and help, not hours
+  function gameXp(g) {
+    return Math.round(g.points / 4 + 5 * g.rare + 2 * g.fast + 10 * g.perfect + 5); // a strong game is about 230, a weak one about 15
+  }
+  // level 2 at 100 points, each level 12% more than the one before, no last level
+  function levelOf(xp) {
+    let level = 1;
+    let need = 100;
+    let left = xp;
+    while (left >= need) {
+      left -= need;
+      level += 1;
+      need *= 1.12;
+    }
+    return { level, into: left, need: Math.round(need) };
+  }
+
+  // categories that open with the status (and stay open)
+  const UNLOCKS = [[35, 'צבע'], [50, 'משקה'], [60, 'ענף ספורט'], [70, 'מקום בטבע'], [80, 'סרט או סדרה']];
+
+  // a name of one's own: up to 12 characters, no digits, no links
+  function checkName(name) {
+    const clean = String(name || '').trim().replace(/\s+/g, ' ');
+    if (!clean) return { ok: false, why: 'כתוב שם' };
+    if (clean.length > 12) return { ok: false, why: 'עד 12 תווים' };
+    if (/[0-9٠-٩]/.test(clean)) return { ok: false, why: 'בלי מספרים' };
+    if (/https?:|www\.|\.(com|co|il|net|org)\b|@/i.test(clean)) return { ok: false, why: 'בלי קישורים' };
+    return { ok: true, name: clean };
+  }
+
+  const core = { roundStats, gameStats, parts, index, statusOf, nextStatus, gameXp, levelOf, checkName, UNLOCKS, STATUSES };
+  if (typeof module !== 'undefined') module.exports = core;
+  if (typeof document === 'undefined') return;
+
+  // ---------- this device ----------
+
+  const AVATARS = 12;
+  const PHOTO = -1; // the avatar number of a photo the player uploaded
+  const COLORS = ['#22E06B', '#FFC400', '#D6D0F5', '#FF8A5B', '#5BC0FF', '#FF6FB5', '#A8FBC7', '#FFE995', '#B9A8FF', '#7CE0D6', '#FFB4A2', '#C6F06B'];
+  const blank = () => ({
+    name: '', avatar: Math.floor(Math.random() * AVATARS), created: Date.now(),
+    games: [], played: 0, xp: 0, status: 0, lowStreak: 0, unlocked: [],
+    totals: { wins: 0, valid: 0, rare: 0, perfect: 0, seconds: 0 }, helped: { feedbackDay: '' },
+  });
+  let me = blank();
+  try {
+    me = { ...me, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
+  } catch {}
+  const save = () => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(me));
+    } catch {}
+  };
+
+  let rounds = [];
+  function addRound(rows, roundPoints) {
+    rounds.push(roundStats(rows, roundPoints));
+  }
+  // a game ended: it joins the last 20, and the index, status, level and categories follow
+  function endGame(extra = {}) {
+    if (!rounds.length) return;
+    const g = gameStats(rounds, extra);
+    rounds = [];
+    me.games = [...me.games, g].slice(-WINDOW);
+    me.played += 1;
+    me.xp += gameXp(g);
+    me.totals.wins += g.won ? 1 : 0;
+    me.totals.valid += g.valid;
+    me.totals.rare += g.rare;
+    me.totals.perfect += g.perfect;
+    const now = index(me.games, me.played);
+    if (!now.calibrating) Object.assign(me, nextStatus(me.status, now.value, me.lowStreak));
+    UNLOCKS.forEach(([from, name]) => me.status >= from && !me.unlocked.includes(name) && me.unlocked.push(name));
+    save();
+  }
+  // help counts too: feedback once a day
+  function helped(kind) {
+    const day = new Date().toISOString().slice(0, 10);
+    if (kind === 'feedback' && me.helped.feedbackDay !== day) {
+      me.helped.feedbackDay = day;
+      me.xp += 30;
+      save();
+    }
+  }
+
+  // ---------- the card ----------
+
+  const screen = document.querySelector('#me');
+  const avatarHtml = (i, size = '') => me.photo && i === PHOTO
+    ? `<span class="avatar ${size}" style="--c:#fff"><img src="${me.photo}" alt=""></span>`
+    :
+    `<span class="avatar ${size}" style="--c:${COLORS[i % COLORS.length]}"><img src="characters/avatars/avatar-${String(i + 1).padStart(2, '0')}.webp" alt="" onerror="this.remove()"><b>${(me.name || '?').charAt(0)}</b></span>`;
+
+  function draw() {
+    const now = index(me.games, me.played);
+    const status = statusOf(me.status || (now.calibrating ? 1 : now.value));
+    const lv = levelOf(me.xp);
+    const weakest = Object.entries(now.parts).filter(([k]) => k !== 'experience').sort((a, b) => a[1] - b[1])[0];
+    screen.querySelector('.card').innerHTML = `
+      <div class="who">${avatarHtml(me.avatar, 'lg')}<div><h2>${me.name || 'שחקן חדש'}</h2>
+        <p class="status">${status[1]} ${status[2]}</p></div></div>
+      <div class="score">${now.calibrating
+        ? `<b class="calib">בכיול ⏳</b><span>עוד ${CALIBRATION - me.played} משחקים עד המדד</span>`
+        : `<b>${now.value}</b><span>מדד ארץ עיר</span>`}</div>
+      <div class="level"><span>רמה ${lv.level}</span><i style="--p:${Math.round((100 * lv.into) / lv.need)}%"></i>
+        <small>${Math.round(lv.into)} / ${lv.need} נקודות מסע</small></div>
+      <ul class="bars">${Object.entries(now.parts).map(([k, v]) => `
+        <li><span>${PART_NAMES[k][0]} ${PART_NAMES[k][1]}</span><i style="--p:${Math.round(v)}%"></i><b>${Math.round(v)}</b></li>`).join('')}</ul>
+      ${me.played && weakest ? `<p class="tip">טיפ: ${TIPS[weakest[0]]}</p>` : '<p class="tip">שחק משחק אחד, ונתחיל לספור.</p>'}
+      <p class="facts">משחקים: ${me.played} · ניצחונות: ${me.totals.wins} · מילים נכונות: ${me.totals.valid} · מילים נדירות: ${me.totals.rare}</p>
+      ${me.unlocked.length ? `<p class="facts">קטגוריות שפתחת: ${me.unlocked.join(', ')}</p>` : ''}`;
+  }
+
+  // name and avatar, no sign-up
+  const form = screen.querySelector('.edit');
+  const nameBox = form.querySelector('input');
+  const note = form.querySelector('.why');
+  const picks = form.querySelector('.picks');
+  picks.innerHTML = Array.from({ length: AVATARS }, (_, i) =>
+    `<label><input type="radio" name="avatar" value="${i}"><span class="avatar" style="--c:${COLORS[i]}"><img src="characters/avatars/avatar-${String(i + 1).padStart(2, '0')}.webp" alt="" onerror="this.remove()"><b>${i + 1}</b></span></label>`).join('');
+  // your own picture: cut to a square, made small (160 pixels, about 10KB) and kept on this device only
+  const photoBox = form.querySelector('.photo .upload input');
+  const photoPick = form.querySelector('.photo .avatar');
+  const dropPhoto = form.querySelector('.photo .drop');
+  function drawPhotoPick() {
+    photoPick.innerHTML = me.photo ? `<img src="${me.photo}" alt="">` : '<b>+</b>';
+    dropPhoto.hidden = !me.photo;
+    form.querySelector('input[name=avatar][value="-1"]').disabled = !me.photo;
+  }
+  photoBox.addEventListener('change', () => {
+    const file = photoBox.files?.[0];
+    photoBox.value = '';
+    if (!file || !file.type.startsWith('image/')) return;
+    if (file.size > 15e6) {
+      note.textContent = 'התמונה גדולה מדי';
+      return;
+    }
+    const img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.naturalWidth, img.naturalHeight);
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 160;
+      canvas.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 160, 160);
+      URL.revokeObjectURL(img.src);
+      me.photo = canvas.toDataURL('image/webp', 0.8);
+      if (!me.photo.startsWith('data:image/webp')) me.photo = canvas.toDataURL('image/jpeg', 0.8);
+      me.avatar = PHOTO;
+      save();
+      drawPhotoPick();
+      form.querySelector('input[name=avatar][value="-1"]').checked = true;
+      note.textContent = 'התמונה נשמרה. היא נשמרת רק בטלפון שלך.';
+      draw();
+    };
+    img.onerror = () => {
+      note.textContent = 'לא הצלחנו לפתוח את התמונה';
+    };
+    img.src = URL.createObjectURL(file);
+  });
+  dropPhoto.addEventListener('click', () => {
+    me.photo = '';
+    if (me.avatar === PHOTO) me.avatar = 0;
+    save();
+    drawPhotoPick();
+    form.querySelector(`input[name=avatar][value="${me.avatar}"]`).checked = true;
+    note.textContent = 'התמונה הוסרה.';
+    draw();
+  });
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const checked = checkName(nameBox.value);
+    if (!checked.ok) {
+      note.textContent = checked.why;
+      return;
+    }
+    me.name = checked.name;
+    me.avatar = Number(form.querySelector('input[name=avatar]:checked')?.value ?? me.avatar);
+    save();
+    note.textContent = 'נשמר!';
+    draw();
+  });
+
+  function open() {
+    nameBox.value = me.name;
+    note.textContent = '';
+    drawPhotoPick();
+    const pick = form.querySelector(`input[name=avatar][value="${me.avatar}"]`);
+    if (pick) pick.checked = true;
+    draw();
+    show('me');
+    screen.querySelector('.scroll').scrollTop = 0;
+  }
+  document.querySelector('#homeBottom .mebtn')?.addEventListener('click', open);
+  screen.querySelector('.back').addEventListener('click', () => show('open'));
+
+  // feedback sent at the end of a match is help to the game
+  document.querySelector('#results .feedback')?.addEventListener('submit', () => { // capture: before the form is cleared
+    if (document.querySelector('#results .feedback textarea').value.trim()) helped('feedback');
+  }, true);
+
+  window.Profile = { addRound, endGame, helped, open, me: () => me, ...core };
+})();
