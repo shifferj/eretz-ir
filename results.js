@@ -1,11 +1,12 @@
 // Scoring and the results screen.
 (() => {
-  const POINTS = [0, 10, 12, 15];
+  const POINTS = [0, 10, 15, 20];
   const SAME = 5;
   const EMPTY = -5; // an unfilled category costs points
   const TIER_NAMES = ['', 'שכיח', 'רגיל', 'נדיר!'];
 
-  const strip = (word) => word.replace(/[\s'"׳״’‘”“\-–־.]/g, '').replace(/יי/g, 'י').replace(/וו/g, 'ו');
+  const strip = (word) => word.replace(/[\s'"׳״’‘”“\-–־.]/g, '').replace(/יי/g, 'י').replace(/וו/g, 'ו')
+    .replace(/[ךםןףץ]/g, (end) => 'כמנפצ'['ךםןףץ'.indexOf(end)]);
   const clean = (word) => {
     const alias = Object.entries(window.ALIASES ?? {}).find(([other]) => strip(other) === strip(word));
     return strip(alias ? alias[1] : word);
@@ -53,6 +54,58 @@
     return null;
   }
 
+  // the words of one letter and category, ready to compare: cleaned word -> { word, tier }
+  const shelves = {};
+  function shelf(letter, category) {
+    const name = letter + category;
+    if (shelves[name]) return shelves[name];
+    const map = new Map();
+    tiers(letter, category).forEach((list, i) => list.forEach((word) => {
+      const key = word && clean(word);
+      if (key && !map.has(key)) map.set(key, { word, tier: i + 1 });
+    }));
+    return (shelves[name] = map);
+  }
+
+  // the family names of the best known people, for a player who writes only "איינשטיין"
+  let families = null;
+  function family(key) {
+    if (!families) {
+      const at = window.CATEGORIES.findIndex((name) => /מפורסמת/.test(name));
+      families = new Set();
+      for (const letter of Object.keys(window.WORDS)) {
+        for (const name of tiers(letter, at)[0]) {
+          const parts = name.trim().split(/\s+/);
+          if (parts.length > 1) families.add(clean(parts[parts.length - 1]));
+        }
+      }
+    }
+    return key.length >= 4 && families.has(key);
+  }
+
+  // the same word in another form: תפוחים is תפוח, עגבניות is עגבנייה, חתולה is חתול
+  function otherForm(key, map, name) {
+    if (!/^(חי|צומח|מאכל)$/.test(name)) return 0;
+    const bases = [];
+    if (key.endsWith('ות')) bases.push(`${key.slice(0, -2)}ה`, key.slice(0, -2));
+    if (key.endsWith('ימ')) bases.push(key.slice(0, -2), `${key.slice(0, -2)}ה`);
+    if (name === 'חי' && key.endsWith('ה') && key !== 'שורה') bases.push(key.slice(0, -1));
+    return bases.filter((base) => base.length >= 3).map((base) => map.get(base)?.tier).find(Boolean) ?? 0;
+  }
+
+  // Written fast: a yod or a vav too many or too few, or one wrong letter in a word of five letters or more.
+  // Accepted only when exactly one listed word fits, and never for first names, which are too close to each other.
+  const bones = (key) => key[0] + key.slice(1).replace(/[יו]/g, '');
+  function slip(key, map, name) {
+    if (/^שם של/.test(name)) return null;
+    const only = (test) => {
+      const hits = [...map].filter(([other]) => test(other));
+      return hits.length === 1 ? hits[0][1] : null;
+    };
+    const full = key.length >= 4 && bones(key).length >= 3 ? only((other) => bones(other) === bones(key)) : null;
+    return full ?? (key.length >= 5 ? only((other) => near(key, other)) : null);
+  }
+
   function judge(word, letter, category) {
     let key = clean(word);
     if (window.CATEGORIES[category] === 'מקום בטבע') {
@@ -65,17 +118,29 @@
     if (!key.startsWith(letter)) return { mark: '✗', points: 0, why: `לא מתחילה ב־${letter}` };
     const rejected = Object.entries(window.REJECTED[category] ?? {}).find(([w]) => clean(w) === key);
     if (rejected) return { mark: '✗', points: 0, why: rejected[1] };
-    const find = (wanted) => tiers(letter, category).findIndex((list) => list.some((w) => clean(w) === wanted)) + 1;
+    const name = window.CATEGORIES[category];
+    const map = shelf(letter, category);
+    const find = (wanted) => map.get(wanted)?.tier ?? 0;
     let tier = find(key);
     // the letter is already in the row, so typing the whole word doubles it
     if (!tier && key.startsWith(letter + letter)) tier = find(key.slice(1));
     // a famous person typed with first and last name: a listed surname (or name) is enough
     if (!tier && /מפורסמת/.test(window.CATEGORIES[category])) {
       const parts = word.trim().split(/\s+/);
-      if (parts.length > 1) tier = [...parts].reverse().map((p) => find(clean(p))).find(Boolean) ?? 0;
+      if (parts.length === 1 && family(key)) tier = 1;
+      else if (parts.length > 1) tier = [...parts].reverse().map((p) => find(clean(p))).find(Boolean) ?? 0;
+    }
+    tier ||= otherForm(key, map, name);
+    let fixed = '';
+    if (!tier) {
+      const meant = slip(key, map, name);
+      if (meant) {
+        tier = meant.tier;
+        fixed = meant.word;
+      }
     }
     if (!tier) return { mark: '?', points: 0, why: 'לא במאגר', unknown: true, suggest: closest(key, letter, category) };
-    return { mark: tier === 3 ? '⭐' : '✓', points: POINTS[tier], why: TIER_NAMES[tier] };
+    return { mark: tier === 3 ? '⭐' : '✓', points: POINTS[tier], why: TIER_NAMES[tier], fixed };
   }
 
   // Liam is easy, and not very bright: he only writes words everyone knows (a short list of easy words per letter).
@@ -96,7 +161,7 @@
       const word = i < liamCount ? liamWord(letter, category) : '';
       // rows Liam never reached cost him nothing: missing them is punishment enough
       const his = word ? { word, ...judge(word, letter, category) } : { word, mark: '✗', points: 0, why: 'לא הספיק' };
-      if (mine.points > 0 && clean(mine.word) === clean(his.word)) {
+      if (mine.points > 0 && clean(mine.fixed || mine.word) === clean(his.word)) {
         mine.points = his.points = SAME;
         mine.why = his.why = 'אותה תשובה';
       }
@@ -260,7 +325,7 @@
     screen.querySelector('.final').hidden = round === 1;
     screen.querySelector('.tip').textContent = last ? ''
       : rows.some((row) => !row.mine.word) ? 'טיפ: שורה ריקה עולה 5 נקודות.'
-      : !rows.some((row) => row.mine.mark === '⭐') ? 'טיפ: מילה נדירה שווה 15 במקום 10.'
+      : !rows.some((row) => row.mine.mark === '⭐') ? 'טיפ: מילה נדירה שווה 20 במקום 10.'
       : 'טיפ: מילה שנכתבת ב־20 השניות הראשונות שווה עוד 3 נקודות.';
     next.textContent = last ? 'משחק חדש' : `לסיבוב ${round + 1}`;
   }
@@ -310,6 +375,11 @@
       item.innerHTML = `<h2>${row.name}</h2><div class="pair">${cell('mine', worth(row), mineLines)}${cell('his', row.his.points, hisLines)}</div>`;
       const [mineCell, hisCell] = item.querySelectorAll('.cell');
       const mineTools = mineCell.querySelector('.tools');
+      // the colour tells the story: green scored, yellow waits for you, dark is nothing
+      const waits = row.mine.unknown || (row.mine.suggest && row.mine.mark !== '✓');
+      mineCell.classList.add(worth(row) > 0 ? 'good' : waits ? 'ask' : 'zero');
+      hisCell.classList.add(row.his.points > 0 ? 'good' : 'zero');
+      if (row.his.word && !(row.his.points > 0) && row.hisState === 'done') hisCell.classList.add('out');
       const hisTools = hisCell.querySelector('.tools');
       // typed text goes in as text, never as markup
       const words = item.querySelectorAll('b');
@@ -317,6 +387,8 @@
       words[1].textContent = row.his.word || 'ריק';
       words.forEach((word) => word.classList.toggle('long', word.textContent.split(/[\s-]/).some((part) => part.length > 7)));
       [...mineLines, ...hisLines].forEach(([text], k) => { item.querySelectorAll('.why span')[k].textContent = text; });
+
+      if (row.mine.fixed) mineCell.querySelector('.why').append(textLine(`תוקן ל${row.mine.fixed}`, 'fixed'));
 
       // an objection for each answer the list does not know, one at a time
       if (row.mine.unknown && row.state === 'confirm') {

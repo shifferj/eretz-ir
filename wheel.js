@@ -202,12 +202,12 @@
   });
   // a tap on the drum does the same as the button (the drum itself reports it, with the swipes)
   document.addEventListener('keydown', (event) => {
-    if (event.code !== 'Space' || screen.hidden || state === 'landed') return;
+    if (event.code !== 'Space' || screen.hidden || screen.inert || state === 'landed') return;
     event.preventDefault();
     if (!event.repeat) press();
   });
   document.addEventListener('keyup', (event) => {
-    if (event.code === 'Space' && !screen.hidden && state !== 'landed') event.preventDefault();
+    if (event.code === 'Space' && !screen.hidden && !screen.inert && state !== 'landed') event.preventDefault();
   });
 
   window.speechSynthesis?.getVoices(); // voices load lazily

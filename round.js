@@ -19,10 +19,10 @@
   // Liam behind the table: the short video if it exists, otherwise the picture. Never blocks the game.
   const liamBox = screen.querySelector('#roundLiam');
   function showLiam() {
-    const still = '<img src="characters/liam/play/liam-phone-small.webp?v=6" alt="ליאם משחק מולך">';
+    const still = '<img src="characters/liam/play/liam-phone-small.webp?v=7" alt="ליאם משחק מולך">';
     liamBox.innerHTML = still;
     const video = document.createElement('video');
-    video.src = 'characters/liam/play/liam-phone-45s.mp4?v=6';
+    video.src = 'characters/liam/play/liam-phone-45s.mp4?v=7';
     video.muted = true;
     video.loop = true;
     video.autoplay = true;
@@ -44,7 +44,7 @@
       stopLogo = window.CityPlanet.mount(box);
     } catch {
       stopLogo = null;
-      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=6" alt="">';
+      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=7" alt="">';
     }
   }
   function hideLogo() {
@@ -249,7 +249,7 @@
     show('round');
     showLogo();
     bar();
-    inputs[0].focus();
+    inputs[0].focus({ preventScroll: true }); // the screen is still sliding in: do not let the phone scroll to it
     caretToEnd(inputs[0]);
   });
 

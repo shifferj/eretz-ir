@@ -13,7 +13,7 @@
   const EYE = 820;      // distance of the eye from the front of the drum
   const WIDTH = 392;    // drum width at its front
   const SPEED = 19;     // letters per second at full speed
-  const FONT = (px) => `900 ${px}px Rubik, "Arial Hebrew", Arial, sans-serif`;
+  const FONT = (px) => `400 ${px}px "Varela Round", Rubik, "Arial Hebrew", Arial, sans-serif`;
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const colorOf = (i, n) => (i === n - 1 ? 1 : i % 3);
 

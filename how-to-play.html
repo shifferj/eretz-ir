@@ -4,67 +4,88 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>איך משחקים ארץ עיר</title>
+<link rel="preload" href="fonts/varela-round-hebrew-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-  body { margin: 0; background: #e6eef4; color: #1f2a44; font: 18px/1.6 system-ui, "Segoe UI", Arial, sans-serif; }
-  main { max-width: 440px; margin: 0 auto; padding: 24px 20px 40px; }
-  h1 { font-size: 28px; margin: 0 0 4px; }
-  p.sub { margin: 0 0 20px; color: #55607a; }
-  ol { padding-inline-start: 22px; margin: 0 0 20px; }
-  li { margin-bottom: 10px; }
-  .box { background: #fff; border: 2px solid #1f2a44; border-radius: 14px; padding: 14px 18px; }
-  .box h2 { font-size: 20px; margin: 0 0 6px; }
-  .box ul { margin: 0; padding-inline-start: 20px; }
+  @font-face { font-family: Rubik; font-weight: 400; font-display: swap; src: url(fonts/rubik-hebrew-400-normal.woff2) format('woff2'); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+  @font-face { font-family: Rubik; font-weight: 400; font-display: swap; src: url(fonts/rubik-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: Rubik; font-weight: 500; font-display: swap; src: url(fonts/rubik-hebrew-500-normal.woff2) format('woff2'); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+  @font-face { font-family: Rubik; font-weight: 500; font-display: swap; src: url(fonts/rubik-latin-500-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: 'Varela Round'; font-weight: 400; font-display: swap; src: url(fonts/varela-round-hebrew-400-normal.woff2) format('woff2'); unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+FB1D-FB4F; }
+  @font-face { font-family: 'Varela Round'; font-weight: 400; font-display: swap; src: url(fonts/varela-round-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+2000-206F; }
+  * { box-sizing: border-box; }
+  body { font-synthesis-weight: none; margin: 0; background: #14131A; color: #fff; font: 500 18px/1.5 'Varela Round', Rubik, Arial, sans-serif; }
+  main { max-width: 440px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 16px 150px; }
+  h1 { margin: 6px 0 4px; font-size: 40px; line-height: 1.1; font-weight: 700; }
+  .sub { margin: 0 0 22px; color: #D5D6DE; }
+  .plate { --face: #22E06B; --side: #0B8A3C; --light: #A8FBC7; margin-bottom: 22px; padding: 14px 16px 16px; border-radius: 20px; background: var(--face); color: #14131A; box-shadow: 0 8px 0 var(--side), inset 0 4px 0 var(--light); }
+  .plate.y { --face: #FFC400; --side: #B97F00; --light: #FFE995; }
+  .plate.d { --face: #2B2A34; --side: #0B0A10; --light: #3D3C48; color: #fff; }
+  .sub, li, dd, .plate p { font-family: Rubik, Arial, sans-serif; font-weight: 400; }
+  h2 { margin: 0 0 8px; font-size: 23px; font-weight: 700; }
+  ol, ul { margin: 0; padding-inline-start: 22px; }
+  li { margin-bottom: 7px; }
+  li:last-child { margin-bottom: 0; }
+  .pts { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; }
+  .pts dt { font-weight: 700; direction: ltr; text-align: end; }
+  .pts dd { margin: 0; }
+  .back { position: fixed; left: 16px; right: 16px; bottom: max(22px, env(safe-area-inset-bottom)); max-width: 408px; margin: 0 auto; height: 76px; display: grid; place-items: center; border-radius: 38px; background: #22E06B; color: #14131A; font-size: 32px; font-weight: 700; text-decoration: none; box-shadow: 0 10px 0 #0B8A3C, inset 0 5px 0 #A8FBC7; }
+  .back:active { transform: translateY(7px); box-shadow: 0 3px 0 #0B8A3C, inset 0 5px 0 #A8FBC7; }
+  :focus-visible { outline: 4px solid #FFC400; outline-offset: 4px; }
+  .shade { position: fixed; left: 0; right: 0; bottom: 0; height: 130px; background: linear-gradient(rgba(20,19,26,0), #14131A 55%); pointer-events: none; }
 </style>
 </head>
 <body>
 <main>
   <h1>איך משחקים</h1>
-  <p class="sub">שחקו ארץ עיר מול דמויות מחשב שונות. ככל שתנצחו, הן יהיו חכמות יותר! רמת הקושי עולה, היריבים יותר חכמים!</p>
+  <p class="sub">משחקים ארץ עיר מול ליאם, גיימר עייף ושחצן. שלושה סיבובים, ומי שצובר יותר נקודות מנצח.</p>
 
-  <ol>
-    <li>בסיבוב הראשון המחשב בוחר את הקטגוריות, בשני אתם בוחרים, חמש עד שבע, ובשלישי היריב שלכם.</li>
-    <li>הגלגל עוצר על אות.</li>
-    <li>בוחרים כמה זמן רוצים, עד שלוש דקות.</li>
-    <li>כותבים לכל קטגוריה מילה שמתחילה באות.</li>
-    <li>אפשר לעצור לפני שסיימתם הכל, אם מחליטים שאתם לא יודעים יותר. לחצו על סיימתי, ונתחו את התוצאות מול היריב שלכם.</li>
-    <li>רואים מי ניצח בסיבוב, ועוברים לבא.</li>
-    <li>אחרי שלושה סיבובים, מי שצבר יותר נקודות מנצח.</li>
-  </ol>
+  <section class="plate">
+    <h2>מהלך המשחק</h2>
+    <ol>
+      <li>בסיבוב הראשון המחשב בוחר את הקטגוריות, בשני אתם בוחרים חמש עד שבע, ובשלישי ליאם.</li>
+      <li>אפשר לבחור כמה זמן יש לכם, עד שלוש דקות.</li>
+      <li>מסובבים את הגלגל ועוצרים אותו, בכפתור או באצבע. זו האות של הסיבוב.</li>
+      <li>כותבים לכל קטגוריה מילה שמתחילה באות. שורה שמילאתם נהיית ירוקה.</li>
+      <li>לא יודעים יותר? לחצו על "סיימתי" ועברו לתוצאות.</li>
+    </ol>
+  </section>
 
-  <div class="box">
+  <section class="plate y">
     <h2>הנקודות</h2>
-    <ul>
-      <li>מילה שכולם מכירים: עשר נקודות</li>
-      <li>מילה פחות שכיחה: שתים עשרה</li>
-      <li>מילה נדירה: חמש עשרה</li>
-      <li>ככל שמסיימים מהר יותר, מקבלים יותר נקודות</li>
-      <li>אותה מילה כמו היריב שמולך: חמש לכל אחד</li>
-      <li>קטגוריה ריקה: מורידה חמש</li>
-    </ul>
-  </div>
+    <dl class="pts">
+      <dt>10</dt><dd>מילה שכולם מכירים</dd>
+      <dt>15</dt><dd>מילה יפה, פחות שכיחה</dd>
+      <dt>20</dt><dd>מילה נדירה</dd>
+      <dt>+</dt><dd>בונוס למי שכותב מהר</dd>
+      <dt>5</dt><dd>אותה מילה כמו ליאם, לכל אחד</dd>
+      <dt>-5</dt><dd>קטגוריה ריקה</dd>
+    </dl>
+  </section>
 
-  <div class="box" style="margin-top:14px">
+  <section class="plate">
     <h2>טוב לדעת</h2>
     <ul>
-      <li>טעית בכתיב? המשחק ישאל אם התכוונת.</li>
-      <li>מילה שהמשחק לא מכיר? אפשר להתנגד ולבדוק בוויקיפדיה.</li>
-      <li>אפשר לקחת רמז בשתי קטגוריות בכל סיבוב.</li>
-      <li>אפשר לבקש עוד אות. כל אות שנחשפת מורידה שלוש נקודות.</li>
+      <li>טעות הקלדה קטנה? המשחק מתקן לבד ונותן ניקוד מלא.</li>
+      <li>רמז: אפשר בשתי קטגוריות בכל סיבוב. כל אות שנחשפת מורידה שלוש נקודות.</li>
+      <li>במסך התוצאות: ירוק קיבל נקודות, צהוב מחכה לכם, וכהה זה אפס.</li>
     </ul>
-  </div>
-  <div class="box" style="margin-top:14px">
+  </section>
+
+  <section class="plate y">
     <h2>התנגדות וערעור</h2>
     <ul>
-      <li>כתבתם מילה נכונה והמשחק לא הכיר אותה? לחצו על מתנגד. המשחק יבדוק בוויקיפדיה.</li>
-      <li>אם אי אפשר לבדוק, אתם מחליטים אם המילה נכונה.</li>
-      <li>חושבים שמילה של ליאם לא נכונה? לחצו על לערער. אם ויקיפדיה לא מוצאת אותה, הוא מאבד את הנקודות.</li>
+      <li>כתבתם מילה נכונה והמשחק לא הכיר? לחצו על "מתנגד!" והמשחק יבדוק.</li>
+      <li>אם אי אפשר לבדוק, אתם מחליטים.</li>
+      <li>חושבים שליאם טעה? לחצו על "לערער". אם צדקתם, הוא מאבד את הנקודות.</li>
     </ul>
-  </div>
+  </section>
 
-  <div class="box" style="margin-top:14px">
-    <h2>עזרו לי לשפר את המשחק</h2>
-    <p style="margin:0">מצאתם טעות, מילה חסרה או רעיון לשיפור? בסוף המשחק יש תיבה, "מה הפריע? מה חסר?". כתבו שם ולחצו שליחה. כל הערה עוזרת.</p>
-  </div>
+  <section class="plate d">
+    <h2>עזרו לשפר את המשחק</h2>
+    <p style="margin:0">מצאתם טעות או מילה חסרה? בסוף המשחק יש תיבה "מה הפריע? מה חסר?". כל הערה עוזרת.</p>
+  </section>
 </main>
+<div class="shade" aria-hidden="true"></div>
+<a class="back" href="index.html">חזרה למשחק</a>
 </body>
 </html>

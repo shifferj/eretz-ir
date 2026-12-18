@@ -1,3 +1,13 @@
+/* הגופנים, מקומיים (רישיון OFL): Varela Round לכותרות, לוחות וכפתורים, Rubik להוראות ולהסברים */
+@font-face { font-family: 'Varela Round'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/varela-round-hebrew-400-normal.woff2) format('woff2'); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: 'Varela Round'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/varela-round-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Rubik; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/rubik-hebrew-400-normal.woff2) format('woff2'); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: Rubik; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/rubik-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Rubik; font-style: normal; font-weight: 500; font-display: swap; src: url(fonts/rubik-hebrew-500-normal.woff2) format('woff2'); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: Rubik; font-style: normal; font-weight: 500; font-display: swap; src: url(fonts/rubik-latin-500-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Rubik; font-style: normal; font-weight: 700; font-display: swap; src: url(fonts/rubik-hebrew-700-normal.woff2) format('woff2'); unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: Rubik; font-style: normal; font-weight: 700; font-display: swap; src: url(fonts/rubik-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
 :root {
   --sky: #e6eef4;
   --white: #ffffff;
@@ -5,11 +15,12 @@
   --soft: #52677f;
   --sun: #f4b740;
   --table: #b9cbda;
-  --display: 'Secular One', 'Rubik', 'Arial Hebrew', Arial, sans-serif;
-  --body: 'Rubik', 'Arial Hebrew', Arial, sans-serif;
+  --display: 'Varela Round', Rubik, 'Arial Hebrew', Arial, sans-serif;
+  --body: 'Varela Round', 'Rubik', 'Arial Hebrew', Arial, sans-serif;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-synthesis-weight: none; }
 
 body {
   background: var(--sky);
@@ -301,14 +312,14 @@ form .play { margin-top: 8px; }
 
 /* מסך הבית החדש */
 body:has(#open:not([hidden])) { background: #14131A; }
-#open { position: relative; height: 100dvh; min-height: 480px; padding: 0; overflow: hidden; background: #14131A; color: #14131A; }
+#open { position: relative; touch-action: none; height: 100dvh; min-height: 480px; padding: 0; overflow: hidden; background: #14131A; color: #14131A; }
 .homelogo { position: absolute; top: 6px; right: 6px; width: 100px; height: 100px; }
 .homelogo img { width: 100%; height: 100%; display: block; }
 #open .introskip { top: 6px; bottom: auto; inset-inline-start: auto; left: 6px; min-height: 36px; padding: 0 12px; font-size: 14px; }
 .bottom { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 14px 18px 30px; }
 #open .play {
   width: 100%; height: 122px; min-height: 0; margin: 0; border: 0; border-radius: 61px;
-  background: #22E06B; color: #14131A; font-family: var(--body); font-weight: 900;
+  background: #22E06B; color: #14131A; font-family: var(--body); font-weight: 700;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   box-shadow: 0 14px 0 #0B8A3C, inset 0 6px 0 #A8FBC7, inset 0 -5px 0 rgba(0,0,0,.12);
   transition: transform .08s, box-shadow .08s;
@@ -317,6 +328,8 @@ body:has(#open:not([hidden])) { background: #14131A; }
 #open .play:focus-visible { outline: 4px solid #FFC400; outline-offset: 6px; }
 #open .play .small { font-size: 30px; line-height: 1.05; }
 #open .play .big { font-size: 52px; line-height: 1; letter-spacing: -1px; }
+.rules { display: grid; place-items: center; height: 48px; margin-top: 14px; padding: 0 26px; border-radius: 24px; background: #2B2A34; color: #fff; font: 600 19px var(--body); text-decoration: none; box-shadow: 0 6px 0 #0B0A10, inset 0 3px 0 #3D3C48; }
+.rules:active { transform: translateY(4px); box-shadow: 0 2px 0 #0B0A10; }
 .homenote { margin-top: 18px; color: #8d8f9a; font-size: 12px; }
 
 /* אחרי שליאם סיים לדבר: הכפתור פועם */
@@ -330,15 +343,15 @@ body:has(#open:not([hidden])) { background: #14131A; }
 
 /* מסך הסיבוב החדש (שלב 2) */
 body:has(#round:not([hidden])) { background: #fff; }
-#round { height: 100dvh; max-height: 520px; min-height: 0; padding: 0 14px 12px; overflow: hidden; background: #fff; color: #14131A; font-family: Rubik, Arial, sans-serif; }
+#round { height: 100dvh; max-height: 520px; min-height: 0; padding: 0 14px 12px; overflow: hidden; background: #fff; color: #14131A; font-family: 'Varela Round', Rubik, Arial, sans-serif; }
 #round .top { flex: none; height: 92px; display: flex; align-items: center; justify-content: space-between; gap: 0; }
 #round .roundlogo { flex: none; width: 83px; height: 83px; margin-right: -8px; }
 #round .roundlogo img { width: 100%; height: 100%; display: block; }
-#round .clock { width: 78px; font: 900 32px/1 Rubik, Arial, sans-serif; letter-spacing: -1px; font-variant-numeric: tabular-nums; direction: ltr; text-align: center; }
+#round .clock { width: 78px; font: 700 32px/1 'Varela Round', Rubik, Arial, sans-serif; letter-spacing: -1px; font-variant-numeric: tabular-nums; direction: ltr; text-align: center; }
 #round.hurry .clock { color: #D0341A; animation: none; }
 #round .roundliam { flex: none; align-self: flex-end; width: 92px; height: 84px; overflow: hidden; }
 #round .roundliam > * { display: block; width: 120px; height: 120px; margin-right: -14px; object-fit: cover; }
-#round .done { width: auto; min-height: 0; height: 50px; padding: 0 15px; border: 3px solid #14131A; border-radius: 16px; background: #fff; color: inherit; font: 900 19px Rubik, Arial, sans-serif; box-shadow: 0 4px 0 #14131A; cursor: pointer; }
+#round .done { width: auto; min-height: 0; height: 50px; padding: 0 15px; border: 3px solid #14131A; border-radius: 16px; background: #fff; color: inherit; font: 700 19px 'Varela Round', Rubik, Arial, sans-serif; box-shadow: 0 4px 0 #14131A; cursor: pointer; }
 #round .done:active { transform: translateY(4px); box-shadow: none; }
 #round.full .done { background: #22E06B; }
 #round .badge, #round .dots, #round .rival { display: none; }
@@ -350,12 +363,12 @@ body:has(#round:not([hidden])) { background: #fff; }
 #round .answers { position: relative; height: 100%; overflow: hidden; display: flex; flex-direction: column; gap: 6px; margin: 0 -4px; padding: 3px 4px; text-align: start; }
 #round .answers label { position: relative; flex: 1 1 0; min-height: 0; display: flex; align-items: center; gap: 10px; padding: 0 14px 0 6px; border: 0; border-radius: 14px; background: #F3F5F8; box-shadow: none; transition: flex-grow .2s ease-out; scroll-margin: 0; }
 #round .answers label:focus-within { flex-grow: 1.3; z-index: 2; background: #FFF1BF; box-shadow: 0 0 0 3px #FFC400; }
-#round .answers span { flex: none; width: 96px; font: 700 19px/1.05 Rubik, Arial, sans-serif; }
+#round .answers span { flex: none; width: 96px; font: 700 19px/1.05 'Varela Round', Rubik, Arial, sans-serif; }
 #round .answers span.long { font-size: 15px; }
-#round .answers input { flex: 1; width: 0; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: 900 26px Rubik, Arial, sans-serif; }
-#round .answers .hint { display: none; flex: none; font: 700 17px Rubik, Arial, sans-serif; }
+#round .answers input { flex: 1; width: 0; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: 700 26px 'Varela Round', Rubik, Arial, sans-serif; }
+#round .answers .hint { display: none; flex: none; font: 700 17px 'Varela Round', Rubik, Arial, sans-serif; }
 #round .answers label.empty:focus-within .hint { display: block; }
-#round .hint button { min-width: 0; min-height: 0; height: 44px; padding: 0 14px; border: 0; border-radius: 11px; background: #fff; color: inherit; font: 700 17px Rubik, Arial, sans-serif; cursor: pointer; }
+#round .hint button { min-width: 0; min-height: 0; height: 44px; padding: 0 14px; border: 0; border-radius: 11px; background: #fff; color: inherit; font: 700 17px 'Varela Round', Rubik, Arial, sans-serif; cursor: pointer; }
 #round.over .hint { display: none !important; }
 #round .rival .liam { display: none; }
 #round .list.more .answers { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
@@ -365,7 +378,7 @@ body:has(#round:not([hidden])) { background: #fff; }
 #round .scrollbar { display: none; position: absolute; left: -11px; top: 3px; bottom: 3px; width: 6px; border-radius: 3px; background: #DDE1E8; }
 #round .list.more .scrollbar { display: block; }
 #round .scrollbar i { position: absolute; left: 0; width: 6px; border-radius: 3px; background: #14131A; }
-#round .play.again { align-self: stretch; margin-top: 10px; min-height: 54px; background: #22E06B; border: 3px solid #14131A; box-shadow: 0 4px 0 #14131A; font: 900 22px Rubik, Arial, sans-serif; }
+#round .play.again { align-self: stretch; margin-top: 10px; min-height: 54px; background: #22E06B; border: 3px solid #14131A; box-shadow: 0 4px 0 #14131A; font: 700 22px 'Varela Round', Rubik, Arial, sans-serif; }
 @media (prefers-reduced-motion: reduce) { #round * { transition: none !important; } }
 
 /* המסכים השחורים: לפני הסיבוב, בחירה, גלגל, תוצאות */
@@ -374,19 +387,19 @@ body:has(.dark:not([hidden])) { background: #14131A; }
 .dark button { font-family: var(--body); cursor: pointer; }
 .dark :focus-visible { outline: 4px solid #FFC400; outline-offset: 3px; }
 .dark h1:focus-visible { outline: none; }
-.dark h1 { margin: 0; font: 900 44px/1 var(--body); letter-spacing: -1px; }
+.dark h1 { margin: 0; font: 700 44px/1 var(--body); letter-spacing: -1px; }
 .strips { flex: none; display: flex; gap: 5px; margin: max(10px, env(safe-area-inset-top)) 10px 0; }
 .strips i { flex: 1; height: 5px; border-radius: 3px; background: #4A4956; }
 .strips i.on { background: #22E06B; }
 .head { flex: none; display: flex; align-items: center; justify-content: space-between; height: 83px; margin: 9px 8px 0 14px; }
 .spinlogo { flex: none; width: 83px; height: 83px; }
 .spinlogo img { display: block; width: 100%; height: 100%; }
-.timepick { flex: none; appearance: none; -webkit-appearance: none; width: 83px; height: 48px; padding: 0; border: 0; border-radius: 24px; background: #2B2A34; color: #fff; font: 900 24px var(--body); text-align: center; text-align-last: center; direction: ltr; cursor: pointer; }
+.timepick { flex: none; appearance: none; -webkit-appearance: none; width: 83px; height: 48px; padding: 0; border: 0; border-radius: 24px; background: #2B2A34; color: #fff; font: 700 24px var(--body); text-align: center; text-align-last: center; direction: ltr; cursor: pointer; }
 .timepick option { color: #14131A; background: #fff; }
 .lead { flex: none; margin: 20px 12px 0; font-size: clamp(20px, 6.4vw, 25px); line-height: 1; font-weight: 700; letter-spacing: -.3px; }
 .dark .big {
   flex: none; align-self: stretch; height: 88px; margin: 14px 18px calc(22px + max(12px, env(safe-area-inset-bottom)));
-  border: 0; border-radius: 44px; background: #22E06B; color: #14131A; font: 900 38px var(--body); letter-spacing: -.5px;
+  border: 0; border-radius: 44px; background: #22E06B; color: #14131A; font: 700 38px var(--body); letter-spacing: -.5px;
   box-shadow: 0 12px 0 #0B8A3C, inset 0 5px 0 #A8FBC7, inset 0 -4px 0 rgba(0,0,0,.12); transition: transform .08s, box-shadow .08s;
 }
 .dark .big:active:not(:disabled) { transform: translateY(9px); box-shadow: 0 3px 0 #0B8A3C, inset 0 5px 0 #A8FBC7; }
@@ -394,7 +407,7 @@ body:has(.dark:not([hidden])) { background: #14131A; }
 
 /* לפני הסיבוב: הקטגוריות כמו מדבקות טקסט, ממלאות את הגובה */
 .labels { flex: 1; min-height: 0; container-type: size; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; margin: 14px 10px 0; list-style: none; }
-.labels li { flex: 1; min-height: 0; max-height: 92px; display: flex; align-items: center; padding: 0 24px; border-radius: 18px; background: #fff; color: #14131A; font-size: 46px; font-size: min(54px, 15cqw, 15cqh); line-height: 1; font-weight: 900; letter-spacing: -1.5px; white-space: nowrap; }
+.labels li { flex: 1; min-height: 0; max-height: 92px; display: flex; align-items: center; padding: 0 24px; border-radius: 18px; background: #fff; color: #14131A; font-size: 46px; font-size: min(54px, 15cqw, 15cqh); line-height: 1; font-weight: 700; letter-spacing: -1.5px; white-space: nowrap; }
 .labels li.long { font-size: 38px; font-size: min(44px, 11.8cqw, 15cqh); }
 
 /* סיבוב 3, המגרש של ליאם: סגול, ליאם למעלה והקטגוריות שלו מתחתיו */
@@ -426,7 +439,7 @@ body:has(#intro.liams:not([hidden])), #intro.liams { background: #2A2148; }
 #wheel .reel { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 #wheel .spinlogo { position: absolute; top: max(8px, env(safe-area-inset-top)); right: 8px; pointer-events: none; }
 #wheel .big { position: relative; margin-top: auto; }
-.respin { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 12px; height: 52px; padding: 0 20px; border: 0; border-radius: 26px; background: #2B2A34; color: #fff; font: 900 20px var(--body); }
+.respin { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 12px; height: 52px; padding: 0 20px; border: 0; border-radius: 26px; background: #2B2A34; color: #fff; font: 700 20px var(--body); }
 .respin:active { background: #4A4956; }
 #wheel .go, #wheel.landed .spin, #wheel:not(.landed) .respin { display: none; }
 #wheel.landed .go { display: block; animation: rise .4s cubic-bezier(.22, 1, .36, 1); }
@@ -438,7 +451,7 @@ body:has(#intro.liams:not([hidden])), #intro.liams { background: #2A2148; }
 /* תוצאות */
 #results .head { display: grid; grid-template-columns: 68px 1fr 68px; height: 68px; margin: 9px 10px 8px 14px; }
 #results .spinlogo { width: 64px; height: 64px; }
-.total { display: grid; grid-template-columns: 1fr 20px 1fr; align-items: center; font: 900 46px/1 var(--body); letter-spacing: -1.5px; font-variant-numeric: tabular-nums; }
+.total { display: grid; grid-template-columns: 1fr 20px 1fr; align-items: center; font: 700 46px/1 var(--body); letter-spacing: -1.5px; font-variant-numeric: tabular-nums; }
 .total .me { color: #22E06B; }
 .total .him { color: #D6D0F5; }
 .total i { color: #A3A5B2; font-size: 30px; font-style: normal; }
@@ -461,18 +474,19 @@ body:has(#intro.liams:not([hidden])), #intro.liams { background: #2A2148; }
 .cell.mine { border-radius: 4px 16px 16px 4px; background: #1E362C; }
 .cell.his { border-radius: 16px 4px 4px 16px; background: #2F2D3F; }
 .word { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; min-height: 30px; }
-.word b { min-width: 0; overflow-wrap: anywhere; font-size: 23px; line-height: 1.1; font-weight: 900; }
+.word b { min-width: 0; overflow-wrap: anywhere; font-size: 23px; line-height: 1.1; font-weight: 700; }
 .word b.long { font-size: 17px; line-height: 1.25; }
-.stamp { flex: none; min-width: 38px; height: 28px; padding: 0 6px; border-radius: 9px; display: grid; place-items: center; direction: ltr; background: #4A4956; font-size: 18px; font-weight: 900; }
+.stamp { flex: none; min-width: 38px; height: 28px; padding: 0 6px; border-radius: 9px; display: grid; place-items: center; direction: ltr; background: #4A4956; font-size: 18px; font-weight: 700; }
 .mine .stamp.good { background: #22E06B; color: #14131A; }
 .his .stamp.good { background: #D6D0F5; color: #14131A; }
 .why { flex: 1; margin-top: 7px; display: flex; flex-direction: column; gap: 3px; color: #D5D6DE; font-size: 16px; line-height: 1.25; font-weight: 500; }
 .why p:not([class]) { display: flex; justify-content: space-between; gap: 6px; }
 .why .ask-line { color: #fff; }
 .given { color: #FF9C8A; }
+.fixed { color: #FFC400; font-weight: 700; }
 .tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .tools:empty { display: none; }
-.tools button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px 2px; border: 0; border-radius: 12px; color: #fff; font: 900 17px/1.1 var(--body); }
+.tools button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px 2px; border: 0; border-radius: 12px; color: #fff; font: 700 17px/1.1 var(--body); }
 .tools button:disabled { opacity: .6; cursor: default; }
 .tools .ask { background: rgba(255,255,255,.17); }
 .tools .appeal { background: none; box-shadow: inset 0 0 0 2px #A3A5B2; }
@@ -483,14 +497,97 @@ body:has(#intro.liams:not([hidden])), #intro.liams { background: #2A2148; }
 .final[hidden] { display: none; }
 .verdict { margin-bottom: 8px; font: 700 18px/1.35 var(--body); }
 .verdict:empty { display: none; }
-.match { font: 900 19px/1.2 var(--body); }
+.match { font: 700 19px/1.2 var(--body); }
 .tip { margin: 18px 6px 0; color: #A3A5B2; font-size: 16px; line-height: 1.35; }
 .tip:empty { display: none; }
 .feedback { width: 100%; margin: 18px 0 0; font-size: 17px; font-weight: 700; }
 .feedback[hidden] { display: none; }
 .feedback textarea { display: block; width: 100%; margin-top: 8px; padding: 10px; border: 0; border-radius: 14px; background: #fff; color: #14131A; font: 500 17px var(--body); }
-.feedback .send { align-self: flex-start; min-height: 46px; margin-top: 8px; padding: 0 22px; border: 0; border-radius: 14px; background: #4B4862; color: #fff; font: 900 17px var(--body); }
+.feedback .send { align-self: flex-start; min-height: 46px; margin-top: 8px; padding: 0 22px; border: 0; border-radius: 14px; background: #4B4862; color: #fff; font: 700 17px var(--body); }
 #results .note { margin: 8px 0 0; color: #A3A5B2; }
 #results .big { height: 76px; margin-top: 6px; }
 #results .big:disabled { opacity: .5; }
 @media (prefers-reduced-motion: reduce) { .dark * { animation: none !important; transition: none !important; } }
+
+/* מעבר בין מסכים: חדש עולה מלמטה, ישן יוצא למעלה */
+body.sliding { position: relative; height: 100dvh; overflow: hidden; }
+.screen.entering, .screen.leaving { position: absolute !important; top: 0; left: 0; right: 0; width: 100%; margin: 0 auto; pointer-events: none; }
+/* הטבלה קצרה מהחלון: הלבן שלה ממשיך למטה בזמן התנועה */
+
+/* ===== לוחות: כמו המשבצות בגלגל, עבים, עם צלע כהה למטה ואור למעלה ===== */
+.labels li, #pick .chips span, #round .answers label, .cell {
+  --face: #22E06B; --side: #0B8A3C; --light: #A8FBC7;
+  background: var(--face); color: #14131A; border: 0;
+  box-shadow: 0 8px 0 var(--side), inset 0 4px 0 var(--light), inset 0 -3px 0 rgba(0,0,0,.1);
+}
+
+/* לפני הסיבוב: ירוק וצהוב לסירוגין, כמו בגלגל */
+.labels { gap: 16px; }
+.labels li { border-radius: 20px; }
+.labels li:nth-child(even) { --face: #FFC400; --side: #B97F00; --light: #FFE995; }
+.liams .labels { gap: 16px 10px; }
+.liams .labels li { --face: #D6D0F5; --side: #8E84C9; --light: #F0EDFF; }
+
+/* בחירה: מה שנבחר צבעוני לסירוגין, השאר לוח כהה */
+#pick .chips { gap: 16px 10px; }
+#pick .chips span { border-radius: 18px; padding: 0 20px; font-weight: 600;
+  --face: #2B2A34; --side: #0B0A10; --light: #3D3C48; color: #fff; }
+#pick .chips label:nth-child(odd) input:checked + span { --face: #22E06B; --side: #0B8A3C; --light: #A8FBC7; color: #14131A; }
+#pick .chips label:nth-child(even) input:checked + span { --face: #FFC400; --side: #B97F00; --light: #FFE995; color: #14131A; }
+#pick .chips input:checked + span { background: var(--face); border: 0; }
+
+/* הטבלה: שחורה. כל שורה לוח צהוב, ואחרי שממלאים הוא נהיה ירוק */
+body:has(#round:not([hidden])) { background: #14131A; }
+#round { max-height: none; background: #14131A; color: #fff; }
+#round .clock { color: #fff; }
+#round.hurry .clock { color: #FF6B4A; }
+#round .done { border: 0; background: #fff; color: #14131A; box-shadow: 0 6px 0 #A9ACB9, inset 0 4px 0 #fff; }
+#round.full .done { background: #22E06B; box-shadow: 0 6px 0 #0B8A3C, inset 0 4px 0 #A8FBC7; }
+#round .answers { gap: 15px; padding: 6px 8px 14px; margin: 0 -8px; }
+#round .answers label { border-radius: 18px; padding: 0 14px 0 8px; }
+#round .answers label.empty { --face: #FFC400; --side: #B97F00; --light: #FFE995; }
+#round .answers label:focus-within { flex-grow: 1.3; background: var(--face); box-shadow: 0 8px 0 var(--side), inset 0 4px 0 var(--light), 0 0 0 4px #14131A, 0 0 0 7px #fff; }
+#round .answers span { font-weight: 600; opacity: .72; }
+#round .answers input { color: #14131A; font-weight: 700; }
+#round .answers input::placeholder { color: rgba(20,19,26,.4); }
+#round .hint button { background: rgba(20,19,26,.16); color: #14131A; }
+#round .list.more .answers label { flex: 0 0 50px; }
+#round .list.more .answers label:focus-within { flex-basis: 62px; }
+#round .scrollbar { background: #3A3945; }
+#round .scrollbar i { background: #fff; }
+#round.over .rival .bubble { border: 0; }
+
+/* תוצאות: סימטרי. הניקוד מעל שני הטורים, ולוחות באותו רוחב ובאותו גובה */
+#results .head { display: block; height: auto; margin: 10px 12px 12px; }
+#results .head .spinlogo, #results .head .face { display: none; }
+.total { grid-template-columns: 1fr 1fr; gap: 8px; text-align: center; font-size: 44px; letter-spacing: -1px; }
+.total i { display: none; }
+.total span::after { display: block; margin-top: 4px; font: 600 14px var(--body); letter-spacing: 0; color: #A3A5B2; }
+.total .me::after { content: 'אתם'; }
+.total .him::after { content: 'ליאם'; }
+.scroll { padding: 4px 12px 44px 24px; }
+.rows { gap: 20px; }
+.rows h2 { color: #A3A5B2; font-size: 16px; font-weight: 600; }
+.pair { gap: 8px; align-items: stretch; }
+.cell { border-radius: 16px; padding: 10px 12px 12px; }
+.cell.mine, .cell.his { border-radius: 16px; background: var(--face); }
+.cell.ask { --face: #FFC400; --side: #B97F00; --light: #FFE995; }
+.cell.zero { --face: #2B2A34; --side: #0B0A10; --light: #3D3C48; color: #fff; }
+.cell.out .word b { text-decoration: line-through; opacity: .7; }
+.cell .word b { font-weight: 700; }
+.cell .stamp, .mine .stamp.good, .his .stamp.good { min-width: 0; height: auto; padding: 0; background: none; color: inherit; font-size: 21px; font-weight: 700; }
+.cell .why { color: inherit; opacity: .82; font-size: 15px; }
+.cell .tools button { background: rgba(20,19,26,.16); color: #14131A; box-shadow: none; }
+.cell.zero .tools button { background: rgba(255,255,255,.14); color: #fff; }
+.cell .tools .object { background: #14131A; color: #fff; }
+.cell .tools .suggest { background: #fff; color: #14131A; }
+.cell .why .ask-line { color: inherit; font-weight: 500; opacity: 1; }
+.cell .given { color: #8A1E0E; }
+.cell.zero .given { color: #FF9C8A; }
+.cell .fixed { color: #14131A; text-decoration: underline; }
+.explain { margin-top: 8px; }
+
+/* הוראות והסברים: Rubik, רשמי וקל לקריאה */
+.lead, .cell .why, .explain, .tip, .verdict, .match, .feedback, .feedback textarea, #results .note, #round.over .rival .bubble, .homenote { font-family: Rubik, Arial, sans-serif; }
+.lead { font-weight: 500; }
+.cell .why { font-weight: 400; }
