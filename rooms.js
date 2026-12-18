@@ -6,8 +6,7 @@
   const MAX = 6;
   const SHADOW = -2; // no avatar chosen yet
   const HOUR = 36e5;
-  // letters that look different from each other in any font (no ד/ר, ה/ח, ב/כ, ו/ז/ן)
-  const CODE_LETTERS = 'אגלמנספצקשת';
+  // English capitals and digits, without the ones that look alike (0/O, 1/I/L)
   const local = new URLSearchParams(location.search).has('local');
   const cloudReady = Boolean(window.FIREBASE_CONFIG);
   const screen = document.querySelector('#room');
@@ -16,8 +15,10 @@
   if (!cloudReady && !local) return; // not switched on yet: the button stays hidden
   button.hidden = false;
 
-  const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => CODE_LETTERS[n % CODE_LETTERS.length]).join('');
-  const cleanCode = (text) => String(text || '').replace(/[^א-ת]/g, '').slice(0, 6);
+  // three letters, then three digits, like a car plate: KRM482
+  const pick = (from, count) => Array.from(crypto.getRandomValues(new Uint8Array(count)), (n) => from[n % from.length]).join('');
+  const newCode = () => pick('ABCDEFGHJKMNPQRSTUVWXYZ', 3) + pick('23456789', 3);
+  const cleanCode = (text) => String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
   const linkOf = (code) => `${location.origin}${location.pathname}?room=${encodeURIComponent(code)}`;
 
   // ---------- where the room is kept ----------
@@ -182,7 +183,8 @@
     }
     lobby.querySelector('.code').textContent = room.code.split('').join(' ');
     list.innerHTML = players.map(([id, p]) =>
-      `<li class="${id === room.id ? 'me' : ''}">${face(p)}<span>${safe(p.name)}${id === room.id ? ' (אתה)' : ''}</span>${id === data.host ? '<em>👑 מארח</em>' : ''}</li>`).join('')
+      `<li class="${id === room.id ? 'me' : ''}">${face(p)}<span>${safe(p.name)}${id === room.id ? ' (אתה)' : ''}</span>${id === data.host ? '<em>👑 מארח</em>' : ''}${
+        id === room.id && data.state !== 'started' ? `<button class="pickme" type="button">${p.avatar === SHADOW ? 'בחר דמות' : 'החלף'}</button>` : ''}</li>`).join('')
       + (players.length < MAX ? `<li class="empty"><span class="avatar md"></span><span>מחכים לחבר… (עד ${MAX} שחקנים)</span></li>` : '');
     const enough = players.length >= 2;
     go.hidden = !room.host;
@@ -306,21 +308,44 @@
     // a friend who came by a link and has no name yet: a personal invitation, without the code
     const invited = Boolean(code && !room && needName());
     screen.classList.toggle('invited', invited);
-    heading.textContent = invited ? 'הוזמנת לשחק! 🎉' : 'משחק עם חברים';
+    heading.textContent = invited ? 'הוזמנת לשחק ארץ עיר!' : 'משחק עם חברים';
     joinButton.textContent = invited ? 'יאללה, נכנסים!' : 'היכנס';
     show('room');
     if (code && !room && !needName()) joinRoom(code);
     else if (invited) {
       store.get(cleanCode(code)).then((data) => {
         const host = data?.players?.[data.host]?.name;
-        if (host && screen.classList.contains('invited')) heading.textContent = `${host} מזמין אותך לשחק! 🎉`;
+        if (host && screen.classList.contains('invited')) heading.textContent = `${host} מזמין אותך לשחק איתו ארץ עיר!`;
       }).catch(() => {});
     }
   }
   const heading = screen.querySelector('h1');
   const joinButton = screen.querySelector('.join button');
 
-  button.addEventListener('click', () => open());
+  // the one who invites needs a face and a name first; a friend who was invited does not wait for it
+  button.addEventListener('click', () => {
+    const me = profile();
+    if (!me.name || me.shadow) window.Profile.open({ then: () => open() });
+    else open();
+  });
+
+  // choosing an avatar while waiting in the lobby: the friends see it change at once
+  const faces = lobby.querySelector('.faces');
+  list.addEventListener('click', (event) => {
+    if (!event.target.closest('.pickme')) return;
+    const colors = window.Profile?.COLORS || [];
+    faces.innerHTML = colors.map((c, i) => `<button type="button" data-i="${i}" aria-label="דמות ${i + 1}"><span class="avatar md" style="--c:${c}"><img src="characters/avatars/avatar-${String(i + 1).padStart(2, '0')}.webp" alt=""></span></button>`).join('');
+    faces.hidden = !faces.hidden;
+  });
+  faces.addEventListener('click', async (event) => {
+    const tap = event.target.closest('button[data-i]');
+    if (!tap || !room) return;
+    window.Profile.setAvatar(Number(tap.dataset.i));
+    faces.hidden = true;
+    const { photo, ...player } = { ...meAsPlayer(), at: Date.now() };
+    const mine = (await store.get(room.code))?.players?.[room.id];
+    await store.setPlayer(room.code, room.id, { ...player, at: mine?.at || player.at }); // keep the place in the list
+  });
   screen.querySelector('.open').addEventListener('click', openRoom);
   screen.querySelector('.join').addEventListener('submit', (event) => {
     event.preventDefault();
@@ -338,7 +363,7 @@
   screen.querySelector('.share').addEventListener('click', async () => {
     if (!room) return;
     const name = profile().name;
-    const text = `${name ? `${name} מזמין אותך` : 'בוא'} לשחק איתי ארץ עיר! 🌍\nהקוד: ${room.code}\n${linkOf(room.code)}`;
+    const text = `${name ? `${name} מזמין אותך לשחק איתו` : 'בוא לשחק איתי'} ארץ עיר! 🌍\nהקוד: ${room.code}\n${linkOf(room.code)}`;
     if (navigator.share) {
       try {
         await navigator.share({ text });

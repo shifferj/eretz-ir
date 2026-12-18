@@ -847,3 +847,9 @@ body:has(#round:not([hidden])) { background: #14131A; }
 #room .myname input::placeholder { font-size: 16px; color: #9A98A8; }
 #room .invitepic { display: none; }
 #room.invited .invitepic { display: block; width: 170px; margin: 10px 0 6px; filter: drop-shadow(0 8px 0 rgba(0,0,0,.35)); }
+#room .pickme { height: 32px; padding: 0 14px; border: 0; border-radius: 16px; background: #FFC400; color: #14131A; font: 500 14px Rubik, Arial, sans-serif; box-shadow: 0 3px 0 #B97F00; cursor: pointer; }
+#room .faces { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 8px; width: 100%; padding: 10px; border-radius: 18px; background: #23222B; }
+#room .faces[hidden] { display: none; }
+#room .faces button { padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
+#room .faces .avatar { width: 50px; height: 50px; }
+#me .firstnote { margin: 4px 0 0; text-align: center; font: 400 22px 'Varela Round', Rubik, Arial, sans-serif; color: #FFC400; } #me .firstnote[hidden] { display: none; }

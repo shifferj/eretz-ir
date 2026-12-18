@@ -248,6 +248,8 @@
   }
   const clock = (sec) => { const s = Math.round(sec || 0); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   let editing = false;
+  // what comes after saving, instead of a game (the friends room asks for a player first)
+  let after = null;
   screen.querySelector('.editme').addEventListener('click', () => {
     editing = true;
     draw();
@@ -258,14 +260,14 @@
     // before the first game: just you, and an invitation. No numbers yet.
     if (!me.played) {
       card.hidden = true;
-      screen.querySelector('.play-now').textContent = 'בוא נשחק כבר!!';
+      screen.querySelector('.play-now').textContent = after ? 'המשך להזמנה' : 'בוא נשחק כבר!!';
       screen.querySelector('.editme').hidden = true;
       screen.querySelector('.edit').hidden = false;
       drawChosen();
       return;
     }
     card.hidden = false;
-    screen.querySelector('.play-now').textContent = 'לגלגל האותיות';
+    screen.querySelector('.play-now').textContent = after ? 'המשך להזמנה' : 'לגלגל האותיות';
     // after the first game the page is about your scores; the avatar and the name fold away under one button
     screen.querySelector('.editme').hidden = editing;
     screen.querySelector('.edit').hidden = !editing;
@@ -403,7 +405,21 @@
   }
   form.addEventListener('submit', (event) => {
     event.preventDefault();
+    if (after && !nameBox.value.trim()) {
+      note.textContent = 'כתוב איך יקראו לך';
+      nameBox.focus();
+      return;
+    }
     if (!keep()) return;
+    if (after) {
+      form.querySelector('.firstnote')?.setAttribute('hidden', '');
+      const next = after;
+      after = null;
+      me.shadow = false;
+      save();
+      next();
+      return;
+    }
     if (!me.played) {
       document.querySelector('#homeBottom .play').click(); // a new player: into the game from the start
       return;
@@ -422,17 +438,28 @@
     draw();
   });
 
-  function open() {
+  function open(options = {}) {
+    after = typeof options.then === 'function' ? options.then : null;
     nameBox.value = me.name;
     note.textContent = '';
     drawPhotoPick();
     const pick = form.querySelector(`input[name=avatar][value="${me.avatar}"]`);
     if (pick) pick.checked = true;
     draw();
+    // a line at the top, before choosing: why this screen came first
+    let first = form.querySelector('.firstnote');
+    if (!first) {
+      first = document.createElement('p');
+      first.className = 'firstnote';
+      form.prepend(first);
+    }
+    first.hidden = !after;
+    first.textContent = 'קודם בוא ניצור לך שחקן 🙂';
+    if (after) screen.querySelector('.play-now').textContent = 'המשך להזמנה';
     show('me');
     screen.querySelector('.scroll').scrollTop = 0;
   }
-  document.querySelector('#homeBottom .mebtn')?.addEventListener('click', open);
+  document.querySelector('#homeBottom .mebtn')?.addEventListener('click', () => open());
   // the button at the bottom: save the name and the avatar, and straight into a game
   screen.querySelector('.play-now').addEventListener('click', () => form.requestSubmit());
 
@@ -458,6 +485,7 @@
   window.Profile = { addRound, endGame, helped, open, me: () => me, avatarHtml: () => avatarHtml(me.avatar), COLORS,
     // came in by a friend's link: a shadow until an avatar is picked
     setName: (name) => { me.name = name; me.shadow = true; save(); },
+    setAvatar: (i) => { me.avatar = i; me.shadow = false; save(); },
     ...core,
   };
   try {
