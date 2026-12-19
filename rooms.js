@@ -24,6 +24,13 @@
   // ---------- where the room is kept ----------
 
   // one browser, many tabs: the room is a localStorage entry, and a channel tells the other tabs it changed
+  let dbCopy = null;
+  const dbListeners = new Set();
+  const dbChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('eretz-ir-db') : { postMessage() {} };
+  dbChannel.onmessage = ({ data }) => {
+    dbCopy = data;
+    dbListeners.forEach((l) => l.fn(l.path.split('/').reduce((node, k) => (node == null ? null : node[k] ?? null), data)));
+  };
   function localStore() {
     const myId = sessionStorage.getItem('eretz-ir-local-id') || `p${Math.random().toString(36).slice(2, 9)}`;
     sessionStorage.setItem('eretz-ir-local-id', myId);
@@ -76,7 +83,34 @@
         return () => listeners.delete(entry);
       },
       leaveOnClose: () => {},
+      // any other path (the friends' groups): one shared object, kept the same way as the rooms
+      dbGet: async (path) => at(db(), path),
+      dbPut: async (path, value) => putDb(path, value),
+      dbListen: (path, fn) => {
+        const entry = { path, fn };
+        dbListeners.add(entry);
+        fn(at(db(), path));
+        return () => dbListeners.delete(entry);
+      },
     };
+    function db() {
+      return dbCopy ?? JSON.parse(localStorage.getItem('eretz-ir-db') || '{}');
+    }
+    function at(base, path) {
+      return path.split('/').reduce((node, k) => (node == null ? null : node[k] ?? null), base);
+    }
+    function putDb(path, value) {
+      const all = db();
+      const keys = path.split('/');
+      let node = all;
+      keys.slice(0, -1).forEach((k) => (node = node[k] ??= {}));
+      if (value === null) delete node[keys[keys.length - 1]];
+      else node[keys[keys.length - 1]] = JSON.parse(JSON.stringify(value));
+      dbCopy = all;
+      localStorage.setItem('eretz-ir-db', JSON.stringify(all));
+      dbChannel.postMessage(all);
+      dbListeners.forEach((l) => l.fn(at(all, l.path)));
+    }
   }
 
   // Firebase: anonymous sign-in, rooms/{code} in the Realtime Database
@@ -123,6 +157,26 @@
         load().then(async ({ db }) => {
           if (gone) return;
           stop = db.onValue(await at(`rooms/${code}`), (snap) => fn(snap.val()), () => fn(null));
+        }).catch(() => {});
+        return () => {
+          gone = true;
+          stop();
+        };
+      },
+      dbGet: async (path) => {
+        const { db } = await load();
+        try {
+          return (await db.get(await at(path))).val();
+        } catch {
+          return null;
+        }
+      },
+      dbPut: async (path, value) => (await load()).db.set(await at(path), value),
+      dbListen: (path, fn) => {
+        let stop = () => {};
+        let gone = false;
+        load().then(async ({ db }) => {
+          if (!gone) stop = db.onValue(await at(path), (snap) => fn(snap.val()), () => fn(null));
         }).catch(() => {});
         return () => {
           gone = true;
@@ -220,6 +274,7 @@
       await store.create(code, { host: id, created: Date.now(), state: 'lobby', players: { [id]: meAsPlayer() } });
       note.textContent = '';
       await enter(code, true);
+      return code;
     } catch (error) {
       console.log('room', error);
       note.textContent = 'לא הצלחנו לפתוח חדר. בדוק שיש אינטרנט ונסה שוב.';
@@ -386,7 +441,8 @@
     show('open');
   });
 
-  window.Rooms = { open, leave, current: () => room, face, set: (path, value) => room && store.set(room.code, path, value) };
+  window.Rooms = { open, leave, openRoom, current: () => room, face, store, profile, takeName, newCode, safe,
+    set: (path, value) => room && store.set(room.code, path, value) };
 
   // came in by a friend's link
   const fromLink = cleanCode(new URLSearchParams(location.search).get('room'));

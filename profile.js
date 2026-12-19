@@ -97,9 +97,16 @@
   const statusOf = (value) => STATUSES.find(([from]) => value >= from);
 
   // the status moves up at once, and down only after 3 games in a row at least 5 under its line
+  // everyone starts at the bottom and climbs one status per game at most; down only after 3 weak games in a row
   function nextStatus(current, value, lowStreak) {
     const reached = statusOf(value);
-    if (!current || reached[0] >= current) return { status: reached[0], lowStreak: 0 };
+    const bottom = STATUSES[STATUSES.length - 1][0];
+    if (!current) return { status: bottom, lowStreak: 0 };
+    if (reached[0] > current) {
+      const at = STATUSES.findIndex(([from]) => from === current);
+      return { status: at > 0 ? STATUSES[at - 1][0] : current, lowStreak: 0 };
+    }
+    if (reached[0] === current) return { status: current, lowStreak: 0 };
     const low = value <= current - 5 ? lowStreak + 1 : 0;
     return low >= 3 ? { status: reached[0], lowStreak: 0 } : { status: current, lowStreak: low };
   }
@@ -194,7 +201,9 @@
     me.totals.typos = (me.totals.typos || 0) + g.typos;
     me.totals.hints = (me.totals.hints || 0) + g.hints;
     const now = index(me.games, me.played);
+    const before = me.status;
     Object.assign(me, nextStatus(me.status, now.value, me.lowStreak));
+    if (before && me.status > before) me.news = { up: me.status }; // shown once, on the scores page
     UNLOCKS.forEach(([from, name]) => me.status >= from && !me.unlocked.includes(name) && me.unlocked.push(name));
     save();
   }
@@ -243,7 +252,11 @@
       const extra = kind === 'next' && opens ? ` · פותח ${opens[1]}` : '';
       return `<li class="${kind}"><em>${icon}</em><span>${name}${tail}</span><small>${from}${extra}</small></li>`;
     }).join('');
-    const togo = next ? `<p class="togo">עוד ${Math.max(1, next[0] - value)} נקודות במדד ואתה ${next[2]} ${next[1]}</p>` : '<p class="togo">הגעת לפסגה 👑</p>';
+    const togo = !next
+      ? '<p class="togo">הגעת לפסגה 👑</p>'
+      : value >= next[0]
+        ? `<p class="togo">המדד שלך כבר מספיק! עוד משחק אחד ואתה ${next[2]} ${next[1]}</p>`
+        : `<p class="togo">עוד ${next[0] - value} נקודות במדד ואתה ${next[2]} ${next[1]}</p>`;
     return `<h3>🏆 הדירוג שלך</h3><div class="box"><ol class="ladder">${steps}</ol>${togo}</div>`;
   }
   const clock = (sec) => { const s = Math.round(sec || 0); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -289,7 +302,14 @@
     const lv = levelOf(me.xp);
     const wins = me.totals.wins || 0;
     const lost = me.played - wins;
+    // just climbed: a big line at the top, once
+    const up = me.news?.up ? statusOf(me.news.up) : null;
+    if (me.news) {
+      me.news = null;
+      save();
+    }
     card.innerHTML = `
+      ${up ? `<p class="levelup">${up[1]} עלית לדרגת ${up[2]}!</p>` : ''}
       <div class="box top">
         <div class="who">${avatarHtml(me.avatar, 'lg')}<div><h2>${me.name || 'שחקן חדש'}</h2>
           <p class="status">${status[1]} ${status[2]}</p></div>
