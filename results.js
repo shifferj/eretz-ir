@@ -250,7 +250,7 @@
     row.hisState = 'done';
     if (found === false) {
       Object.assign(his, { mark: '✗', points: 0, why: `ערעור התקבל: לא זוהה כ${row.name}` });
-      row.hisNote = `הערעור התקבל, ${window.Rivals.current().name} מאבד את הנקודות של השורה הזו.`;
+      row.hisNote = `הערעור התקבל, ${window.Rivals.current().name} ${window.Rivals.g(window.Rivals.current(), 'מאבד', 'מאבדת')} את הנקודות של השורה הזו.`;
     } else if (found) {
       row.hisNote = `הערעור נדחה: המילה מתאימה לקטגוריה, והנקודות של ${window.Rivals.current().name} נשארות.`;
     } else {
@@ -356,7 +356,7 @@
       go.innerHTML = rivalButton(doorTo, doorTo.cta || `שחקו מול ${doorTo.name}`);
     }
     text.hidden = !(doorTo && won);
-    if (!locked.hidden) locked.textContent = `🔒 ${after.name} נפתח אחרי ניצחון על ${rival.name} במשחק שלם`;
+    if (!locked.hidden) locked.textContent = `🔒 ${after.name} ${window.Rivals.g(after, 'נפתח', 'נפתחת')} אחרי ניצחון על ${rival.name} במשחק שלם`;
     if (switchTo) other.innerHTML = rivalButton(switchTo, `שחקו שוב מול ${switchTo.name}`);
   }
   // the rival's face in a circle, the size of the player's face on the score button

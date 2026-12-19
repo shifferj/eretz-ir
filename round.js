@@ -84,7 +84,7 @@
       stopLogo = window.CityPlanet.mount(box);
     } catch {
       stopLogo = null;
-      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=31" alt="">';
+      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=32" alt="">';
     }
   }
   function hideLogo() {
@@ -201,10 +201,10 @@
 
   function fillDots(count) {
     [...dots.children].forEach((dot, i) => dot.classList.toggle('full', i < count));
-    dots.setAttribute('aria-label', `${rivalCard().name} מילא ${count} מתוך ${picked.length}`);
+    dots.setAttribute('aria-label', `${rivalCard().name} ${window.Rivals.g(rivalCard(), 'מילא', 'מילאה')} ${count} מתוך ${picked.length}`);
     // the same count on the rival's circle, so the player sees him playing
     counter.textContent = `${count}/${picked.length}`;
-    counter.setAttribute('aria-label', `${rivalCard().name} מילא ${count} מתוך ${picked.length}`);
+    counter.setAttribute('aria-label', `${rivalCard().name} ${window.Rivals.g(rivalCard(), 'מילא', 'מילאה')} ${count} מתוך ${picked.length}`);
     counter.classList.remove('bump');
     void counter.offsetWidth;
     if (count) counter.classList.add('bump');

@@ -323,9 +323,9 @@
       const open = window.Rivals.isOpen(card.id);
       const before = window.Rivals.cards[card.unlockAfter];
       return `<li><button type="button" class="rival-row${open ? '' : ' locked'}" data-rival="${card.id}"${open ? '' : ' disabled'}
-          aria-label="${open ? `לשחק מול ${card.name}. ניצחת ${v.won}, ${card.name} ניצח ${v.lost}` : `${card.name} נעול`}">
+          aria-label="${open ? `לשחק מול ${card.name}. ניצחת ${v.won}, ${card.name} ${window.Rivals.g(card, 'ניצח', 'ניצחה')} ${v.lost}` : `${card.name} ${window.Rivals.g(card, 'נעול', 'נעולה')}`}">
         <span class="avatar sm liam rival-${card.id}"><img src="${card.media.play.still}" alt=""></span>
-        <span class="rname">${card.name}${open ? '' : `<small>נפתח אחרי ניצחון על ${before?.name || ''}</small>`}</span>
+        <span class="rname">${card.name}${open ? '' : `<small>${window.Rivals.g(card, 'נפתח', 'נפתחת')} אחרי ניצחון על ${before?.name || ''}</small>`}</span>
         ${open ? `<span class="rscore"><b class="w">${v.won}</b><i>:</i><b>${v.lost}</b></span><span class="rplay">▶</span>` : '<span class="rplay">🔒</span>'}
       </button></li>`;
     }).join('')}</ul><p class="versus-note">הניצחונות שלך : שלו. לחיצה על יריב פותחת משחק חדש מולו.</p>`;

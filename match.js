@@ -58,7 +58,7 @@
       window.Picked.open();
     } else {
       const rival = window.Rivals.current();
-      intro(`ואלה הקטגוריות ש${rival.name} בחר`, rival.picks.map((name) => window.CATEGORIES.indexOf(name)).filter((i) => i >= 0));
+      intro(`ואלה הקטגוריות ש${rival.name} ${window.Rivals.g(rival, 'בחר', 'בחרה')}`, rival.picks.map((name) => window.CATEGORIES.indexOf(name)).filter((i) => i >= 0));
     }
   }
 

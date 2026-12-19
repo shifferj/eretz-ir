@@ -577,6 +577,7 @@ body:has(#round:not([hidden])) { background: #14131A; }
 .total .me::after { content: 'אתם'; }
 .total .him::after { content: 'ליאם'; }
 body[data-rival="uzi"] .total .him::after { content: 'עוזי'; }
+body[data-rival="sheep"] .total .him::after { content: 'כבשת הרש'; }
 .scroll { padding: 4px 12px 44px 24px; }
 .rows { gap: 20px; }
 .rows h2 { color: #A3A5B2; font-size: 16px; font-weight: 600; }
@@ -941,6 +942,8 @@ body[data-rival="uzi"] .total .him::after { content: 'עוזי'; }
 #results .choice .ico img, #results .choice .ico svg { display: block; width: 100%; height: 100%; object-fit: cover; }
 #results .choice .rival-uzi { --c: #4C8DFF; }
 #results .choice .rival-uzi img { transform: scale(1.35); object-position: 50% 40%; }
+#results .choice .rival-sheep { --c: #FF7EB6; }
+#results .choice .rival-sheep img { transform: scale(1.3); object-position: 50% 35%; }
 #results .choice .rival-liam { --c: #7B5CFF; }
 #results .choice .rival-liam img { transform: scale(1.25); object-position: 50% 30%; }
 #results .choice .friends { --c: #22E06B; }
@@ -990,4 +993,6 @@ body[data-rival="uzi"] .total .him::after { content: 'עוזי'; }
 #me .avatar.rival-liam { --c: #7B5CFF; }
 #me .avatar.rival-uzi { --c: #4C8DFF; }
 #me .avatar.rival-uzi img { object-position: 50% 20%; }
+#me .avatar.rival-sheep { --c: #FF7EB6; }
+#me .avatar.rival-sheep img { object-position: 50% 25%; }
 #me .versus-note { margin: 8px 0 0; text-align: center; font: 400 12px Rubik, Arial, sans-serif; color: #77758A; }

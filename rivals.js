@@ -3,7 +3,7 @@
 // what he says, and his "brain" (how fast he writes, how much he fills, which words he knows).
 // round.js, results.js, match.js and mood.js read the card of the rival in play; none of them names a rival.
 (() => {
-  const V = '?v=31';
+  const V = '?v=32';
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const between = (low, high) => low + Math.random() * (high - low);
 
@@ -178,7 +178,108 @@
     },
   };
 
-  const CARDS = { liam: LIAM, uzi: UZI };
+
+  // Kivsat HaRash, the poor man's ewe lamb (characters.md, floor 3; lines chosen with Guy 19.12).
+  // A guilt-tripping Polish mother of a sheep, says "מההה" now and then. Opens after Uzi, and is smarter than him:
+  // slower and sighing, but precise, fills almost the whole table, knows rare words and never gets confused.
+  const SHEEP = {
+    id: 'sheep',
+    name: 'כבשת הרש',
+    she: true, // the game speaks of her in the feminine
+    emoji: '🐑',
+    cta: 'שחקו מול כבשת הרש',
+    unlockAfter: 'uzi', // opens after a whole match won against Uzi
+    unlockText: 'ניצחתם את עוזי הכלב?! ביג חוכמה! ואני הייתי במכלאה כל הזמן, בחושך, והיה לכם בכלל אכפת?! נו טוב, נשחק כבר?!',
+    media: {
+      play: { still: `characters/sheep/play/sheep-phone-cut.webp${V}`, video: `characters/sheep/play/sheep-phone.mp4${V}`, label: 'כבשת הרש משחקת מולך' },
+      // the last 10 seconds: she leans in to the lens and begs (one clip, plays once with the clock); the picture is the fallback
+      panic: [`characters/sheep/play/sheep-plead.webp${V}`],
+      panicVideo: `characters/sheep/play/sheep-plead.mp4${V}`,
+      picks: { still: `characters/sheep/picks/sheep-picks.webp${V}`, video: `characters/sheep/picks/sheep-picks.mp4${V}`, label: 'כבשת הרש בחרה את הקטגוריות' },
+      win: { still: `characters/sheep/results/sheep-win-face.webp${V}`, video: `characters/sheep/results/sheep-win.mp4${V}`, label: 'כבשת הרש גאה בעצמה' },
+      sulk: { still: `characters/sheep/results/sheep-sulk-face.webp${V}`, video: `characters/sheep/results/sheep-sulk.mp4${V}`, label: 'כבשת הרש בוכה' },
+    },
+    picks: ['צומח', 'מאכל', 'שם של בת', 'מקצוע', 'אישיות מפורסמת'], // she eats plants, and she knows everybody
+    lines: {
+      // a new one every round
+      get start() {
+        return pick(['נו, תתחיל. אני לא אפריע. אני אף פעם לא מפריעה.',
+          'יאללה, שחק. ואם אני אפסיד, לא נורא. אני כבר רגילה. מההה. אני אמשיך לפעות... זה מה שכבשה עושה, היא פועה, לא?',
+          'אני פועה, תגיד לי? או שאני מדברת עברית?',
+          'תתחיל, תתחיל. אני רק אגיד דבר אחד ואז אשתוק: מההה... מההה... זהו. שתקתי.']);
+      },
+      timeUp: 'נגמר הזמן. כמו שנגמרה לי הסבלנות. לפני עשרים שנה.',
+      early: 'כבר סיימת? כבר? לא חיכית לי בכלל, נכון?',
+      progress(done) {
+        if (done === 1) return 'אחת. ולא אכלתי כלום מהבוקר, אבל זה לא חשוב.';
+        return '';
+      },
+    },
+    // she stops the round too, like Uzi, but later: she takes her time
+    stopLine: 'כבשת הרש עצרה! נשארו 10 שניות. שלא תגידו שלא נתתי 🐑',
+    plan({ picked, seconds, say, fill, stop }) {
+      // 95% to 100% of the table; the first word after 6 to 8 seconds, the last by 70% of the round
+      const answers = Math.min(picked.length, Math.max(1, Math.round(picked.length * between(0.95, 1))));
+      const end = Math.max(10, Math.min(seconds * 0.7, seconds - 12));
+      const first = Math.min(between(6, 8), end);
+      const gap = Math.max(1.5, (end - first) / Math.max(1, answers - 1));
+      let at = 0;
+      const plan = Array.from({ length: answers }, (_, i) => {
+        at = i === 0 ? first : Math.min(end, at + gap * between(0.8, 1.2));
+        return [at, () => {
+          fill(i + 1);
+          const line = this.lines.progress(i + 1, answers);
+          if (line) say(line);
+          if (i === answers - 1) stop?.(10, this.stopLine);
+        }];
+      });
+      if (seconds > 30) plan.push([first + between(8, 12), () => say('הסוודר הזה שאתה לובש? יפה לך. זה לא סתם צמר, זה היה דודה שלי יוכבד!')]);
+      return plan.sort((a, b) => a[0] - b[0]);
+    },
+    // she knows more: 35% easy, 40% regular, 25% rare, and she never writes a word that is wrong
+    word(letter, category, { tiers, judge }) {
+      const all = tiers(letter, category);
+      const easy = (window.EASY?.[letter]?.[category] ?? '').split(',').filter(Boolean);
+      const shelves = [easy.length ? easy : all[0], all[1], all[2]].map((list) => (list || []).filter(Boolean));
+      const roll = Math.random();
+      const wanted = roll < 0.35 ? 0 : roll < 0.75 ? 1 : 2;
+      // the shelf she wanted, then the rarer ones, then the easier ones
+      const order = [wanted, ...[2, 1, 0].filter((i) => i !== wanted)];
+      for (const shelf of order) {
+        const good = shelves[shelf].filter((word) => judge(word, letter, category).points > 0);
+        if (good.length) return { word: pick(good) };
+      }
+      return { word: '' };
+    },
+    missed: 'לא הספיקה',
+    // her reply at the end of every round (characters.md, "משפטים למשחק")
+    says: {
+      win: ['ניצחתי! אבל אל תדאגו, אני לא אתלונן. אני אף פעם לא מתלוננת. אף פעם! אני פועה... רק פועה.',
+        'ניצחתי. לא, אל תקומו, אני אביא לעצמי את הגביע. אני רגילה.',
+        'ניצחתי! אולי עכשיו מישהו ישים לב שעשיתי תספורת? לא?',
+        'ניצחתי. אל תתרגשו, אני לא אספר לאף אחד. רק לכל המכלאה, לשכנות ולוועד הבית...'],
+      lose: ['אני כבשת הרש, לא כבשת העשיר. אצלי כל נקודה זה עוד עגלת קניות ברמי לוי. אבל לכם מה אכפת.',
+        'אל תדאגו לי. אני כבר אסתובב לבד על השיפוד, ואתם בינתיים תחממו לכם לאפה.',
+        'ניצחתם? יופי. רק תגידו לי עם עמבה או בלי, שאני אדע איך להתכונן.',
+        'יפה. ניצחת כבשה קטנה ויתומה. אני מקווה שאתה גאה בעצמך.',
+        'לקחת לי את הנקודה היחידה שהייתה לי. בדיוק כמו במשל.',
+        'בסדר, תשמח. אני אבכה בשקט במכלאה.',
+        'זה לא הפסד, זה כשל מערכתי.'],
+      even: ['תיקו. נו, שיהיה. גם ככה אני אף פעם לא מקבלת יותר.'],
+    },
+    verdict: {
+      won: 'ניצחתם את כבשת הרש! היא אומרת שזה בסדר. היא תסתדר. לבד. במכלאה.',
+      lost: 'כבשת הרש ניצחה! עכשיו היא תספר לכל המכלאה, לשכנות ולוועד הבית.',
+      even: 'תיקו במשחק! כבשת הרש לא מתלוננת. היא רק אומרת.',
+    },
+    share: {
+      won: 'שיחקתי ארץ עיר מול כבשת הרש וניצחתי 🐑 ועכשיו אני מרגיש אשם',
+      lost: 'שיחקתי ארץ עיר מול כבשת הרש, והיא ניצחה אותי 🐑 נראה אותך',
+      even: 'שיחקתי ארץ עיר מול כבשת הרש 🐑',
+    },
+  };
+
+  const CARDS = { liam: LIAM, uzi: UZI, sheep: SHEEP };
   const KEY = 'eretz-ir-rival';
   const OPEN_KEY = 'eretz-ir-unlocked';
 
@@ -236,6 +337,8 @@
 
   window.Rivals = {
     cards: CARDS,
+    // a word for the rival, in his or her form: Rivals.g(card, 'בחר', 'בחרה')
+    g: (card, he, she) => (card?.she ? she : he),
     current: () => CARDS[current],
     isOpen,
     use(id) {
