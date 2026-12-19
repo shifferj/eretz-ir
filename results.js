@@ -319,6 +319,29 @@
       <div class="tools"></div>
     </div>`;
 
+  // Liam's reply at the end of every round (characters/liam/liam.md, "משפטי תגובה"):
+  // one line per outcome, never the same line twice in a row, and it stays put while the screen redraws
+  const SAYS = {
+    win: ['יאללה, תביא כאפה ותלך הביתה.', 'אפס מאמץ, אחי. אפס.', 'רוצה שאני אשחק עם עיניים סגורות בפעם הבאה?',
+      'תגיד לאמא שלך שהיא יכולה לבוא לאסוף אותך.', 'וואו, איזה ניצחון קל. אפילו לא הורדתי את האוזניות.', 'נו, לפחות ניסית. בערך.'],
+    lose: ['מה זה?! בטח העתקת מגוגל, יא נוכל.', 'סתם, נתתי לך לנצח. רחמתי עליך.', 'הלאג! היה לי לאג! זה לא נחשב.',
+      'אמא קראה לי לאכול, לא הייתי מרוכז.', 'בסדר, בסדר... מזל של מתחילים.', 'וואי, אתה רציני? טוב, עוד סיבוב ואני מפרק אותך.',
+      'השיפוט פה מכור! אין לי אמון בהחלטות של המחשב הזה.', 'התוכנה הזאת נגדי. מישהו פה קנה את השופט.', 'איך הוא פסל לי את המילה?! אני דורש ועדת חקירה!'],
+    even: ['תיקו? וואלה, הייתי עם יד אחת על השניצל.'],
+  };
+  let said = null; // {round, outcome, text}
+  function saying(outcome) {
+    if (said && said.round === generation && said.outcome === outcome) return said.text;
+    const list = SAYS[outcome];
+    let lastText = '';
+    try { lastText = localStorage.getItem('eretz-ir-liam-said-' + outcome) || ''; } catch {}
+    const fresh = list.length > 1 ? list.filter((line) => line !== lastText) : list;
+    const text = fresh[Math.floor(Math.random() * fresh.length)];
+    try { localStorage.setItem('eretz-ir-liam-said-' + outcome, text); } catch {}
+    said = { round: generation, outcome, text };
+    return text;
+  }
+
   function summary() {
     // the penalty never pushes a round below zero
     const add = (values) => Math.max(0, values.reduce((sum, points) => sum + points, 0));
@@ -338,6 +361,12 @@
     const [won, lost, even] = ['ניצחתם את ליאם, טוב, זו לא ממש חוכמה, הוא לא העיפרון הכי מחודד. נראה אתכם מנצחים את עוזי הכלב העצבני.', 'הפסדתם לליאם, לא נורא. נסו שוב, קצת תרגול וריכוז ויש לכם את זה!', 'תיקו במשחק!'];
     verdict.textContent = !last ? '' : a > b ? won : a < b ? lost : even;
     window.LiamMood?.set(b > a ? 'win' : 'sulk'); // only the score decides, so the clip and the text agree
+    const says = screen.querySelector('.says');
+    if (says) {
+      const outcome = b > a ? 'win' : b < a ? 'lose' : 'even';
+      const text = saying(outcome);
+      says.textContent = `ליאם: "${text}"`;
+    }
     // the sum of the match, from the second round on
     const matchLine = screen.querySelector('.match');
     matchLine.textContent = round === 1 ? '' : `${sum.mine} : ${sum.his}`; // yours on the right, like the score above
