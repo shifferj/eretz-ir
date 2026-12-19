@@ -18,18 +18,32 @@
   const thumb = screen.querySelector('.scrollbar i');
   const fmt = (n) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
 
-  // Liam behind the table: the short video if it exists, otherwise the picture. Never blocks the game.
+  // The rival behind the table: the short video if it exists, otherwise the picture. Never blocks the game.
   const liamBox = screen.querySelector('#roundLiam');
+  const rivalCard = () => window.Rivals.current();
+  // the last seconds: a rival with close-ups shows them by turns, every 2 seconds
+  function panic(left) {
+    const list = rivalCard().media.panic;
+    if (!list?.length || inRoom()) return;
+    const src = list[Math.floor((10 - left) / 2) % list.length];
+    if (liamBox.dataset.panic === src) return;
+    liamBox.dataset.panic = src;
+    liamBox.querySelector('video')?.pause();
+    liamBox.innerHTML = `<img class="panic" src="${src}" alt="${rivalCard().name} בלחץ">`;
+  }
   function showLiam() {
-    const still = '<img src="characters/liam/play/liam-phone-cut.webp?v=28" alt="ליאם משחק מולך">';
-    liamBox.innerHTML = still;
+    delete liamBox.dataset.panic;
+    (rivalCard().media.panic || []).forEach((src) => { new Image().src = src; }); // ready before the last seconds
+    const { still, video: clip, label } = rivalCard().media.play;
+    liamBox.innerHTML = `<img src="${still}" alt="${label}">`;
+    if (!clip) return;
     const video = document.createElement('video');
-    video.src = 'characters/liam/play/liam-phone-45s.mp4?v=28';
+    video.src = clip;
     video.muted = true;
     video.loop = true;
     video.autoplay = true;
     video.playsInline = true;
-    video.setAttribute('aria-label', 'ליאם משחק מולך');
+    video.setAttribute('aria-label', label);
     video.addEventListener('loadeddata', () => liamBox.replaceChildren(video));
     video.addEventListener('error', () => {});
     video.load();
@@ -46,7 +60,7 @@
       stopLogo = window.CityPlanet.mount(box);
     } catch {
       stopLogo = null;
-      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=28" alt="">';
+      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=30" alt="">';
     }
   }
   function hideLogo() {
@@ -152,12 +166,6 @@
   }
 
   // Placeholder lines, until the real ones are written.
-  function progressLine(done, answers) {
-    if (done === answers) return `${done} אצלי! שיא אישי. כלומר, עוד שיא.`;
-    if (done === 1) return 'אחת בכיס. אני גאון.';
-    if (done === 3) return 'שלוש! ואפילו לא התאמצתי. טוב, קצת.';
-    return '';
-  }
   let plan = []; // [seconds into the round, what Liam does]
 
   function say(line) {
@@ -169,37 +177,18 @@
 
   function fillDots(count) {
     [...dots.children].forEach((dot, i) => dot.classList.toggle('full', i < count));
-    dots.setAttribute('aria-label', `ליאם מילא ${count} מתוך ${picked.length}`);
-    // the same count on Liam's circle, so the player sees him playing
+    dots.setAttribute('aria-label', `${rivalCard().name} מילא ${count} מתוך ${picked.length}`);
+    // the same count on the rival's circle, so the player sees him playing
     counter.textContent = `${count}/${picked.length}`;
-    counter.setAttribute('aria-label', `ליאם מילא ${count} מתוך ${picked.length}`);
+    counter.setAttribute('aria-label', `${rivalCard().name} מילא ${count} מתוך ${picked.length}`);
     counter.classList.remove('bump');
     void counter.offsetWidth;
     if (count) counter.classList.add('bump');
   }
 
-  // Liam is the easy rival: slow, never fills the whole table and never stops the round.
+  // the rival's own card decides how fast he writes and how much he fills (rivals.js)
   function planRival() {
-    // he fills 60% to 80% of the table, spread over most of the round
-    // in his own round he misses only one
-    const answers = window.Match?.round() === 3
-      ? picked.length - 1
-      : Math.floor(picked.length * (0.6 + Math.random() * 0.2));
-    // the first answer comes after 6 to 10 seconds, the rest within the first 55% of the round
-    const first = 6 + Math.random() * 4;
-    const gap = Math.max(2, (seconds * 0.55 - first) / Math.max(1, answers - 1));
-    let at = 0;
-    plan = Array.from({ length: answers }, (_, i) => {
-      at = i === 0 ? first : at + gap * (0.8 + Math.random() * 0.4);
-      return [at, () => {
-        fillDots(i + 1);
-        const line = progressLine(i + 1, answers);
-        if (line) say(line);
-      }];
-    });
-    plan.push([plan[1][0] + 3, () => say('רגע... עיר זה כמו מדינה, רק קטנה?')]);
-    plan.push([20 + Math.random() * 20, () => say('ביפ ביפ! אני כזה טוב שזה מביך.')]);
-    plan.sort((a, b) => a[0] - b[0]);
+    plan = rivalCard().plan({ picked, seconds, round: window.Match?.round(), fill: fillDots, say, stop: hurry });
   }
 
   function tick() {
@@ -210,10 +199,11 @@
     while (plan.length && plan[0][0] <= seconds - left) plan.shift()[1]();
     if (left > 0 && left <= 10) {
       screen.classList.add('hurry');
+      panic(left);
       navigator.vibrate?.(60);
       beep();
     }
-    if (left === 0) finish(inRoom() ? 'נגמר הזמן!' : 'נגמר הזמן!! אמרתי לך.');
+    if (left === 0) finish(inRoom() ? 'נגמר הזמן!' : rivalCard().lines.timeUp);
   }
 
   function finish(line) {
@@ -234,7 +224,7 @@
     answers: inputs.map((input) => (filled(input) ? input.value : '')),
     written,
   });
-  // a friend pressed "סטופ!": a few seconds left, whatever the clock said
+  // a friend (or a rival who has finished) pressed "סטופ!": a few seconds left, whatever the clock said
   function hurry(left, line) {
     if (screen.classList.contains('over')) return;
     end = Math.min(end, Date.now() + left * 1000);
@@ -269,7 +259,7 @@
       say('');
       window.RoomPlay.drawRivals(liamBox);
     } else {
-      say('נראה אותך!!');
+      say(rivalCard().lines.start);
       fillDots(0);
       planRival();
       showLiam();
@@ -341,7 +331,7 @@
       finish('סטופ!');
       return;
     }
-    finish('כבר? נראה מה כתבת.');
+    finish(rivalCard().lines.early);
     // finished before the clock: one bonus question, if the player wants it
     if (window.Bonus) window.Bonus.offer(screen.querySelector('.badge').textContent, () => again.click());
   });

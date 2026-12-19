@@ -1,8 +1,7 @@
-// A match is 3 rounds against Liam: the computer picks the categories, then you, then Liam.
+// A match is 3 rounds against the rival (rivals.js): the computer picks the categories, then you, then the rival.
 // The winner is whoever has more points over all three.
 (() => {
   const ROUNDS = 3;
-  const LIAM_PICKS = ['עיר', 'מקצוע', 'מאכל', 'שם של בן', 'אישיות מפורסמת']; // what he is good at
 
   const screen = document.querySelector('#intro');
   let round = 1;
@@ -20,7 +19,7 @@
     });
   }
 
-  // round 3 is Liam's: his screen has him in it, as a video once the file is there
+  // round 3 is the rival's: his screen has him in it, as a video once the file is there
   const liamVideo = screen.querySelector('.liamstage video');
   liamVideo.addEventListener('playing', () => liamVideo.classList.add('ready'));
   function liamStage(on) {
@@ -58,7 +57,8 @@
     } else if (round === 2) {
       window.Picked.open();
     } else {
-      intro('ואלה הקטגוריות שליאם בחר', LIAM_PICKS.map((name) => window.CATEGORIES.indexOf(name)));
+      const rival = window.Rivals.current();
+      intro(`ואלה הקטגוריות ש${rival.name} בחר`, rival.picks.map((name) => window.CATEGORIES.indexOf(name)).filter((i) => i >= 0));
     }
   }
 

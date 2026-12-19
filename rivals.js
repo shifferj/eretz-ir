@@ -1,0 +1,256 @@
+// The rivals: one card for each character the player can play against (characters/*/*.md).
+// A card holds everything that makes the rival who he is: name, pictures, the categories he picks,
+// what he says, and his "brain" (how fast he writes, how much he fills, which words he knows).
+// round.js, results.js, match.js and mood.js read the card of the rival in play; none of them names a rival.
+(() => {
+  const V = '?v=30';
+  const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  const between = (low, high) => low + Math.random() * (high - low);
+
+  const LIAM = {
+    id: 'liam',
+    name: 'ליאם',
+    emoji: '😈',
+    media: {
+      play: { still: `characters/liam/play/liam-phone-cut.webp${V}`, video: `characters/liam/play/liam-phone-45s.mp4${V}`, label: 'ליאם משחק מולך' },
+      picks: { still: `characters/liam/picks/liam-picks.webp${V}`, video: `characters/liam/picks/liam-picks.mp4${V}`, label: 'ליאם בחר את הקטגוריות' },
+      win: { still: `characters/liam/results/liam-win-face.webp${V}`, video: `characters/liam/results/liam-win.mp4${V}`, label: 'ליאם מרוצה' },
+      sulk: { still: `characters/liam/results/liam-sulk-face.webp${V}`, video: `characters/liam/results/liam-sulk.mp4${V}`, label: 'ליאם מבואס' },
+    },
+    picks: ['עיר', 'מקצוע', 'מאכל', 'שם של בן', 'אישיות מפורסמת'], // what he is good at
+    // the round: what he says in the strip above the table
+    lines: {
+      start: 'נראה אותך!!',
+      timeUp: 'נגמר הזמן!! אמרתי לך.',
+      early: 'כבר? נראה מה כתבת.',
+      progress(done, answers) {
+        if (done === answers) return `${done} אצלי! שיא אישי. כלומר, עוד שיא.`;
+        if (done === 1) return 'אחת בכיס. אני גאון.';
+        if (done === 3) return 'שלוש! ואפילו לא התאמצתי. טוב, קצת.';
+        return '';
+      },
+    },
+    // Liam is the easy rival: slow, never fills the whole table and never stops the round.
+    plan({ picked, seconds, round, fill, say }) {
+      // he fills 60% to 80% of the table, spread over most of the round
+      // in his own round he misses only one
+      const answers = round === 3
+        ? picked.length - 1
+        : Math.floor(picked.length * (0.6 + Math.random() * 0.2));
+      // the first answer comes after 6 to 10 seconds, the rest within the first 55% of the round
+      const first = 6 + Math.random() * 4;
+      const gap = Math.max(2, (seconds * 0.55 - first) / Math.max(1, answers - 1));
+      let at = 0;
+      const plan = Array.from({ length: answers }, (_, i) => {
+        at = i === 0 ? first : at + gap * (0.8 + Math.random() * 0.4);
+        return [at, () => {
+          fill(i + 1);
+          const line = this.lines.progress(i + 1, answers);
+          if (line) say(line);
+        }];
+      });
+      plan.push([plan[1][0] + 3, () => say('רגע... עיר זה כמו מדינה, רק קטנה?')]);
+      plan.push([20 + Math.random() * 20, () => say('ביפ ביפ! אני כזה טוב שזה מביך.')]);
+      return plan.sort((a, b) => a[0] - b[0]);
+    },
+    // Liam is easy, and not very bright: he only writes words everyone knows (a short list of easy words per letter).
+    // Where he knows none he writes nothing. Countries fall back to the second tier of the hand-made list.
+    word(letter, category, { tiers }) {
+      let list = (window.EASY?.[letter]?.[category] ?? '').split(',').filter(Boolean);
+      if (!list.length && window.CATEGORIES[category] === 'ארץ') list = tiers(letter, category)[1].filter(Boolean);
+      return { word: list.length ? pick(list) : '' };
+    },
+    missed: 'לא הספיק', // a row he never reached
+    // his reply at the end of every round (characters/liam/liam.md, "משפטי תגובה")
+    says: {
+      win: ['יאללה, תביא כאפה ותלך הביתה.', 'אפס מאמץ, אחי. אפס.', 'רוצה שאני אשחק עם עיניים סגורות בפעם הבאה?',
+        'תגיד לאמא שלך שהיא יכולה לבוא לאסוף אותך.', 'וואו, איזה ניצחון קל. אפילו לא הורדתי את האוזניות.', 'נו, לפחות ניסית. בערך.'],
+      lose: ['מה זה?! בטח העתקת מגוגל, יא נוכל.', 'סתם, נתתי לך לנצח. רחמתי עליך.', 'הלאג! היה לי לאג! זה לא נחשב.',
+        'אמא קראה לי לאכול, לא הייתי מרוכז.', 'בסדר, בסדר... מזל של מתחילים.', 'וואי, אתה רציני? טוב, עוד סיבוב ואני מפרק אותך.',
+        'השיפוט פה מכור! אין לי אמון בהחלטות של המחשב הזה.', 'התוכנה הזאת נגדי. מישהו פה קנה את השופט.', 'איך הוא פסל לי את המילה?! אני דורש ועדת חקירה!'],
+      even: ['תיקו? וואלה, הייתי עם יד אחת על השניצל.'],
+    },
+    // the line over the score at the end of a match: the player won, lost, or it was even
+    verdict: {
+      won: 'ניצחתם את ליאם, טוב, זו לא ממש חוכמה, הוא לא העיפרון הכי מחודד. נראה אתכם מנצחים את עוזי הכלב העצבני.',
+      lost: 'הפסדתם לליאם, לא נורא. נסו שוב, קצת תרגול וריכוז ויש לכם את זה!',
+      even: 'תיקו במשחק!',
+    },
+    share: {
+      won: 'שיחקתי ארץ עיר מול ליאם וניצחתי 😎',
+      lost: 'שיחקתי ארץ עיר מול ליאם, והוא ניצח אותי 😤 נראה אותך',
+      even: 'שיחקתי ארץ עיר מול ליאם 🎡',
+    },
+  };
+
+  // Uzi, the angry dog (characters/dog/dog.md): barks like a wolf, shakes inside. Floor 2, smarter than Liam.
+  const UZI = {
+    id: 'uzi',
+    name: 'עוזי',
+    emoji: '🐶',
+    cta: 'שחקו מול עוזי העצבני',
+    unlockAfter: 'liam', // opens after a whole match won against Liam
+    unlockText: 'ניצחת את ליאם! אבל עוזי יותר חכם... וגם עצבני. יש לך אומץ?!!',
+    media: {
+      play: { still: `characters/dog/play/uzi-phone-cut.webp${V}`, video: `characters/dog/play/uzi-phone.mp4${V}`, label: 'עוזי משחק מולך' },
+      // the last 10 seconds of a round: extreme close-ups, eye and nose by turns (clean shots, no drool)
+      panic: [`characters/dog/play/uzi-panic-eye.webp${V}`, `characters/dog/play/uzi-panic-nose.webp${V}`],
+      picks: { still: `characters/dog/picks/uzi-picks.webp${V}`, video: `characters/dog/picks/uzi-picks.mp4${V}`, label: 'עוזי בחר את הקטגוריות' },
+      // pictures only: the two clips open with the same 6 seconds, so the happy and the sad Uzi looked the same
+      win: { still: `characters/dog/results/uzi-win-face.webp${V}`, video: '', label: 'עוזי שמח' },
+      sulk: { still: `characters/dog/results/uzi-sulk-face.webp${V}`, video: '', label: 'עוזי עצוב ומפוחד' },
+    },
+    picks: ['חי', 'ארץ', 'מאכל', 'צומח', 'מקצוע'], // animals first, and food: he thinks of bones
+    lines: {
+      start: 'וואף! הפעם אני לא מפחד... טוב, קצת.',
+      timeUp: 'נגמר הזמן! אוווו, הלב שלי!',
+      early: 'כבר? וואף! נראה מה כתבת.',
+      progress(done, answers) {
+        if (done === 1) return 'וואף! אחת! ...היא נכונה, נכון?';
+        return '';
+      },
+    },
+    // Uzi is fast: the first word after 3 to 5 seconds, all of them by half of the round.
+    // He fills 85% to 95% of the table, and when he is done he stops the round: 10 seconds left, like a friend's "סטופ!".
+    stopLine: 'עוזי עצר! נשארו 10 שניות 🐶',
+    plan({ picked, seconds, fill, say, stop }) {
+      const answers = Math.min(picked.length, Math.round(picked.length * between(0.85, 0.95)));
+      const first = between(3, 5);
+      const gap = Math.max(1.5, (seconds * 0.5 - first) / Math.max(1, answers - 1));
+      let at = 0;
+      const plan = Array.from({ length: answers }, (_, i) => {
+        at = i === 0 ? first : Math.min(seconds * 0.5, at + gap * between(0.8, 1.2));
+        return [at, () => {
+          fill(i + 1);
+          const line = this.lines.progress(i + 1, answers);
+          if (line) say(line);
+          if (i === answers - 1) stop?.(10, this.stopLine);
+        }];
+      });
+      if (seconds > 20) plan.push([seconds - 10, () => say('תיק־תק! תיק־תק! אני לא יכול עם זה!')]);
+      return plan.sort((a, b) => a[0] - b[0]);
+    },
+    // Uzi knows more words: 60% easy, 30% regular, 10% rare. Now and then he panics and writes a word
+    // of another category (no points). judge makes sure every word he means to be right is right.
+    word(letter, category, { tiers, judge }) {
+      const all = tiers(letter, category);
+      const easy = (window.EASY?.[letter]?.[category] ?? '').split(',').filter(Boolean);
+      const shelves = [easy.length ? easy : all[0], all[1], all[2]].map((list) => (list || []).filter(Boolean));
+      const roll = Math.random();
+      const wanted = roll < 0.6 ? 0 : roll < 0.9 ? 1 : 2;
+      // the shelf he wanted, then the easier ones, then the rarer ones
+      const order = [wanted, ...[0, 1, 2].filter((i) => i !== wanted)];
+      if (Math.random() < 0.08) {
+        // a mix-up: a word of another category, with the right letter
+        const others = window.CATEGORIES.map((name, i) => i)
+          .filter((i) => i !== category && !window.Bonus?.isBonus(i) && window.WORDS[letter]?.[i]);
+        const other = others.length ? pick(others) : -1;
+        const wrong = other < 0 ? '' : pick(tiers(letter, other)[0].filter(Boolean) || ['']);
+        if (wrong && !(judge(wrong, letter, category).points > 0)) return { word: wrong, mixup: true };
+      }
+      for (const shelf of order) {
+        const good = shelves[shelf].filter((word) => judge(word, letter, category).points > 0);
+        if (good.length) return { word: pick(good) };
+      }
+      return { word: '' };
+    },
+    missed: 'נבהל ולא כתב',
+    mixup: 'עוזי התבלבל',
+    // his reply at the end of every round (dog.md): 6 when he wins, 5 when he loses, one for a tie
+    says: {
+      win: ['וואף! עוד מילה אחת ואני מביא לך ביס!', 'האוווו! ניצחתי! ...באמת? אני?', 'גררר! מי הכלב הכי חכם פה? אני! נראה לי.',
+        'ניצחתי! רק אל תכעס, טוב? אני לא אוהב שכועסים.', 'וואף וואף! היה מפחיד, אבל ניצחתי.', 'ראית? אני לא רק נובח, אני גם כותב!'],
+      lose: ['אוווווווו... זרוק איזה עצם...', 'אוווווווו... זה בגלל שהשעון הלחיץ אותי.', 'כל הכבוד... באמת. (רועד)',
+        'גררר... טוב, ניצחת. אבל אני לא בוכה! זה רק גשם.', 'הב הב הב! זרוק איזה עצם, אל תהיה כזה חתולה!'],
+      even: ['הב הב הב! זרוק איזה עצם, אל תהיה כזה חתולה!'],
+    },
+    verdict: {
+      won: 'ניצחתם את עוזי! הוא מיילל בפינה, אבל מפרגן. וואף!',
+      lost: 'עוזי ניצח! הוא עדיין רועד, אבל מאושר. נסו שוב!',
+      even: 'תיקו במשחק! עוזי דורש עוד אחד.',
+    },
+    share: {
+      won: 'שיחקתי ארץ עיר מול עוזי הכלב העצבני וניצחתי 🐶😎',
+      lost: 'שיחקתי ארץ עיר מול עוזי הכלב העצבני, והוא ניצח אותי 😤 נראה אותך',
+      even: 'שיחקתי ארץ עיר מול עוזי הכלב העצבני 🐶',
+    },
+  };
+
+  const CARDS = { liam: LIAM, uzi: UZI };
+  const KEY = 'eretz-ir-rival';
+  const OPEN_KEY = 'eretz-ir-unlocked';
+
+  const read = (key, fallback) => { try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; } };
+  const write = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
+  const opened = () => read(OPEN_KEY, '').split(',').filter(Boolean);
+
+  const isOpen = (id) => !CARDS[id]?.unlockAfter || opened().includes(id);
+  let current = CARDS[read(KEY, 'liam')] && isOpen(read(KEY, 'liam')) ? read(KEY, 'liam') : 'liam';
+
+  // the pictures that sit in the page: the picks screen and the face in the results
+  function dress() {
+    const card = CARDS[current];
+    const stage = document.querySelector('#intro .liamstage');
+    if (stage) {
+      stage.setAttribute('aria-label', card.media.picks.label);
+      const img = stage.querySelector('img');
+      const video = stage.querySelector('video');
+      if (img && img.getAttribute('src') !== card.media.picks.still) img.src = card.media.picks.still;
+      if (video) {
+        video.classList.remove('ready');
+        if (card.media.picks.video) {
+          if (video.getAttribute('src') !== card.media.picks.video) video.src = card.media.picks.video;
+          video.hidden = false;
+        } else {
+          video.pause();
+          video.removeAttribute('src');
+          video.load();
+          video.hidden = true;
+        }
+      }
+    }
+    const face = document.querySelector('#results .face');
+    if (face) {
+      face.setAttribute('aria-label', card.name);
+      for (const mood of ['win', 'sulk']) {
+        const img = face.querySelector(`img.${mood}`);
+        const video = face.querySelector(`video.${mood}`);
+        if (img && img.getAttribute('src') !== card.media[mood].still) img.src = card.media[mood].still;
+        if (!video) continue;
+        if (!card.media[mood].video) {
+          // no clip for this rival: the picture shows, the video is out of the way
+          video.pause();
+          video.removeAttribute('src');
+          video.load();
+          video.hidden = true;
+        } else {
+          if (video.getAttribute('src') !== card.media[mood].video) video.src = card.media[mood].video;
+          video.hidden = false;
+        }
+      }
+    }
+    document.body.dataset.rival = current;
+  }
+
+  window.Rivals = {
+    cards: CARDS,
+    current: () => CARDS[current],
+    isOpen,
+    use(id) {
+      if (!CARDS[id] || !isOpen(id)) return false;
+      current = id;
+      write(KEY, id);
+      dress();
+      return true;
+    },
+    unlock(id) {
+      if (!CARDS[id] || isOpen(id)) return;
+      write(OPEN_KEY, [...opened(), id].join(','));
+    },
+    // the rival a win against this one opens, if any
+    nextAfter: (id) => Object.values(CARDS).find((card) => card.unlockAfter === id) || null,
+    dress,
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', dress);
+  else dress();
+})();

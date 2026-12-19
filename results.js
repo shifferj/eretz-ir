@@ -155,14 +155,6 @@
     return { mark: tier === 3 ? '⭐' : '✓', points: POINTS[tier], why: TIER_NAMES[tier], fixed };
   }
 
-  // Liam is easy, and not very bright: he only writes words everyone knows (a short list of easy words per letter).
-  // Where he knows none he writes nothing. Countries fall back to the second tier of the hand-made list.
-  function liamWord(letter, category) {
-    let list = (window.EASY?.[letter]?.[category] ?? '').split(',').filter(Boolean);
-    if (!list.length && window.CATEGORIES[category] === 'ארץ') list = tiers(letter, category)[1].filter(Boolean);
-    return list.length ? list[Math.floor(Math.random() * list.length)] : '';
-  }
-
   // picked: indexes into CATEGORIES, in the order of the table
   // Each correct answer is worth more the earlier in the round it was written.
   const speedBonus = (second) => (second <= 20 ? 3 : second <= 40 ? 2 : second <= 60 ? 1 : 0);
@@ -170,11 +162,15 @@
   function play(letter, picked, answers, liamCount) {
     return picked.map((category, i) => {
       const mine = { word: answers[i].trim(), ...judge(answers[i], letter, category) };
-      const word = i < liamCount ? liamWord(letter, category) : '';
-      // rows Liam never reached cost him nothing: missing them is punishment enough
-      const his = word ? { word, ...judge(word, letter, category) }
+      // the rival's word comes from his own card (rivals.js)
+      const rival = window.Rivals.current();
+      const wrote = i < liamCount && !window.Bonus?.isBonus(category) ? rival.word(letter, category, { tiers, judge }) : { word: '' };
+      const word = wrote.word;
+      // rows the rival never reached cost him nothing: missing them is punishment enough
+      const his = wrote.mixup ? { word, mark: '✗', points: 0, why: rival.mixup }
+        : word ? { word, ...judge(word, letter, category) }
         : window.Bonus?.isBonus(category) ? { word, mark: '—', points: 0, why: 'בונוס רק לך' }
-        : { word, mark: '✗', points: 0, why: 'לא הספיק' };
+        : { word, mark: '✗', points: 0, why: rival.missed };
       if (mine.points > 0 && clean(mine.fixed || mine.word) === clean(his.word)) {
         mine.points = his.points = SAME;
         mine.why = his.why = 'אותה תשובה';
@@ -254,11 +250,11 @@
     row.hisState = 'done';
     if (found === false) {
       Object.assign(his, { mark: '✗', points: 0, why: `ערעור התקבל: לא זוהה כ${row.name}` });
-      row.hisNote = 'הערעור התקבל, ליאם מאבד את הנקודות של השורה הזו.';
+      row.hisNote = `הערעור התקבל, ${window.Rivals.current().name} מאבד את הנקודות של השורה הזו.`;
     } else if (found) {
-      row.hisNote = 'הערעור נדחה: המילה מתאימה לקטגוריה, והנקודות של ליאם נשארות.';
+      row.hisNote = `הערעור נדחה: המילה מתאימה לקטגוריה, והנקודות של ${window.Rivals.current().name} נשארות.`;
     } else {
-      row.hisNote = 'לא הצלחנו לבדוק, הנקודות של ליאם נשארות.';
+      row.hisNote = `לא הצלחנו לבדוק, הנקודות של ${window.Rivals.current().name} נשארות.`;
     }
     onChange();
   }
@@ -296,7 +292,7 @@
   let rows = [];
   let scores = { mine: 0, his: 0 };
 
-  // only the player gets the speed bonus: Liam is the easy rival
+  // only the player gets the speed bonus: the rivals play without it
   // a hint is a gamble: 3 off for every opened letter and no speed bonus when it works, -10 when it does not
   const worth = ({ mine, bonus, hinted, hintCost }) => {
     if (hinted) return mine.points > 0 ? mine.points - hintCost : -10;
@@ -319,29 +315,62 @@
       <div class="tools"></div>
     </div>`;
 
-  // Liam's reply at the end of every round (characters/liam/liam.md, "משפטי תגובה"):
+  // the rival's reply at the end of every round (his card in rivals.js, "says"):
   // one line per outcome, never the same line twice in a row, and it stays put while the screen redraws
-  const SAYS = {
-    win: ['יאללה, תביא כאפה ותלך הביתה.', 'אפס מאמץ, אחי. אפס.', 'רוצה שאני אשחק עם עיניים סגורות בפעם הבאה?',
-      'תגיד לאמא שלך שהיא יכולה לבוא לאסוף אותך.', 'וואו, איזה ניצחון קל. אפילו לא הורדתי את האוזניות.', 'נו, לפחות ניסית. בערך.'],
-    lose: ['מה זה?! בטח העתקת מגוגל, יא נוכל.', 'סתם, נתתי לך לנצח. רחמתי עליך.', 'הלאג! היה לי לאג! זה לא נחשב.',
-      'אמא קראה לי לאכול, לא הייתי מרוכז.', 'בסדר, בסדר... מזל של מתחילים.', 'וואי, אתה רציני? טוב, עוד סיבוב ואני מפרק אותך.',
-      'השיפוט פה מכור! אין לי אמון בהחלטות של המחשב הזה.', 'התוכנה הזאת נגדי. מישהו פה קנה את השופט.', 'איך הוא פסל לי את המילה?! אני דורש ועדת חקירה!'],
-    even: ['תיקו? וואלה, הייתי עם יד אחת על השניצל.'],
-  };
   let said = null; // {round, outcome, text}
   let matchOutcome = ''; // the whole match, after the last round: won, lost or even
   function saying(outcome) {
-    if (said && said.round === generation && said.outcome === outcome) return said.text;
-    const list = SAYS[outcome];
+    const rival = window.Rivals.current();
+    if (said && said.round === generation && said.outcome === outcome && said.rival === rival.id) return said.text;
+    const list = rival.says[outcome];
+    const key = `eretz-ir-${rival.id}-said-${outcome}`;
     let lastText = '';
-    try { lastText = localStorage.getItem('eretz-ir-liam-said-' + outcome) || ''; } catch {}
+    try { lastText = localStorage.getItem(key) || ''; } catch {}
     const fresh = list.length > 1 ? list.filter((line) => line !== lastText) : list;
     const text = fresh[Math.floor(Math.random() * fresh.length)];
-    try { localStorage.setItem('eretz-ir-liam-said-' + outcome, text); } catch {}
-    said = { round: generation, outcome, text };
+    try { localStorage.setItem(key, text); } catch {}
+    said = { round: generation, outcome, text, rival: rival.id };
     return text;
   }
+
+  // After a whole match: the next rival opens with a win (characters/dog/dog.md, "מתי פוגשים אותו").
+  // Until then he shows locked. Against a later rival there is always a way back to the earlier one.
+  let doorTo = null; // the rival the big button of the box leads to
+  let switchTo = null; // the rival of the small button
+  function rivalDoors(last, rival) {
+    const text = screen.querySelector('.unlock-text');
+    const go = screen.querySelector('.unlock-go');
+    const locked = screen.querySelector('.locked');
+    const other = screen.querySelector('.switch');
+    const after = window.Rivals.nextAfter(rival.id);
+    const won = matchOutcome === 'won';
+    doorTo = last && after && (won || window.Rivals.isOpen(after.id)) ? after : null;
+    switchTo = last && rival.unlockAfter ? window.Rivals.cards[rival.unlockAfter] : null;
+    go.hidden = !doorTo;
+    locked.hidden = !(last && after && !doorTo);
+    other.hidden = !switchTo;
+    if (doorTo) {
+      // the win that opens him: the opening line, in place of the verdict
+      if (won) verdict.textContent = '';
+      text.textContent = won ? doorTo.unlockText : '';
+      go.innerHTML = rivalButton(doorTo, doorTo.cta || `שחקו מול ${doorTo.name}`);
+    }
+    text.hidden = !(doorTo && won);
+    if (!locked.hidden) locked.textContent = `🔒 ${after.name} נפתח אחרי ניצחון על ${rival.name} במשחק שלם`;
+    if (switchTo) other.innerHTML = rivalButton(switchTo, `שחקו שוב מול ${switchTo.name}`);
+  }
+  // the rival's face in a circle, the size of the player's face on the score button
+  const rivalButton = (card, label) =>
+    `<span class="ico rival-${card.id}" aria-hidden="true"><img src="${card.media.win.still}" alt=""></span><span>${label}</span>`;
+  function playAgainst(card) {
+    if (!card) return;
+    countRound();
+    window.Rivals.unlock(card.id);
+    window.Rivals.use(card.id);
+    window.Match.start();
+  }
+  screen.querySelector('.unlock-go').addEventListener('click', () => playAgainst(doorTo));
+  screen.querySelector('.switch').addEventListener('click', () => playAgainst(switchTo));
 
   function summary() {
     // the penalty never pushes a round below zero
@@ -350,7 +379,8 @@
     const his = add(rows.map((row) => row.his.points));
     total.querySelector('.me').textContent = mine;
     total.querySelector('.him').textContent = his;
-    total.setAttribute('aria-label', `אתם ${mine}, ליאם ${his}`);
+    const rival = window.Rivals.current();
+    total.setAttribute('aria-label', `אתם ${mine}, ${rival.name} ${his}`);
     scores = { mine, his };
 
     const before = window.Match.total();
@@ -358,22 +388,23 @@
     const round = window.Match.round();
     const last = round === window.Match.rounds;
     const [a, b] = last ? [sum.mine, sum.his] : [mine, his];
-    // Liam follows the score, also when an objection turns it over (mood.js)
-    const [won, lost, even] = ['ניצחתם את ליאם, טוב, זו לא ממש חוכמה, הוא לא העיפרון הכי מחודד. נראה אתכם מנצחים את עוזי הכלב העצבני.', 'הפסדתם לליאם, לא נורא. נסו שוב, קצת תרגול וריכוז ויש לכם את זה!', 'תיקו במשחק!'];
+    // the rival follows the score, also when an objection turns it over (mood.js)
+    const { won, lost, even } = rival.verdict;
     verdict.textContent = !last ? '' : a > b ? won : a < b ? lost : even;
     matchOutcome = !last ? '' : a > b ? 'won' : a < b ? 'lost' : 'even';
+    rivalDoors(last, rival);
     window.LiamMood?.set(b > a ? 'win' : 'sulk'); // only the score decides, so the clip and the text agree
     const says = screen.querySelector('.says');
     if (says) {
       const outcome = b > a ? 'win' : b < a ? 'lose' : 'even';
       const text = saying(outcome);
       says.textContent = text;
-      says.setAttribute('aria-label', `ליאם: ${text}`);
+      says.setAttribute('aria-label', `${rival.name}: ${text}`);
     }
     // the sum of the match, from the second round on
     const matchLine = screen.querySelector('.match');
     matchLine.textContent = round === 1 ? '' : `${sum.mine} : ${sum.his}`; // yours on the right, like the score above
-    matchLine.setAttribute('aria-label', round === 1 ? '' : `אתם ${sum.mine}, ליאם ${sum.his}`);
+    matchLine.setAttribute('aria-label', round === 1 ? '' : `אתם ${sum.mine}, ${rival.name} ${sum.his}`);
     screen.querySelector('.final').hidden = round === 1;
     screen.querySelector('.tip').textContent = last ? ''
       : rows.some((row) => !row.mine.word) ? 'טיפ: שורה ריקה עולה 5 נקודות.'
@@ -577,9 +608,8 @@
   // share the game: the phone's own share sheet, or WhatsApp where there is none
   screen.querySelector('.sharegame').addEventListener('click', () => {
     const url = 'https://shifferj.github.io/eretz-ir/';
-    const line = matchOutcome === 'won' ? 'שיחקתי ארץ עיר מול ליאם וניצחתי 😎'
-      : matchOutcome === 'lost' ? 'שיחקתי ארץ עיר מול ליאם, והוא ניצח אותי 😤 נראה אותך'
-      : 'שיחקתי ארץ עיר מול ליאם 🎡';
+    const share = window.Rivals.current().share;
+    const line = share[matchOutcome] || share.even;
     const text = `${line} בוא תנסה:`;
     if (navigator.share) navigator.share({ text, url }).catch(() => {});
     else window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, '_blank', 'noopener');
@@ -602,7 +632,11 @@
     }), scores.mine, currentLetter);
     if (window.Match.round() === window.Match.rounds) {
       const sum = window.Match.total();
-      window.Profile?.endGame({ won: sum.mine + scores.mine > sum.his + scores.his });
+      const won = sum.mine + scores.mine > sum.his + scores.his;
+      window.Profile?.endGame({ won, rival: window.Rivals.current().id });
+      // a whole match won: the next rival is open from now on, on this phone
+      const after = window.Rivals.nextAfter(window.Rivals.current().id);
+      if (won && after) window.Rivals.unlock(after.id);
     }
   }
   next.addEventListener('click', () => {

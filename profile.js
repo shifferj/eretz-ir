@@ -180,8 +180,14 @@
     }
   }
   // a game ended: it joins the last 20, and the index, status, level and categories follow
+  // the games before the rivals were split were all against Liam
+  function versus() {
+    if (!me.vs) me.vs = { liam: { won: me.totals.wins || 0, lost: Math.max(0, me.played - (me.totals.wins || 0)) } };
+    return me.vs;
+  }
   function endGame(extra = {}) {
     if (!rounds.length) return;
+    versus(); // before this game is counted
     const g = gameStats(rounds, extra);
     rounds = [];
     me.games = [...me.games, g].slice(-WINDOW);
@@ -189,6 +195,10 @@
     me.lastPlayed = Date.now();
     me.xp += gameXp(g);
     me.totals.wins += g.won ? 1 : 0;
+    // wins and losses against each rival (rivals.js); a tie counts as a game not won, as before
+    const vs = versus();
+    const against = (vs[extra.rival || 'liam'] = vs[extra.rival || 'liam'] || { won: 0, lost: 0 });
+    against[g.won ? 'won' : 'lost'] += 1;
     // records: best score, and wins in a row against Liam
     me.best = Math.max(me.best || 0, g.points || 0);
     me.streak = g.won ? (me.streak || 0) + 1 : 0;
@@ -268,6 +278,12 @@
     draw();
     screen.querySelector('.edit').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
+  // a tap on a rival's row: a new match against him, straight to the letter wheel
+  screen.querySelector('.card').addEventListener('click', (event) => {
+    const row = event.target.closest('.rival-row');
+    if (!row || row.disabled || !window.Rivals?.use(row.dataset.rival)) return;
+    screen.querySelector('.play-now').click();
+  });
   function draw() {
     const card = screen.querySelector('.card');
     // before the first game: just you, and an invitation. No numbers yet.
@@ -280,7 +296,7 @@
       return;
     }
     card.hidden = false;
-    screen.querySelector('.play-now').textContent = after ? 'המשך להזמנה' : 'לגלגל האותיות';
+    screen.querySelector('.play-now').textContent = after ? 'המשך להזמנה' : 'לגלגל את גלגל האותיות!';
     // after the first game the page is about your scores; the avatar and the name fold away under one button
     screen.querySelector('.editme').hidden = editing;
     screen.querySelector('.edit').hidden = !editing;
@@ -301,7 +317,18 @@
     const status = statusOf(held);
     const lv = levelOf(me.xp);
     const wins = me.totals.wins || 0;
-    const lost = me.played - wins;
+    // the rivals, one short row each, so 10 to 15 of them still fit: face, name, your wins : his, and a tap plays him again
+    const rivalsBoxes = () => `<ul class="rivals-list">${Object.values(window.Rivals?.cards || {}).map((card) => {
+      const v = versus()[card.id] || { won: 0, lost: 0 };
+      const open = window.Rivals.isOpen(card.id);
+      const before = window.Rivals.cards[card.unlockAfter];
+      return `<li><button type="button" class="rival-row${open ? '' : ' locked'}" data-rival="${card.id}"${open ? '' : ' disabled'}
+          aria-label="${open ? `לשחק מול ${card.name}. ניצחת ${v.won}, ${card.name} ניצח ${v.lost}` : `${card.name} נעול`}">
+        <span class="avatar sm liam rival-${card.id}"><img src="${card.media.play.still}" alt=""></span>
+        <span class="rname">${card.name}${open ? '' : `<small>נפתח אחרי ניצחון על ${before?.name || ''}</small>`}</span>
+        ${open ? `<span class="rscore"><b class="w">${v.won}</b><i>:</i><b>${v.lost}</b></span><span class="rplay">▶</span>` : '<span class="rplay">🔒</span>'}
+      </button></li>`;
+    }).join('')}</ul><p class="versus-note">הניצחונות שלך : שלו. לחיצה על יריב פותחת משחק חדש מולו.</p>`;
     // just climbed: a big line at the top, once
     const up = me.news?.up ? statusOf(me.news.up) : null;
     if (me.news) {
@@ -319,13 +346,8 @@
         ${missed}
       </div>
       ${ladder(now.value, status[0])}
-      <h3>😈 מול ליאם</h3>
-      <div class="box versus">
-        <div>${avatarHtml(me.avatar, 'md')}<b>${wins}</b><span>${me.name || 'אתה'}</span></div>
-        <i>:</i>
-        <div><span class="avatar md liam" style="--c:#7B5CFF"><img src="characters/liam/play/liam-phone-cut.webp" alt=""></span><b>${lost}</b><span>ליאם</span></div>
-        <p>ניצחונות. החברים יצטרפו כשנפתח משחק עם חברים.</p>
-      </div>
+      <h3>😈 מול היריבים</h3>
+      ${rivalsBoxes()}
       <h3>🎮 משחקים</h3>
       <ul class="tiles">
         <li class="wide"><div><b>${me.played}</b><span>משחקים</span></div><div><b>${wins}</b><span>ניצחונות</span></div><div><b>${Math.round((100 * wins) / me.played)}%</b><span>אחוז ניצחון</span></div></li>

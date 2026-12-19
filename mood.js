@@ -1,4 +1,4 @@
-// Liam's mood in the results: one of two clips, chosen only by the score (see design/LIAM-RESULTS.md).
+// The rival's mood in the results: one of two clips, chosen only by the score (see design/LIAM-RESULTS.md).
 // set(mood) is called on every redraw of the results; the same mood again does nothing.
 (() => {
   const face = document.querySelector('#results .face');
@@ -24,7 +24,7 @@
     current = mood;
     wanted = null;
     face.dataset.mood = mood;
-    face.setAttribute('aria-label', mood === 'win' ? 'ליאם מרוצה' : 'ליאם מבואס');
+    face.setAttribute('aria-label', window.Rivals?.current().media[mood]?.label || '');
     if (!seen) return;
     play(mood);
     if (old && old !== mood) setTimeout(() => { if (current !== old) clips[old]?.pause?.(); }, calm.matches ? 0 : 280);
