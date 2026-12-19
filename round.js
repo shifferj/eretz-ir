@@ -23,8 +23,26 @@
   const rivalCard = () => window.Rivals.current();
   // the last seconds: a rival with close-ups shows them by turns, every 2 seconds
   function panic(left) {
-    const list = rivalCard().media.panic;
-    if (!list?.length || inRoom()) return;
+    const { panic: list, panicVideo } = rivalCard().media;
+    if (inRoom()) return;
+    // the clip, once, from the moment the 10 seconds start; the pictures stay as the fallback
+    if (panicVideo && !liamBox.dataset.panicFailed && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (liamBox.dataset.panic === 'video') return;
+      liamBox.dataset.panic = 'video';
+      liamBox.querySelector('video')?.pause();
+      const clip = document.createElement('video');
+      clip.className = 'panic';
+      clip.src = panicVideo;
+      clip.muted = true;
+      clip.playsInline = true;
+      clip.setAttribute('aria-label', `${rivalCard().name} בלחץ`);
+      clip.addEventListener('loadedmetadata', () => { clip.currentTime = Math.max(0, 10 - left); }, { once: true });
+      clip.addEventListener('error', () => { liamBox.dataset.panicFailed = '1'; delete liamBox.dataset.panic; panic(left); }, { once: true });
+      liamBox.replaceChildren(clip);
+      clip.play?.().catch(() => {});
+      return;
+    }
+    if (!list?.length) return;
     const src = list[Math.floor((10 - left) / 2) % list.length];
     if (liamBox.dataset.panic === src) return;
     liamBox.dataset.panic = src;
@@ -33,7 +51,13 @@
   }
   function showLiam() {
     delete liamBox.dataset.panic;
+    delete liamBox.dataset.panicFailed;
     (rivalCard().media.panic || []).forEach((src) => { new Image().src = src; }); // ready before the last seconds
+    if (rivalCard().media.panicVideo && !document.querySelector(`link[href="${rivalCard().media.panicVideo}"]`)) { // the clip too, once
+      const early = document.createElement('link');
+      early.rel = 'preload'; early.as = 'video'; early.href = rivalCard().media.panicVideo;
+      document.head.append(early);
+    }
     const { still, video: clip, label } = rivalCard().media.play;
     liamBox.innerHTML = `<img src="${still}" alt="${label}">`;
     if (!clip) return;
@@ -60,7 +84,7 @@
       stopLogo = window.CityPlanet.mount(box);
     } catch {
       stopLogo = null;
-      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=30" alt="">';
+      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=31" alt="">';
     }
   }
   function hideLogo() {

@@ -3,7 +3,7 @@
 // what he says, and his "brain" (how fast he writes, how much he fills, which words he knows).
 // round.js, results.js, match.js and mood.js read the card of the rival in play; none of them names a rival.
 (() => {
-  const V = '?v=30';
+  const V = '?v=31';
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const between = (low, high) => low + Math.random() * (high - low);
 
@@ -95,10 +95,12 @@
       play: { still: `characters/dog/play/uzi-phone-cut.webp${V}`, video: `characters/dog/play/uzi-phone.mp4${V}`, label: 'עוזי משחק מולך' },
       // the last 10 seconds of a round: extreme close-ups, eye and nose by turns (clean shots, no drool)
       panic: [`characters/dog/play/uzi-panic-eye.webp${V}`, `characters/dog/play/uzi-panic-nose.webp${V}`],
+      // the same 10 seconds as a clip (Magnific): nose, eye, a serious face, a snap. Plays once, to the end of the clock
+      panicVideo: `characters/dog/play/uzi-panic.mp4${V}`,
       picks: { still: `characters/dog/picks/uzi-picks.webp${V}`, video: `characters/dog/picks/uzi-picks.mp4${V}`, label: 'עוזי בחר את הקטגוריות' },
-      // pictures only: the two clips open with the same 6 seconds, so the happy and the sad Uzi looked the same
-      win: { still: `characters/dog/results/uzi-win-face.webp${V}`, video: '', label: 'עוזי שמח' },
-      sulk: { still: `characters/dog/results/uzi-sulk-face.webp${V}`, video: '', label: 'עוזי עצוב ומפוחד' },
+      // from one Magnific clip: he barks when he wins, he cries and howls when he loses (no drool, checked frame by frame)
+      win: { still: `characters/dog/results/uzi-win-face.webp${V}`, video: `characters/dog/results/uzi-win.mp4${V}`, label: 'עוזי נובח בניצחון' },
+      sulk: { still: `characters/dog/results/uzi-sulk-face.webp${V}`, video: `characters/dog/results/uzi-sulk.mp4${V}`, label: 'עוזי בוכה ומיילל' },
     },
     picks: ['חי', 'ארץ', 'מאכל', 'צומח', 'מקצוע'], // animals first, and food: he thinks of bones
     lines: {
