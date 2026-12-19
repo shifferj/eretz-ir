@@ -330,6 +330,7 @@
     even: ['תיקו? וואלה, הייתי עם יד אחת על השניצל.'],
   };
   let said = null; // {round, outcome, text}
+  let matchOutcome = ''; // the whole match, after the last round: won, lost or even
   function saying(outcome) {
     if (said && said.round === generation && said.outcome === outcome) return said.text;
     const list = SAYS[outcome];
@@ -360,12 +361,14 @@
     // Liam follows the score, also when an objection turns it over (mood.js)
     const [won, lost, even] = ['ניצחתם את ליאם, טוב, זו לא ממש חוכמה, הוא לא העיפרון הכי מחודד. נראה אתכם מנצחים את עוזי הכלב העצבני.', 'הפסדתם לליאם, לא נורא. נסו שוב, קצת תרגול וריכוז ויש לכם את זה!', 'תיקו במשחק!'];
     verdict.textContent = !last ? '' : a > b ? won : a < b ? lost : even;
+    matchOutcome = !last ? '' : a > b ? 'won' : a < b ? 'lost' : 'even';
     window.LiamMood?.set(b > a ? 'win' : 'sulk'); // only the score decides, so the clip and the text agree
     const says = screen.querySelector('.says');
     if (says) {
       const outcome = b > a ? 'win' : b < a ? 'lose' : 'even';
       const text = saying(outcome);
-      says.textContent = `ליאם: "${text}"`;
+      says.textContent = text;
+      says.setAttribute('aria-label', `ליאם: ${text}`);
     }
     // the sum of the match, from the second round on
     const matchLine = screen.querySelector('.match');
@@ -539,6 +542,15 @@
     const feedback = screen.querySelector('.feedback');
     feedback.hidden = !(window.report && window.Match.round() === window.Match.rounds);
     feedback.querySelector('[role="status"]').textContent = '';
+    // beta: at the end of a match, one tap to say how it was (asked once, ever), and a way to send the game to a friend
+    const lastRound = window.Match.round() === window.Match.rounds;
+    let rated = false;
+    try { rated = Boolean(localStorage.getItem('eretz-ir-rated')); } catch {}
+    const rate = screen.querySelector('.rate');
+    rate.hidden = !(window.report && lastRound && !rated);
+    rate.querySelector('.rate-q').textContent = 'איך היה המשחק?';
+    rate.querySelector('.rate-btns').hidden = false;
+    screen.querySelector('.sharegame').hidden = !lastRound;
     window.report?.({
       type: 'round', round: window.Match.round(), letter, mine: scores.mine, his: scores.his,
       rows: rows.map((row, i) => ({
@@ -547,6 +559,31 @@
       })),
     });
   };
+
+  // the rating: the face goes to the comments sheet at once, then the comment box opens right under it, for words if they want
+  screen.querySelector('.rate').addEventListener('click', (event) => {
+    const face = event.target.closest('[data-rate]')?.dataset.rate;
+    if (!face) return;
+    window.report?.({ type: 'comment', text: `דירוג: ${face}` });
+    try { localStorage.setItem('eretz-ir-rated', face); } catch {}
+    const rate = screen.querySelector('.rate');
+    rate.querySelector('.rate-btns').hidden = true;
+    rate.querySelector('.rate-q').textContent = `${face} תודה! רוצה להוסיף משהו? רעיון, משהו שנתקע…`;
+    const feedback = screen.querySelector('.feedback');
+    rate.after(feedback);
+    feedback.hidden = false;
+    feedback.querySelector('textarea').focus({ preventScroll: true });
+  });
+  // share the game: the phone's own share sheet, or WhatsApp where there is none
+  screen.querySelector('.sharegame').addEventListener('click', () => {
+    const url = 'https://shifferj.github.io/eretz-ir/';
+    const line = matchOutcome === 'won' ? 'שיחקתי ארץ עיר מול ליאם וניצחתי 😎'
+      : matchOutcome === 'lost' ? 'שיחקתי ארץ עיר מול ליאם, והוא ניצח אותי 😤 נראה אותך'
+      : 'שיחקתי ארץ עיר מול ליאם 🎡';
+    const text = `${line} בוא תנסה:`;
+    if (navigator.share) navigator.share({ text, url }).catch(() => {});
+    else window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, '_blank', 'noopener');
+  });
 
   // the player's profile counts each round once, as it ended, after every check and appeal
   let counted = false;

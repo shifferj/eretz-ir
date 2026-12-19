@@ -901,6 +901,22 @@ body:has(#round:not([hidden])) { background: #14131A; }
 #round .bonus form { display: flex; flex-direction: column; gap: 12px; align-items: center; }
 #round .bonus input { width: 100%; height: 50px; padding: 0 14px; border: 0; border-radius: 16px; background: #fff; color: #14131A; text-align: right; font: 400 20px 'Varela Round', Rubik, Arial, sans-serif; outline: none; }
 
-/* Liam's reply at the end of every round */
-#results .says { margin: 0 0 14px; padding: 10px 14px; border-radius: 14px; background: #2A2838; color: #FFE27A; font: 500 17px/1.4 Rubik, Arial, sans-serif; text-align: center; }
-#results .says:empty { display: none; }
+/* the opponent's reply: a comic speech bubble under his face, its point up at his mouth */
+#results .head .says { order: 0; position: relative; max-width: 270px; margin: 8px 0 2px; padding: 7px 14px;
+  background: #fff; color: #14131A; border-radius: 18px; font: 700 15px/1.35 Rubik, Arial, sans-serif; text-align: center; }
+#results .head .says::before { content: ''; position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+  border: 9px solid transparent; border-top: 0; border-bottom: 13px solid #fff; }
+#results .head .says:empty { display: none; }
+#results .head .total { order: 1; }
+
+/* beta: rate the game, share it */
+#results .rate { margin: 14px 0 0; }
+#results .rate[hidden], #results .sharegame[hidden], #results .rate-btns[hidden] { display: none; }
+#results .rate-q { margin: 0 0 8px; font: 700 17px/1.35 Rubik, Arial, sans-serif; }
+#results .rate-btns { display: flex; justify-content: center; gap: 14px; }
+#results .rate-btns button { width: 60px; height: 60px; border: 0; border-radius: 50%; background: #EFEDF7; font-size: 32px; line-height: 1; cursor: pointer; }
+#results .rate-btns button:active { transform: scale(.92); }
+#results .final .feedback { margin-top: 8px; text-align: right; }
+#results .final .feedback label { font-size: 0; }
+#results .final .feedback textarea { font-size: 17px; background: #F4F3F9; }
+#results .sharegame { display: block; width: 100%; min-height: 50px; margin: 14px 0 0; border: 0; border-radius: 14px; background: #25D366; color: #fff; font: 700 18px Rubik, Arial, sans-serif; cursor: pointer; }
