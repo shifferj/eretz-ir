@@ -108,7 +108,7 @@
   // ---------- the host moves the game on ----------
 
   function newRoundData(n) {
-    const all = window.CATEGORIES.map((_, i) => i).sort(() => Math.random() - 0.5);
+    const all = (window.Bonus?.playable() ?? window.CATEGORIES.map((_, i) => i)).sort(() => Math.random() - 0.5);
     return { n, cats: all.slice(0, 5).sort((a, b) => a - b), seconds: window.Picked?.seconds?.() || 70, spin: 'idle', letter: '', at: Date.now() };
   }
   // called by rooms.js when the host presses "מתחילים!"

@@ -116,8 +116,16 @@
       key = clean(name);
       if (!key.startsWith(letter) && key.startsWith('ה' + letter)) key = key.slice(1);
     }
+    // a bonus taken and not answered costs like a wrong answer
+    if (!key && window.Bonus?.isBonus(category)) return { mark: '✗', points: window.Bonus.MISS, why: 'בונוס בלי תשובה' };
     if (!key) return { mark: '✗', points: EMPTY, why: 'לא מולא' };
     if (!key.startsWith(letter)) return { mark: '✗', points: 0, why: `לא מתחילה ב־${letter}` };
+    // a bonus question: its own rule first; most kinds have no list, so the AI decides
+    if (window.Bonus?.isBonus(category)) {
+      const broken = window.Bonus.rule(category, word, key, letter);
+      if (broken) return { mark: '✗', points: window.Bonus.MISS, why: broken };
+      if (window.Bonus.askOnly(category)) return { mark: '?', points: 0, why: 'לא במאגר', unknown: true };
+    }
     const rejected = Object.entries(window.REJECTED[category] ?? {}).find(([w]) => clean(w) === key);
     if (rejected) return { mark: '✗', points: 0, why: rejected[1] };
     const name = window.CATEGORIES[category];
@@ -164,7 +172,9 @@
       const mine = { word: answers[i].trim(), ...judge(answers[i], letter, category) };
       const word = i < liamCount ? liamWord(letter, category) : '';
       // rows Liam never reached cost him nothing: missing them is punishment enough
-      const his = word ? { word, ...judge(word, letter, category) } : { word, mark: '✗', points: 0, why: 'לא הספיק' };
+      const his = word ? { word, ...judge(word, letter, category) }
+        : window.Bonus?.isBonus(category) ? { word, mark: '—', points: 0, why: 'בונוס רק לך' }
+        : { word, mark: '✗', points: 0, why: 'לא הספיק' };
       if (mine.points > 0 && clean(mine.fixed || mine.word) === clean(his.word)) {
         mine.points = his.points = SAME;
         mine.why = his.why = 'אותה תשובה';
@@ -199,7 +209,7 @@
     row.state = 'done';
     Object.assign(row.mine, found
       ? { mark: '✓', points: POINTS[found === true ? 2 : found], why: `אושר בבדיקה, ${TIER_NAMES[found === true ? 2 : found]}`, unknown: false }
-      : { mark: '✗', why: `לא זוהה כ${row.name}`, unknown: false });
+      : { mark: '✗', why: `לא זוהה כ${row.name}`, unknown: false, ...(window.Bonus?.isBonus(row.category) ? { points: window.Bonus.MISS } : {}) });
     note(row, found ? 'אושר' : 'נדחה');
   }
 
@@ -389,7 +399,7 @@
       const item = document.createElement('li');
       const mineLines = reasons(row);
       const hisLines = [[row.his.why, row.his.points]];
-      item.innerHTML = `<h2>${row.name}</h2><div class="pair">${cell('mine', worth(row), mineLines)}${cell('his', row.his.points, hisLines)}</div>`;
+      item.innerHTML = `<h2>${window.Bonus?.isBonus(row.category) ? '🎁 בונוס: ' : ''}${row.name}</h2><div class="pair">${cell('mine', worth(row), mineLines)}${cell('his', row.his.points, hisLines)}</div>`;
       const [mineCell, hisCell] = item.querySelectorAll('.cell');
       const mineTools = mineCell.querySelector('.tools');
       // the colour tells the story: green scored, yellow waits for you, dark is nothing

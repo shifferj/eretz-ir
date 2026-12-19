@@ -21,10 +21,10 @@
   // Liam behind the table: the short video if it exists, otherwise the picture. Never blocks the game.
   const liamBox = screen.querySelector('#roundLiam');
   function showLiam() {
-    const still = '<img src="characters/liam/play/liam-phone-cut.webp?v=26" alt="ליאם משחק מולך">';
+    const still = '<img src="characters/liam/play/liam-phone-cut.webp?v=27" alt="ליאם משחק מולך">';
     liamBox.innerHTML = still;
     const video = document.createElement('video');
-    video.src = 'characters/liam/play/liam-phone-45s.mp4?v=26';
+    video.src = 'characters/liam/play/liam-phone-45s.mp4?v=27';
     video.muted = true;
     video.loop = true;
     video.autoplay = true;
@@ -46,7 +46,7 @@
       stopLogo = window.CityPlanet.mount(box);
     } catch {
       stopLogo = null;
-      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=26" alt="">';
+      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=27" alt="">';
     }
   }
   function hideLogo() {
@@ -342,16 +342,30 @@
       return;
     }
     finish('כבר? נראה מה כתבת.');
+    // finished before the clock: one bonus question, if the player wants it
+    if (window.Bonus) window.Bonus.offer(screen.querySelector('.badge').textContent, () => again.click());
   });
   again.addEventListener('click', () => {
     hideLogo();
     liamBox.querySelector('video')?.pause();
+    window.Bonus?.cancel();
+    const answers = inputs.map((input) => (filled(input) ? input.value : ''));
+    let rows = picked;
+    let times = written;
+    // the bonus answer is one more row, only for the player, with no speed bonus
+    const bonus = window.Bonus?.take();
+    if (bonus) {
+      rows = [...picked, bonus.category];
+      answers.push(bonus.text);
+      times = [...written];
+      times[picked.length] = 999;
+    }
     window.showResults(
       screen.querySelector('.badge').textContent,
-      picked,
-      inputs.map((input) => (filled(input) ? input.value : '')),
+      rows,
+      answers,
       dots.querySelectorAll('.full').length,
-      written,
+      times,
       hinted,
       hintLen,
     );

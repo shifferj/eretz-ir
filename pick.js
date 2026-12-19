@@ -28,7 +28,7 @@
     // nothing saved: the five base categories
   }
 
-  chips.append(...window.CATEGORIES.map((name, i) => {
+  chips.append(...window.CATEGORIES.map((name, i) => [name, i]).filter(([, i]) => !window.Bonus?.isBonus(i)).map(([name, i]) => {
     const label = document.createElement('label');
     label.innerHTML = `<input type="checkbox" value="${i}"><span>${name}</span>`;
     label.firstChild.checked = chosen.includes(i);

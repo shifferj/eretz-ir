@@ -53,7 +53,7 @@
     strips();
     window.Wheel.prepare();
     if (round === 1) {
-      const all = window.CATEGORIES.map((name, i) => i).sort(() => Math.random() - 0.5);
+      const all = (window.Bonus?.playable() ?? window.CATEGORIES.map((name, i) => i)).sort(() => Math.random() - 0.5);
       intro('ואלה הקטגוריות שהמחשב בחר', all.slice(0, 5).sort((a, b) => a - b));
     } else if (round === 2) {
       window.Picked.open();

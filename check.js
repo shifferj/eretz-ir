@@ -35,6 +35,7 @@
 
   // true or false; throws when Wikipedia cannot be reached
   async function check(word, category) {
+    if (!FITS[category]) return null; // a bonus question: Wikipedia cannot tell
     const exact = await ask({ titles: word });
     if (exact.some((page) => !page.missing && fits(page, category))) return true;
     // a fuller or slightly different title: every word the player wrote must be in it
