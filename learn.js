@@ -10,12 +10,19 @@
   } catch {}
   if (!ENDPOINT || !on) return;
 
+  const key = (w) => String(w).replace(/[ךםןףץ]/g, (e) => 'כמנפצ'['ךםןףץ'.indexOf(e)]).replace(/[\s'"׳״’‘”“\-–־.]/g, '').replace(/יי/g, 'י').replace(/וו/g, 'ו');
+
   // approved words join the list, at their rarity: 1 common, 2 regular, 3 rare
   function teach(words) {
     for (const [letter, category, word, rarity] of words) {
       const lists = window.WORDS?.[letter]?.[window.CATEGORIES.indexOf(category)];
-      if (!lists || typeof word !== 'string' || lists.some((list) => list.split(',').includes(word))) continue;
+      if (!lists || typeof word !== 'string') continue;
       const at = Math.min(3, Math.max(1, rarity)) - 1;
+      // a word whose tier came from the new word file (newwords.js): what the sheet approved wins, so it moves to the sheet's tier
+      const fromFile = window.NEWWORD_KEYS?.has(`${letter}|${category}|${key(word)}`);
+      if (fromFile) {
+        for (let i = 0; i < 3; i++) lists[i] = lists[i].split(',').filter((w) => w && key(w) !== key(word)).join(',');
+      } else if (lists.some((list) => list.split(',').includes(word))) continue;
       lists[at] = lists[at] ? `${lists[at]},${word}` : word;
     }
   }
