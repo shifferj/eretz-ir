@@ -51,9 +51,10 @@
       .catch(() => batch.forEach((ask) => ask.done(null)));
   }
 
-  // rarity 1 to 3 when it fits, false when it does not, null when the AI could not answer
+  // rarity 1 to 3 when it fits, false when it is a real word of another category, 'none' when the judge said it does not exist,
+  // null when the AI could not answer (an old answer without a kind counts as another category)
   window.aiCheck = (word, category) => new Promise((resolve) => {
-    waiting.push({ letter: word.trim().charAt(0), category, word: word.trim(), done: (answer) => resolve(answer ? (answer.ok ? answer.rarity : false) : null) });
+    waiting.push({ letter: word.trim().charAt(0), category, word: word.trim(), done: (answer) => resolve(answer ? (answer.ok ? answer.rarity : answer.kind === 'none' ? 'none' : false) : null) });
     timer ||= setTimeout(send, 60);
   });
   window.aiCheck.on = true;

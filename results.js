@@ -1,8 +1,8 @@
 // Scoring and the results screen.
 (() => {
-  const POINTS = [0, 10, 15, 20];
-  const SAME = 5;
-  const EMPTY = -5; // an unfilled category costs points
+  // every score and penalty number lives in scoring-config.js
+  const C = window.SCORING_CONFIG;
+  const POINTS = C.tiers;
   const TIER_NAMES = ['', 'שכיח', 'רגיל', 'נדיר!'];
 
   // the one place where final letters become plain ones: ם→מ, ן→נ, ץ→צ, ף→פ, ך→כ (every letter check in the game goes through it)
@@ -109,18 +109,28 @@
     return wrong && { ...wrong, typo: true };
   }
 
-  function judge(word, letter, category) {
+  // the cleaned word the letter is checked on
+  function keyOf(word, letter, category) {
     let key = clean(word);
     if (window.CATEGORIES[category] === 'מקום בטבע') {
       // the letter comes from the name itself: הר, ים, בקעת and the like do not count
       const name = placeName(word);
       key = clean(name);
-      if (!key.startsWith(letter) && key.startsWith('ה' + letter)) key = key.slice(1);
+      if (!key.startsWith(norm(letter)) && key.startsWith('ה' + norm(letter))) key = key.slice(1);
     }
+    return key;
+  }
+  // does the word start with the letter of the round? (also shown at once in the table, in orange)
+  const startsRight = (word, letter, category) => keyOf(word, letter, category).startsWith(norm(letter));
+
+  // A failed answer carries 'fail' ('empty', 'wrong' or 'none') and no points: what it costs is decided by the one who counts it,
+  // so a rival's mistake costs him nothing (play) and a friend in a room pays in full (room-game.js).
+  function judge(word, letter, category) {
+    const key = keyOf(word, letter, category);
     // a bonus taken and not answered costs like a wrong answer
     if (!key && window.Bonus?.isBonus(category)) return { mark: '✗', points: window.Bonus.MISS, why: 'בונוס בלי תשובה' };
-    if (!key) return { mark: '✗', points: EMPTY, why: 'לא מולא' };
-    if (!key.startsWith(letter)) return { mark: '✗', points: 0, why: `לא מתחילה ב־${letter}` };
+    if (!key) return { mark: '✗', points: 0, fail: 'empty', why: 'לא מולא' };
+    if (!key.startsWith(norm(letter))) return { mark: '✗', points: 0, fail: 'wrong', why: `לא מתחילה ב־${letter}` };
     // a bonus question: its own rule first; most kinds have no list, so the AI decides
     if (window.Bonus?.isBonus(category)) {
       const broken = window.Bonus.rule(category, word, key, letter);
@@ -128,7 +138,7 @@
       if (window.Bonus.askOnly(category)) return { mark: '?', points: 0, why: 'לא במאגר', unknown: true };
     }
     const rejected = Object.entries(window.REJECTED[category] ?? {}).find(([w]) => clean(w) === key);
-    if (rejected) return { mark: '✗', points: 0, why: rejected[1] };
+    if (rejected) return { mark: '✗', points: 0, fail: 'wrong', why: rejected[1] };
     const name = window.CATEGORIES[category];
     const map = shelf(letter, category);
     const find = (wanted) => map.get(wanted)?.tier ?? 0;
@@ -145,7 +155,7 @@
     let fixed = '';
     if (!tier) {
       const meant = slip(key, map, name);
-      // a wrong letter is the player's mistake: ask first, and it costs 5 points
+      // a wrong letter is the player's mistake: ask first, and it costs a point
       if (meant?.typo) return { mark: '?', points: 0, why: 'טעות כתיב?', unknown: false, suggest: meant.word };
       if (meant) {
         tier = meant.tier;
@@ -158,11 +168,19 @@
 
   // picked: indexes into CATEGORIES, in the order of the table
   // Each correct answer is worth more the earlier in the round it was written.
-  const speedBonus = (second) => (second <= 20 ? 3 : second <= 40 ? 2 : second <= 60 ? 1 : 0);
+  const speedBonus = (second) => C.speed.find((step) => second <= step.upTo)?.points ?? 0;
+
+  // what a failed answer ('empty', 'wrong' or 'none') costs the player against the rival who plays now
+  const penaltyOf = (fail) => {
+    if (fail === 'none') return C.gibberish;
+    const table = C.penalties[window.Rivals.current().id] ?? C.penalties.default;
+    return table[fail];
+  };
 
   function play(letter, picked, answers, liamCount) {
     return picked.map((category, i) => {
       const mine = { word: answers[i].trim(), ...judge(answers[i], letter, category) };
+      if (mine.fail) mine.points = penaltyOf(mine.fail); // only the player pays: the rival's misses cost him nothing
       // the rival's word comes from his own card (rivals.js)
       const rival = window.Rivals.current();
       const wrote = i < liamCount && !window.Bonus?.isBonus(category) ? rival.word(letter, category, { tiers, judge }) : { word: '' };
@@ -173,7 +191,7 @@
         : window.Bonus?.isBonus(category) ? { word, mark: '—', points: 0, why: 'בונוס רק לך' }
         : { word, mark: '✗', points: 0, why: rival.missed };
       if (mine.points > 0 && clean(mine.fixed || mine.word) === clean(his.word)) {
-        mine.points = his.points = SAME;
+        mine.points = his.points = C.same;
         mine.why = his.why = 'אותה תשובה';
       }
       return { name: window.CATEGORIES[category], category, letter, mine, his };
@@ -196,18 +214,27 @@
     window.report?.({ type: 'objection', letter: row.mine.word.charAt(0), category: row.name, word: row.mine.word, result });
   };
 
-  // found: a rarity 1 to 3 from the AI, true from Wikipedia, false when it does not fit, null when it could not be asked
+  // found: a rarity 1 to 3 from the AI, true from Wikipedia, false when it is real but does not fit the category,
+  // 'none' when the judge said the word does not exist, null when it could not be asked
   function settle(row, found) {
+    const bonus = window.Bonus?.isBonus(row.category);
     if (found === null) {
+      // nobody could judge it: it counts as a wrong category, and the player may still confirm it by hand
       row.state = 'confirm';
+      row.mine.points = bonus ? C.bonusRejected : penaltyOf('wrong');
       note(row, 'לא נבדק');
       return;
     }
     row.state = 'done';
-    Object.assign(row.mine, found
-      ? { mark: '✓', points: POINTS[found === true ? 2 : found], why: `אושר בבדיקה, ${TIER_NAMES[found === true ? 2 : found]}`, unknown: false }
-      : { mark: '✗', why: `לא זוהה כ${row.name}`, unknown: false, ...(window.Bonus?.isBonus(row.category) ? { points: window.Bonus.MISS } : {}) });
-    note(row, found ? 'אושר' : 'נדחה');
+    const tier = found === true ? C.approvedTier : found;
+    if (found === 'none') {
+      Object.assign(row.mine, { mark: '✗', points: bonus ? C.bonusRejected : penaltyOf('none'), why: 'המילה לא קיימת', unknown: false });
+    } else if (found) {
+      Object.assign(row.mine, { mark: '✓', points: POINTS[tier], why: `אושר בבדיקה, ${TIER_NAMES[tier]}`, unknown: false });
+    } else {
+      Object.assign(row.mine, { mark: '✗', points: bonus ? C.bonusRejected : penaltyOf('wrong'), why: `לא זוהה כ${row.name}`, unknown: false });
+    }
+    note(row, found === 'none' ? 'לא קיימת' : found ? 'אושר' : 'נדחה');
   }
 
   // the player's own yes or no, after "could not check"
@@ -215,8 +242,8 @@
     if (row.state !== 'confirm' || !row.mine.unknown) return;
     row.state = 'done';
     Object.assign(row.mine, yes
-      ? { mark: '✓', points: POINTS[2], why: 'לא נבדק, אושר על ידכם, רגיל', unknown: false }
-      : { mark: '✗', why: 'לא אושר', unknown: false });
+      ? { mark: '✓', points: POINTS[C.approvedTier], why: 'לא נבדק, אושר על ידכם, רגיל', unknown: false }
+      : { mark: '✗', why: 'לא אושר', unknown: false }); // the points stay as they were: a wrong category
     note(row, yes ? 'לא נבדק, אושר ידנית' : 'לא נבדק, לא אושר');
   }
 
@@ -249,7 +276,7 @@
     } catch {}
     if (round !== generation || row.his !== his) return; // the game moved on
     row.hisState = 'done';
-    if (found === false) {
+    if (found === false || found === 'none') {
       Object.assign(his, { mark: '✗', points: 0, why: `ערעור התקבל: לא זוהה כ${row.name}` });
       row.hisNote = `הערעור התקבל, ${window.Rivals.current().name} ${window.Rivals.g(window.Rivals.current(), 'מאבד', 'מאבדת')} את הנקודות של השורה הזו.`;
     } else if (found) {
@@ -260,7 +287,7 @@
     onChange(row);
   }
 
-  window.Scoring = { norm, judge, clean, play, speedBonus, hint, settle, confirmRow, objectRow, challengeLiam, options, newRound: () => generation++, onChange: (fn) => (onChange = fn) };
+  window.Scoring = { norm, startsRight, judge, penaltyOf, clean, play, speedBonus, hint, settle, confirmRow, objectRow, challengeLiam, options, newRound: () => generation++, onChange: (fn) => (onChange = fn) };
   if (typeof document === 'undefined') return;
 
   const screen = document.querySelector('#results');
@@ -330,17 +357,19 @@
   }
 
   // only the player gets the speed bonus: the rivals play without it
-  // a hint is a gamble: 3 off for every opened letter and no speed bonus when it works, -10 when it does not
-  const worth = ({ mine, bonus, hinted, hintCost }) => {
-    if (hinted) return mine.points > 0 ? mine.points - hintCost : -10;
-    return mine.points > 0 ? mine.points + bonus : mine.points;
+  // a hint is a gamble: points off for every opened letter and no speed bonus when it works, a fixed penalty when it does not (scoring-config.js)
+  // stopBonus: the player stopped the round first, so every valid field earns a little more
+  const worth = ({ mine, bonus, hinted, hintCost, stopBonus = 0 }) => {
+    if (hinted) return mine.points > 0 ? mine.points - hintCost + stopBonus : C.hint.fail;
+    return mine.points > 0 ? mine.points + bonus + stopBonus : mine.points;
   };
   // why the points: one line for each part, and together they make the number in the corner
-  const reasons = ({ mine, bonus, hinted, hintCost }) => {
-    if (hinted && !(mine.points > 0)) return [...(mine.word ? [[mine.why, 0]] : []), ['הרמז לא הצליח', -10]];
+  const reasons = ({ mine, bonus, hinted, hintCost, stopBonus = 0 }) => {
+    if (hinted && !(mine.points > 0)) return [...(mine.word ? [[mine.why, 0]] : []), ['הרמז לא הצליח', C.hint.fail]];
     const lines = [[mine.why, mine.points]];
     if (hinted) lines.push(['רמז', -hintCost]);
     else if (mine.points > 0 && bonus) lines.push(['מהירות', bonus]);
+    if (mine.points > 0 && stopBonus) lines.push(['עצרת ראשון', stopBonus]);
     return lines;
   };
   const signed = (points) => (points > 0 ? `+${points}` : String(points));
@@ -444,9 +473,9 @@
     matchLine.setAttribute('aria-label', round === 1 ? '' : `אתם ${sum.mine}, ${rival.name} ${sum.his}`);
     screen.querySelector('.final').hidden = round === 1;
     screen.querySelector('.tip').textContent = last ? ''
-      : rows.some((row) => !row.mine.word) ? 'טיפ: שורה ריקה עולה 5 נקודות.'
-      : !rows.some((row) => row.mine.mark === '⭐') ? 'טיפ: מילה נדירה שווה 20 במקום 10.'
-      : 'טיפ: מילה שנכתבת ב־20 השניות הראשונות שווה עוד 3 נקודות.';
+      : rows.some((row) => !row.mine.word) ? `טיפ: שורה ריקה עולה ${-penaltyOf('empty')} נקודות.`
+      : !rows.some((row) => row.mine.mark === '⭐') ? `טיפ: מילה נדירה שווה ${POINTS[3]} במקום ${POINTS[1]}.`
+      : `טיפ: מילה שנכתבת ב־${C.speed[0].upTo} השניות הראשונות שווה עוד ${C.speed[0].points} נקודות.`;
     next.textContent = last ? 'משחק חדש' : `לסיבוב ${round + 1}`;
     const tome = screen.querySelector('.tome');
     tome.hidden = !(last && window.Profile);
@@ -540,16 +569,16 @@
         mineTools.append(tool('מה זה?', () => explainRow(row, 'explainHint', row.hintWord), 'ask', row.explainHint === 'מחפשים הסבר...'));
         if (row.explainHint) item.append(textLine(row.explainHint, 'explain'));
       }
-      // a close match in the list: "did you mean", one tap fixes the word and scores it as the listed one, less 5
+      // a close match in the list: "did you mean", one tap fixes the word and scores it as the listed one, less the typo price
       if (row.mine.suggest && !(row.mine.points > 0) && row.state !== 'checking') {
         mineTools.append(tool(`התכוונת ל${row.mine.suggest}?`, () => {
           const wanted = row.mine.suggest;
           window.Unknown?.update(row.unknownId, { result: `${row.logged ? `${row.logged}, ` : ''}תוקן ל${wanted}` });
           row.state = 'done';
-          // the listed word's score, less 5 for the spelling mistake; the typed word stays on screen
+          // the listed word's score, less the price of a spelling mistake; the typed word stays on screen
           const right = judge(wanted, row.letter, row.category);
-          const points = Math.max(0, right.points - 5);
-          row.mine = { ...right, word: row.mine.word, fixed: wanted, points, why: `${right.why}, פחות 5 על טעות כתיב` };
+          const points = Math.max(0, right.points + C.typo);
+          row.mine = { ...right, word: row.mine.word, fixed: wanted, points, why: `${right.why}, ${C.typo} על טעות כתיב` };
           draw(false);
           rescore();
         }, 'suggest'));
@@ -577,7 +606,8 @@
     rescore(row?.auto ? 'check' : 'appeal');
   });
 
-  window.showResults = (letter, picked, answers, liamCount, written, hinted, hintLen = []) => {
+  // stopped: the player stopped the round first (before the rival and before the clock ran out)
+  window.showResults = (letter, picked, answers, liamCount, written, hinted, hintLen = [], stopped = false) => {
     rows = play(letter, picked, answers, liamCount);
     currentLetter = letter;
     counted = false;
@@ -591,7 +621,8 @@
     rows.forEach((row, i) => {
       row.bonus = speedBonus(written[i] ?? Infinity);
       row.hinted = Boolean(hinted[i]);
-      row.hintCost = 3 * Math.max(1, (hintLen[i] || 2) - 1); // 3 for each letter the hint opened
+      row.stopBonus = stopped && !window.Bonus?.isBonus(row.category) ? C.stopBonus : 0;
+      row.hintCost = C.hint.perLetter * Math.max(1, (hintLen[i] || 2) - 1); // the price of each letter the hint opened
       row.hintWord = typeof hinted[i] === 'string' ? hinted[i] : ''; // the word the computer opened
       row.second = written[i] ?? null; // when it was written, for the player's profile
       row.hintLetters = hintLen[i] || 0;

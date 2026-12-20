@@ -84,7 +84,7 @@
       stopLogo = window.CityPlanet.mount(box);
     } catch {
       stopLogo = null;
-      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=34" alt="">';
+      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=35" alt="">';
     }
   }
   function hideLogo() {
@@ -151,6 +151,10 @@
     // in a room the button is "סטופ!", and only a full table may stop
     done.disabled = inRoom() && !(inputs.length > 0 && inputs.every(filled));
     inputs.forEach((input, i) => list.children[i]?.classList.toggle('empty', !filled(input)));
+    // a word that does not start with the letter shows orange at once (and only that: nothing else says if an answer is right)
+    const letter = screen.querySelector('.badge').textContent;
+    inputs.forEach((input, i) => list.children[i]?.classList.toggle('wrongstart',
+      Boolean(input.value.trim()) && !window.Scoring.startsRight(input.value, letter, picked[i])));
     screen.classList.toggle('full', inputs.length > 0 && inputs.every(filled));
   };
 
@@ -174,6 +178,8 @@
 
   let timer = null;
   let end = 0;
+  let hurried = false; // a rival has already stopped the round
+  let stoppedFirst = false; // the player pressed "סיימתי" first, before the clock and before any rival
   let shown = 0;
   let audio = null;
 
@@ -251,6 +257,7 @@
   // a friend (or a rival who has finished) pressed "סטופ!": a few seconds left, whatever the clock said
   function hurry(left, line) {
     if (screen.classList.contains('over')) return;
+    hurried = true;
     end = Math.min(end, Date.now() + left * 1000);
     say(line);
     // a big sign over the table, for a moment
@@ -271,6 +278,7 @@
       input.readOnly = false;
     });
     screen.classList.remove('over', 'hurry');
+    hurried = stoppedFirst = false;
     written = [];
     hinted = [];
     hintLen = [];
@@ -355,6 +363,7 @@
       finish('סטופ!');
       return;
     }
+    stoppedFirst = !hurried && !screen.classList.contains('over');
     finish(rivalCard().lines.early);
     // finished before the clock: one bonus question, if the player wants it
     if (window.Bonus) window.Bonus.offer(screen.querySelector('.badge').textContent, () => again.click());
@@ -382,6 +391,7 @@
       times,
       hinted,
       hintLen,
+      stoppedFirst,
     );
   });
 })();

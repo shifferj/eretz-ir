@@ -101,7 +101,7 @@
   function offer(letter, done) {
     pending = null;
     box.hidden = false;
-    box.innerHTML = `<div class="card"><p class="gift">🎁</p><h2>שאלת בונוס?</h2><p>נכון: עד 20 נקודות נוספות. טעות או בלי תשובה: 10 פחות.</p>
+    box.innerHTML = `<div class="card"><p class="gift">🎁</p><h2>שאלת בונוס?</h2><p>נכון: עד ${window.SCORING_CONFIG.tiers[3]} נקודות נוספות. טעות או בלי תשובה: ${-window.SCORING_CONFIG.bonusMiss} פחות.</p>
       <div class="row"><button type="button" class="yes">כן, תביא!</button><button type="button" class="no">לא, לתוצאות</button></div></div>`;
     box.querySelector('.no').addEventListener('click', () => close(done));
     box.querySelector('.yes').addEventListener('click', () => ask(letter, done));
@@ -151,5 +151,6 @@
     return answer;
   }
 
-  window.Bonus = { MISS: -10, offer, take, isBonus, playable, rule, askOnly, kindOf, KINDS, index, cancel: () => close() };
+  window.Bonus = { MISS: window.SCORING_CONFIG.bonusMiss, // the number lives in scoring-config.js
+     offer, take, isBonus, playable, rule, askOnly, kindOf, KINDS, index, cancel: () => close() };
 })();

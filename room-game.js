@@ -11,6 +11,8 @@
 
   // rows of one player: [{ w: word, k: cleaned word, p: points by rarity (0 if wrong), t: second written }]
   // answers: { uid: { rows } }, stops: { uid: time }
+  const R = (typeof window !== 'undefined' ? window.SCORING_CONFIG : require('./scoring-config.js')).room;
+  const C = typeof window !== 'undefined' ? window.SCORING_CONFIG : require('./scoring-config.js');
   function scoreRound(categories, answers, stops = {}) {
     const ids = Object.keys(answers);
     const result = Object.fromEntries(ids.map((id) => [id, { cells: [], total: 0 }]));
@@ -21,20 +23,21 @@
         : null;
       const tie = fastest && valid.filter((id) => answers[id].rows[i].t === answers[fastest].rows[i].t).length > 1;
       ids.forEach((id) => {
-        const row = answers[id].rows?.[i] || { w: '', p: 0 };
-        const cell = { word: row.w || '', points: 0, tags: [], kind: 'zero' };
+        const row = answers[id].rows?.[i] || { w: '', p: 0, f: 'empty' };
+        // a failed row costs the full penalty of a room: 'f' says how it failed
+        const cell = { word: row.w || '', points: row.p > 0 ? 0 : R[row.f || 'empty'] ?? 0, tags: [], kind: 'zero' };
         if (row.p > 0) {
           const shared = valid.some((other) => other !== id && answers[other].rows[i].k === row.k);
           cell.points = shared ? Math.ceil(row.p / 2) : row.p;
           cell.kind = shared ? 'shared' : 'full';
           if (shared) cell.tags.push('משותפת');
           if (valid.length === 1 && ids.length > 1) {
-            cell.points += 5;
-            cell.tags.push('🏝️ לבד בשטח +5');
+            cell.points += R.alone;
+            cell.tags.push(`🏝️ לבד בשטח +${R.alone}`);
           }
           if (id === fastest && !tie) {
-            cell.points += 3;
-            cell.tags.push('⚡ הכי מהיר +3');
+            cell.points += R.fastest;
+            cell.tags.push(`⚡ הכי מהיר +${R.fastest}`);
           }
         } else if (row.why) {
           cell.tags.push(row.why);
@@ -43,12 +46,12 @@
         result[id].total += cell.points;
       });
     });
-    // the first "סטופ!": clean gives 10, with a wrong answer costs 5
+    // the first "סטופ!": a clean table earns, a wrong or empty row costs
     const first = Object.entries(stops).filter(([id]) => result[id]).sort((a, b) => a[1] - b[1])[0];
     if (first) {
       const [id] = first;
       const clean = categories.every((_, i) => answers[id].rows?.[i]?.p > 0);
-      result[id].stop = clean ? 10 : -5;
+      result[id].stop = clean ? R.stopClean : R.stopWrong;
       result[id].total += result[id].stop;
     }
     return result;
@@ -163,14 +166,15 @@
   // ---------- answers: judged on the phone that wrote them ----------
 
   async function judgeRow(word, letter, category) {
-    const found = word ? window.Scoring.judge(word, letter, category) : { points: 0, why: 'לא מולא' };
+    const found = word ? window.Scoring.judge(word, letter, category) : { points: 0, fail: 'empty', why: 'לא מולא' };
     let points = Math.max(0, found.points || 0);
     let why = found.why || '';
+    let fail = found.fail || (points > 0 ? '' : 'wrong'); // how a row that earns nothing failed
     if (found.suggest && !found.unknown) {
-      // a spelling slip ("התכוונת ל...?") counts, 5 points less: there is no time to ask in a room
+      // a spelling slip ("התכוונת ל...?") counts, a point less: there is no time to ask in a room
       const meant = window.Scoring.judge(found.suggest, letter, category);
-      points = Math.max(0, (meant.points || 0) - 5);
-      why = points ? `טעות כתיב, פחות 5` : found.why;
+      points = Math.max(0, (meant.points || 0) + C.typo);
+      why = points ? `טעות כתיב, ${C.typo}` : found.why;
     } else if (found.unknown) {
       // a word the game does not know: the AI decides, as in a game against Liam
       try {
@@ -178,14 +182,17 @@
           window.checkWord(word, window.CATEGORIES[category]),
           new Promise((done) => setTimeout(() => done(null), 8000)),
         ]);
-        if (typeof answer === 'number') points = [0, 10, 15, 20][answer] || 10;
-        else if (answer === true) points = 10;
-        why = points ? '' : `לא זוהה כ${window.CATEGORIES[category]}`;
+        if (typeof answer === 'number') points = C.tiers[answer] || C.tiers[C.approvedTier];
+        else if (answer === true) points = C.tiers[C.approvedTier];
+        else if (answer === 'none') fail = 'gibberish';
+        fail = points ? '' : fail === 'gibberish' ? fail : 'wrong'; // judge silent or a real word of another category: wrong
+        why = points ? '' : fail === 'gibberish' ? 'המילה לא קיימת' : `לא זוהה כ${window.CATEGORIES[category]}`;
       } catch {
         why = 'לא נבדק';
+        fail = 'wrong';
       }
     }
-    return { w: word, k: word ? window.Scoring.clean(word) : '', p: points, why };
+    return { w: word, k: word ? window.Scoring.clean(word) : '', p: points, f: points ? '' : fail || 'wrong', why };
   }
 
   async function sendAnswers(round) {
@@ -233,7 +240,7 @@
     title.textContent = n === ROUNDS ? 'סוף המשחק!' : `סיבוב ${n} מתוך ${ROUNDS}`;
     state.textContent = `האות ${g.letter || ''}`;
     totals.innerHTML = ranked.map((r, place) =>
-      `<li class="${r.id === me.id ? 'me' : ''}"><span class="place">${place + 1}</span>${face(r.p)}<span class="nm">${safe(r.p.name)}${r.stop ? `<small>${r.stop > 0 ? 'סטופ נקי +10' : 'סטופ עם טעות −5'}</small>` : ''}</span><span class="add">+${r.round}</span><b>${r.total}</b></li>`).join('');
+      `<li class="${r.id === me.id ? 'me' : ''}"><span class="place">${place + 1}</span>${face(r.p)}<span class="nm">${safe(r.p.name)}${r.stop ? `<small>${r.stop > 0 ? `סטופ נקי +${r.stop}` : `סטופ עם טעות −${-r.stop}`}</small>` : ''}</span><span class="add">${r.round > 0 ? '+' : ''}${r.round}</span><b>${r.total}</b></li>`).join('');
     table.innerHTML = g.cats.map((category, i) => `<section><h3>${safe(window.CATEGORIES[category])}</h3><ul>${
       players().map(([id, p]) => {
         const cell = scored[id].cells[i];

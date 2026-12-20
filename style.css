@@ -552,6 +552,8 @@ body:has(#round:not([hidden])) { background: #14131A; }
 #round .answers { gap: 15px; padding: 6px 8px 14px; margin: 0 -8px; }
 #round .answers label { border-radius: 18px; padding: 0 14px 0 8px; }
 #round .answers label.empty { --face: #FFC400; --side: #B97F00; --light: #FFE995; }
+/* the word does not start with the letter of the round: orange, different from the green of a filled row */
+#round .answers label.wrongstart { --face: #FF8A1F; --side: #B85A00; --light: #FFC48A; }
 #round .answers label:focus-within { flex-grow: 1.3; background: var(--face); box-shadow: 0 8px 0 var(--side), inset 0 4px 0 var(--light), 0 0 0 4px #14131A, 0 0 0 7px #fff; }
 #round .answers span { font-weight: 600; opacity: .72; }
 #round .answers input { color: #14131A; font-weight: 700; }
