@@ -5,8 +5,9 @@
   const EMPTY = -5; // an unfilled category costs points
   const TIER_NAMES = ['', 'שכיח', 'רגיל', 'נדיר!'];
 
-  const strip = (word) => word.replace(/[\s'"׳״’‘”“\-–־.]/g, '').replace(/יי/g, 'י').replace(/וו/g, 'ו')
-    .replace(/[ךםןףץ]/g, (end) => 'כמנפצ'['ךםןףץ'.indexOf(end)]);
+  // the one place where final letters become plain ones: ם→מ, ן→נ, ץ→צ, ף→פ, ך→כ (every letter check in the game goes through it)
+  const norm = (text) => String(text).replace(/[ךםןףץ]/g, (end) => 'כמנפצ'['ךםןףץ'.indexOf(end)]);
+  const strip = (word) => norm(word.replace(/[\s'"׳״’‘”“\-–־.]/g, '').replace(/יי/g, 'י').replace(/וו/g, 'ו'));
   const clean = (word) => {
     const alias = Object.entries(window.ALIASES ?? {}).find(([other]) => strip(other) === strip(word));
     return strip(alias ? alias[1] : word);
@@ -180,7 +181,7 @@
   }
 
   // One objection per answer, checked on Wikipedia. When Wikipedia cannot be asked, the player decides.
-  const options = { wait: 8000 }; // longest a check may take, in ms
+  const options = { wait: 8000, lockWait: 5000 }; // longest a check may take, and longest the results wait for the AI before they show, in ms
   let generation = 0; // changes with every new results screen, so a late answer never touches a newer round
   let onChange = () => {};
 
@@ -224,7 +225,7 @@
     const mine = row.mine;
     const round = generation;
     row.state = 'checking';
-    onChange();
+    onChange(row);
     let found = null;
     try {
       found = await asked(row.mine.word, row.name);
@@ -232,7 +233,7 @@
     // the game moved on, or the word was fixed meanwhile: this answer no longer counts for anything
     if (round !== generation || row.mine !== mine) return;
     settle(row, found);
-    onChange();
+    onChange(row);
   }
 
   // The player may question Liam's word. Wikipedia decides: a word that does not fit the category loses its points.
@@ -241,7 +242,7 @@
     const his = row.his;
     const round = generation;
     row.hisState = 'checking';
-    onChange();
+    onChange(row);
     let found = null;
     try {
       found = await asked(his.word, row.name);
@@ -256,10 +257,10 @@
     } else {
       row.hisNote = `לא הצלחנו לבדוק, הנקודות של ${window.Rivals.current().name} נשארות.`;
     }
-    onChange();
+    onChange(row);
   }
 
-  window.Scoring = { judge, clean, play, speedBonus, hint, settle, confirmRow, objectRow, challengeLiam, options, newRound: () => generation++, onChange: (fn) => (onChange = fn) };
+  window.Scoring = { norm, judge, clean, play, speedBonus, hint, settle, confirmRow, objectRow, challengeLiam, options, newRound: () => generation++, onChange: (fn) => (onChange = fn) };
   if (typeof document === 'undefined') return;
 
   const screen = document.querySelector('#results');
@@ -291,6 +292,42 @@
 
   let rows = [];
   let scores = { mine: 0, his: 0 };
+
+  // The score is locked before the screen shows and nothing changes it after, except an appeal or a late check:
+  // that opens it, recounts, locks it again and says so on the screen ("+15 אחרי ערעור").
+  let locked = false;
+  let change = { appeal: { mine: 0, his: 0 }, check: { mine: 0, his: 0 } };
+  const delta = document.createElement('p');
+  delta.className = 'delta';
+  delta.setAttribute('role', 'status');
+  delta.hidden = true;
+  delta.style.cssText = 'margin:.2em 0;font-weight:700;text-align:center';
+  total.after(delta);
+  function lockScore() {
+    locked = true;
+    window.scoreLocked = true;
+    window.dispatchEvent(new CustomEvent('scoreLocked', { detail: { ...scores, round: window.Match.round() } }));
+  }
+  // kind: 'appeal' when the player acted, 'check' when a late answer of the AI came by itself
+  function rescore(kind = 'appeal') {
+    const before = scores;
+    locked = false;
+    window.scoreLocked = false;
+    summary();
+    if (scores.mine !== before.mine || scores.his !== before.his) {
+      change[kind].mine += scores.mine - before.mine;
+      change[kind].his += scores.his - before.his;
+      const rival = window.Rivals.current();
+      const parts = [];
+      for (const [k, label] of [['check', 'אחרי בדיקה'], ['appeal', 'אחרי ערעור']]) {
+        if (change[k].mine) parts.push(`${signed(change[k].mine)} ${label}`);
+        if (change[k].his) parts.push(`${rival.name} ${signed(change[k].his)} ${label}`);
+      }
+      delta.textContent = parts.join(' · ');
+      delta.hidden = !parts.length;
+    }
+    lockScore();
+  }
 
   // only the player gets the speed bonus: the rivals play without it
   // a hint is a gamble: 3 off for every opened letter and no speed bonus when it works, -10 when it does not
@@ -487,11 +524,11 @@
           mineTools.append(tool(label, () => {
             confirmRow(row, yes);
             draw(false);
-            summary();
+            rescore();
           }, 'object'));
         }
       } else if (row.mine.unknown) {
-        mineTools.append(tool(row.state === 'checking' ? 'בודק...' : 'מתנגד!', () => objectRow(row), 'object', Boolean(row.state)));
+        mineTools.append(tool(row.state === 'checking' ? 'בבדיקה...' : 'מתנגד!', () => objectRow(row), 'object', Boolean(row.state)));
       }
       // a hint that did not help: the computer's word, in red, so it is clear who gave it and that it earns nothing
       if (row.hinted && row.hintWord && !(row.mine.points > 0)) {
@@ -514,7 +551,7 @@
           const points = Math.max(0, right.points - 5);
           row.mine = { ...right, word: row.mine.word, fixed: wanted, points, why: `${right.why}, פחות 5 על טעות כתיב` };
           draw(false);
-          summary();
+          rescore();
         }, 'suggest'));
       }
       // Liam's word: what is it, and is it right?
@@ -533,17 +570,23 @@
   }
 
   // a check changes the table and holds the way to the next round for a few seconds at most
-  window.Scoring.onChange(() => {
+  window.Scoring.onChange((row) => {
     next.disabled = rows.some((row) => row.state === 'checking' || row.hisState === 'checking');
+    if (!locked) return; // before the lock nothing is drawn: the screen is not shown yet
     draw(false);
-    summary();
+    rescore(row?.auto ? 'check' : 'appeal');
   });
 
   window.showResults = (letter, picked, answers, liamCount, written, hinted, hintLen = []) => {
     rows = play(letter, picked, answers, liamCount);
     currentLetter = letter;
     counted = false;
+    locked = false;
+    window.scoreLocked = false;
+    change = { appeal: { mine: 0, his: 0 }, check: { mine: 0, his: 0 } };
+    delta.hidden = true;
     window.Scoring.newRound();
+    const mine = generation;
     next.disabled = false;
     rows.forEach((row, i) => {
       row.bonus = speedBonus(written[i] ?? Infinity);
@@ -561,13 +604,23 @@
       window.Unknown?.add({ id: row.unknownId, word: row.mine.word, category: row.name, letter });
     });
     screen.querySelector('h1').textContent = `תוצאות, האות ${letter}`;
+    // the game learns: with the AI on, every answer it does not know is checked at once, without a tap.
+    // The score waits for these checks, at most lockWait; an answer still out then shows "בבדיקה", not as a miss.
+    const checks = window.aiCheck?.on ? rows.filter((row) => row.mine.unknown).map((row) => { row.auto = true; return window.Scoring.objectRow(row); }) : [];
+    const patience = checks.length ? new Promise((resolve) => setTimeout(resolve, options.lockWait)) : null;
+    (patience ? Promise.race([Promise.all(checks), patience]) : Promise.resolve()).then(() => {
+      if (mine !== generation) return; // a newer round already took the screen
+      reveal(letter, written);
+    });
+  };
+
+  function reveal(letter, written) {
     draw(true);
     summary();
+    lockScore();
     show('results');
     scroll.scrollTop = 0;
     bar();
-    // the game learns: with the AI on, every answer it does not know is checked at once, without a tap
-    if (window.aiCheck?.on) rows.forEach((row) => row.mine.unknown && window.Scoring.objectRow(row));
 
     // the comment box comes once, at the end of a match, and only when results are collected
     const feedback = screen.querySelector('.feedback');
@@ -589,7 +642,7 @@
         second: written[i] === undefined ? '' : Math.round(written[i]), hint: row.hinted,
       })),
     });
-  };
+  }
 
   // the rating: the face goes to the comments sheet at once, then the comment box opens right under it, for words if they want
   screen.querySelector('.rate').addEventListener('click', (event) => {
