@@ -84,7 +84,7 @@
       stopLogo = window.CityPlanet.mount(box);
     } catch {
       stopLogo = null;
-      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=36" alt="">';
+      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=37" alt="">';
     }
   }
   function hideLogo() {
@@ -161,7 +161,7 @@
   // the table and Liam's dots are rebuilt for every round
   function build() {
     picked = window.Picked.list();
-    seconds = inRoom() ? window.RoomPlay.seconds : window.Picked.seconds();
+    seconds = inRoom() ? window.RoomPlay.seconds : window.DEV?.seconds || window.Picked.seconds(); // DEV: dev.js, a short clock
     list.replaceChildren(...picked.map((category, i) => {
       const row = document.createElement('label');
       row.innerHTML = `<span${window.CATEGORIES[category].length > 10 ? ' class="long"' : ''}>${window.CATEGORIES[category]}</span>
@@ -184,7 +184,7 @@
   let audio = null;
 
   function beep() {
-    if (!audio) return;
+    if (!audio || window.Sound?.muted) return;
     const osc = audio.createOscillator();
     const gain = audio.createGain();
     osc.frequency.value = 660;
@@ -375,13 +375,16 @@
     const answers = inputs.map((input) => (filled(input) ? input.value : ''));
     let rows = picked;
     let times = written;
-    // the bonus answer is one more row, only for the player, with no speed bonus
+    // the bonus answer is one more row (a category kind: one row for each word), only for the player, with no speed bonus
     const bonus = window.Bonus?.take();
     if (bonus) {
-      rows = [...picked, bonus.category];
-      answers.push(bonus.text);
+      const words = bonus.words.length ? bonus.words : ['']; // no answer is a row too
+      rows = [...picked, ...words.map(() => bonus.category)];
       times = [...written];
-      times[picked.length] = 999;
+      words.forEach((word, k) => {
+        answers.push(word);
+        times[picked.length + k] = 999;
+      });
     }
     window.showResults(
       screen.querySelector('.badge').textContent,

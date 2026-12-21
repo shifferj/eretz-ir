@@ -260,5 +260,5 @@
 
   // came by the group's link
   const fromLink = cleanId(new URLSearchParams(location.search).get('group'));
-  if (fromLink && !new URLSearchParams(location.search).get('room')) setTimeout(() => openGroup(fromLink), 400);
+  if (fromLink && !window.BETA_HIDE_ROOMS && !new URLSearchParams(location.search).get('room')) setTimeout(() => openGroup(fromLink), 400);
 })();

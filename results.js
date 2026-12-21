@@ -178,7 +178,7 @@
   };
 
   function play(letter, picked, answers, liamCount) {
-    return picked.map((category, i) => {
+    const result = picked.map((category, i) => {
       const mine = { word: answers[i].trim(), ...judge(answers[i], letter, category) };
       if (mine.fail) mine.points = penaltyOf(mine.fail); // only the player pays: the rival's misses cost him nothing
       // the rival's word comes from his own card (rivals.js)
@@ -196,6 +196,22 @@
       }
       return { name: window.CATEGORIES[category], category, letter, mine, his };
     });
+    // a bonus of a category kind: all its words are one group (the best scores in full, the others a little; see worth)
+    const group = result.filter((row) => window.Bonus?.multi?.(row.category));
+    if (group.length) {
+      const used = new Set(result.filter((row) => !group.includes(row)).map((row) => clean(row.mine.word)).filter(Boolean));
+      const inBonus = new Set();
+      group.forEach((row) => {
+        row.group = group;
+        const key = clean(row.mine.word);
+        if (!key) return;
+        // a word already written in the round, or added twice in the bonus, is worth nothing
+        if (used.has(key)) row.mine = { word: row.mine.word, mark: '✗', points: 0, why: 'כבר כתבתם את זה בסיבוב' };
+        else if (inBonus.has(key)) row.mine = { word: row.mine.word, mark: '✗', points: 0, why: 'מילה שכבר הוספתם' };
+        inBonus.add(key);
+      });
+    }
+    return result;
   }
 
   // One objection per answer, checked on Wikipedia. When Wikipedia cannot be asked, the player decides.
@@ -359,12 +375,44 @@
   // only the player gets the speed bonus: the rivals play without it
   // a hint is a gamble: points off for every opened letter and no speed bonus when it works, a fixed penalty when it does not (scoring-config.js)
   // stopBonus: the player stopped the round first, so every valid field earns a little more
-  const worth = ({ mine, bonus, hinted, hintCost, stopBonus = 0 }) => {
+  // a bonus of a category kind (row.group): the valid word with the most points scores in full, each other valid word adds a little,
+  // a word that is not valid costs nothing, and the group costs the bonus penalty once, only when it has no valid word at all
+  const groupParts = (row) => {
+    const valid = row.group.filter((r) => r.mine.points > 0).sort((a, b) => b.mine.points - a.mine.points);
+    const checking = row.group.some((r) => r.state === 'checking');
+    // a word the judge turned down is worth 0, never a penalty (as before); the penalty is for a bonus with nothing valid and
+    // nothing judged: no answer, or only words that break the game's own rule
+    const judged = row.group.some((r) => r.state === 'done' || r.state === 'confirm');
+    const top = valid[0] || null;
+    const penalty = !valid.length && !checking && !judged && row === row.group[0];
+    return { valid, top, penalty, checking };
+  };
+  const groupWorth = (row) => {
+    const { top, penalty } = groupParts(row);
+    if (!(row.mine.points > 0)) return penalty ? window.Bonus.MISS : 0;
+    return row === top ? row.mine.points : C.bonusExtraWord;
+  };
+  // "3 מילים: 20+1+1": the best word first (the numbers stay left to right inside the Hebrew line; the text is all ours)
+  const groupLine = (row) => {
+    const { valid, checking } = groupParts(row);
+    const nums = (text) => `<bdi dir="ltr">${text}</bdi>`;
+    if (!valid.length) return checking ? 'בודקים את המילים...' : `אין מילה תקינה: ${nums(signed(groupWorth(row.group[0])))}`;
+    const parts = valid.map((r, k) => (k === 0 ? r.mine.points : C.bonusExtraWord));
+    return valid.length === 1 ? `מילה אחת: ${nums(parts[0])}` : `${valid.length} מילים: ${nums(parts.join('+'))}`;
+  };
+  const worth = (row) => {
+    const { mine, bonus, hinted, hintCost, stopBonus = 0 } = row;
+    if (row.group) return groupWorth(row);
     if (hinted) return mine.points > 0 ? mine.points - hintCost + stopBonus : C.hint.fail;
     return mine.points > 0 ? mine.points + bonus + stopBonus : mine.points;
   };
-  // why the points: one line for each part, and together they make the number in the corner
-  const reasons = ({ mine, bonus, hinted, hintCost, stopBonus = 0 }) => {
+  const reasons = (row) => {
+    const { mine, bonus, hinted, hintCost, stopBonus = 0 } = row;
+    if (row.group) {
+      const { top, penalty } = groupParts(row);
+      if (mine.points > 0) return [[row === top ? mine.why : `${mine.why}, מילה נוספת`, groupWorth(row)]];
+      return [[mine.why, penalty ? window.Bonus.MISS : 0]];
+    }
     if (hinted && !(mine.points > 0)) return [...(mine.word ? [[mine.why, 0]] : []), ['הרמז לא הצליח', C.hint.fail]];
     const lines = [[mine.why, mine.points]];
     if (hinted) lines.push(['רמז', -hintCost]);
@@ -373,7 +421,6 @@
     return lines;
   };
   const signed = (points) => (points > 0 ? `+${points}` : String(points));
-
   const cell = (who, points, lines) => `
     <div class="cell ${who}">
       <div class="word"><b></b><span class="stamp${points > 0 ? ' good' : ''}">${signed(points)}</span></div>
@@ -385,6 +432,7 @@
   // one line per outcome, never the same line twice in a row, and it stays put while the screen redraws
   let said = null; // {round, outcome, text}
   let matchOutcome = ''; // the whole match, after the last round: won, lost or even
+  let matchSum = null; // the final score of the match, for the share message: {mine, his}
   function saying(outcome) {
     const rival = window.Rivals.current();
     if (said && said.round === generation && said.outcome === outcome && said.rival === rival.id) return said.text;
@@ -419,7 +467,9 @@
       // the win that opens him: the opening line, in place of the verdict
       if (won) verdict.textContent = '';
       text.textContent = won ? doorTo.unlockText : '';
-      go.innerHTML = rivalButton(doorTo, doorTo.cta || `שחקו מול ${doorTo.name}`);
+      // the first time, when her song comes before the game: a microphone on the button
+      const song = hasClip(doorTo.unlockClip) && !window.Rivals.isOpen(doorTo.id) ? '🎤 ' : '';
+      go.innerHTML = rivalButton(doorTo, song + (doorTo.cta || `שחקו מול ${doorTo.name}`));
     }
     text.hidden = !(doorTo && won);
     if (!locked.hidden) locked.textContent = `🔒 ${after.name} ${window.Rivals.g(after, 'נפתח', 'נפתחת')} אחרי ניצחון על ${rival.name} במשחק שלם`;
@@ -428,16 +478,108 @@
   // the rival's face in a circle, the size of the player's face on the score button
   const rivalButton = (card, label) =>
     `<span class="ico rival-${card.id}" aria-hidden="true"><img src="${card.media.win.still}" alt=""></span><span>${label}</span>`;
+  // her song, full screen, once: when a rival with an unlockClip opens for the first time
+  function playSong(clip, done) {
+    const box = document.createElement('div');
+    box.className = 'song';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', clip.label || 'השיר');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    box.innerHTML = `<div class="song-media"><img class="song-still" src="${clip.poster}" alt="">
+      <video class="song-video" src="${clip.video}" poster="${clip.poster}" loop playsinline preload="auto" hidden></video></div>
+      <button class="song-sound" type="button" hidden aria-label="השתקה">🔊</button>
+      <div class="song-ui"><p class="song-say" hidden></p>
+      <button class="song-play" type="button" hidden>▶ לשמוע את השיר</button>
+      <button class="song-skip" type="button">ישר למשחק ⏭</button></div>`;
+    const video = box.querySelector('video');
+    const play = box.querySelector('.song-play');
+    const sound = box.querySelector('.song-sound');
+    const say = box.querySelector('.song-say');
+    // 🔊 when the song has sound, 🔇 when it is muted
+    // it is the same switch as the speaker button of the game (sound.js), so the choice stays
+    const heard = () => !window.Sound?.muted;
+    const icon = () => {
+      video.muted = !heard();
+      sound.textContent = heard() ? '🔊' : '🔇';
+      sound.setAttribute('aria-label', heard() ? 'להשתיק את כל הצלילים' : 'להפעיל צלילים');
+    };
+    const unwatch = window.Sound?.onChange(icon);
+    // nothing behind the layer takes the keyboard or a tap while it is open
+    const shut = [...document.body.children].filter((el) => el !== box && !el.inert);
+    shut.forEach((el) => { el.inert = true; });
+    let wait = 0;
+    const keys = (event) => {
+      if (event.key === 'Escape') { event.preventDefault(); finish(); }
+      else if ((event.key === ' ' || event.key === 'Enter') && !event.target.closest?.('.song button')) { event.preventDefault(); finish(); }
+      else if (event.key === 'Tab') { // stays inside the layer
+        const buttons = [...box.querySelectorAll('button')].filter((b) => !b.hidden);
+        const at = buttons.indexOf(document.activeElement);
+        const to = event.shiftKey ? (at <= 0 ? buttons.length - 1 : at - 1) : (at === buttons.length - 1 ? 0 : at + 1);
+        event.preventDefault();
+        buttons[to]?.focus();
+      }
+    };
+    const finish = () => {
+      clearTimeout(wait);
+      document.removeEventListener('keydown', keys, true);
+      unwatch?.();
+      video.pause(); video.removeAttribute('src'); video.load();
+      box.remove();
+      shut.forEach((el) => { el.inert = false; });
+      done();
+    };
+    const start = () => {
+      clearTimeout(wait);
+      say.hidden = true;
+      video.hidden = false;
+      play.hidden = true;
+      video.currentTime = 0;
+      video.muted = !heard();
+      box.querySelector('.song-skip').focus();
+      return video.play().then(() => { box.classList.add('playing'); sound.hidden = false; icon(); }).catch(() => {
+        video.hidden = true; // blocked (sound): the picture and a button to press
+        play.hidden = false;
+      });
+    };
+    box.querySelector('.song-skip').addEventListener('click', finish);
+    play.addEventListener('click', start);
+    sound.addEventListener('click', () => window.Sound?.toggle());
+    document.addEventListener('keydown', keys, true);
+    document.body.appendChild(box);
+    say.textContent = clip.say || '';
+    say.hidden = !clip.say;
+    if (calm) play.hidden = false; // reduced motion: only the picture, the line and the buttons, until asked
+    else wait = setTimeout(start, clip.say ? 2000 : 0); // the picture and her line for 2 seconds, then the song
+    box.querySelector('.song-skip').focus();
+  }
+  // a clip marked ready:false has no files yet (Uzi's): no layer, the match starts at once
+  const hasClip = (clip) => Boolean(clip) && clip.ready !== false;
+  window.Results = { playSong, hasClip }; // for dev.js
   function playAgainst(card) {
     if (!card) return;
+    if (hasClip(card.unlockClip) && !window.Rivals.isOpen(card.id)) {
+      playSong(card.unlockClip, () => start(card));
+      return;
+    }
+    start(card);
+  }
+  function start(card) {
     countRound();
-    window.Rivals.unlock(card.id);
-    window.Rivals.use(card.id);
+    if (window.DEV) window.Rivals.preview(card.id); // developer mode: nothing is saved
+    else {
+      window.Rivals.unlock(card.id);
+      window.Rivals.use(card.id);
+    }
     window.Match.start();
   }
+  screen.querySelector('.to-detail').addEventListener('click', () => {
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    screen.querySelector('.rows').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+  });
   screen.querySelector('.unlock-go').addEventListener('click', () => playAgainst(doorTo));
   screen.querySelector('.switch').addEventListener('click', () => playAgainst(switchTo));
 
+  let outcomeNow = 'even';
   function summary() {
     // the penalty never pushes a round below zero
     const add = (values) => Math.max(0, values.reduce((sum, points) => sum + points, 0));
@@ -458,11 +600,13 @@
     const { won, lost, even } = rival.verdict;
     verdict.textContent = !last ? '' : a > b ? won : a < b ? lost : even;
     matchOutcome = !last ? '' : a > b ? 'won' : a < b ? 'lost' : 'even';
+    matchSum = last ? { mine: sum.mine, his: sum.his } : null;
     rivalDoors(last, rival);
     window.LiamMood?.set(b > a ? 'win' : 'sulk'); // only the score decides, so the clip and the text agree
     const says = screen.querySelector('.says');
+    outcomeNow = b > a ? 'win' : b < a ? 'lose' : 'even'; // from the rival's side: win = he wins the round (the match, in the last round)
     if (says) {
-      const outcome = b > a ? 'win' : b < a ? 'lose' : 'even';
+      const outcome = outcomeNow;
       const text = saying(outcome);
       says.textContent = text;
       says.setAttribute('aria-label', `${rival.name}: ${text}`);
@@ -480,7 +624,6 @@
     const tome = screen.querySelector('.tome');
     tome.hidden = !(last && window.Profile);
     if (!tome.hidden) {
-      tome.querySelector('.face-me').innerHTML = window.Profile.avatarHtml?.() || '';
       const name = window.Profile.me?.().name;
       tome.querySelector('.tome-label').textContent = `${name ? `${name}, ` : ''}לדף הניקוד והסטטיסטיקה`;
     }
@@ -529,6 +672,18 @@
       const mineLines = reasons(row);
       const hisLines = [[row.his.why, row.his.points]];
       item.innerHTML = `<h2>${window.Bonus?.isBonus(row.category) ? '🎁 בונוס: ' : ''}${row.name}</h2><div class="pair">${cell('mine', worth(row), mineLines)}${cell('his', row.his.points, hisLines)}</div>`;
+      if (row.group) {
+        // the words of a category bonus: one heading and one sum for all of them, each word with its ✓ or ✗
+        item.classList.add('bgroup');
+        if (row === row.group[0]) {
+          const sum = document.createElement('p');
+          sum.className = 'bsum';
+          sum.innerHTML = groupLine(row);
+          item.querySelector('h2').after(sum);
+        } else {
+          item.querySelector('h2').remove();
+        }
+      }
       const [mineCell, hisCell] = item.querySelectorAll('.cell');
       const mineTools = mineCell.querySelector('.tools');
       // the colour tells the story: green scored, yellow waits for you, dark is nothing
@@ -539,7 +694,7 @@
       const hisTools = hisCell.querySelector('.tools');
       // typed text goes in as text, never as markup
       const words = item.querySelectorAll('b');
-      words[0].textContent = row.mine.word || 'ריק';
+      words[0].textContent = row.group ? `${row.mine.points > 0 ? '✓' : row.mine.unknown && row.state !== 'done' ? '…' : '✗'} ${row.mine.word || 'ריק'}` : row.mine.word || 'ריק';
       words[1].textContent = row.his.word || 'ריק';
       words.forEach((word) => word.classList.toggle('long', word.textContent.split(/[\s-]/).some((part) => part.length > 7)));
       [...mineLines, ...hisLines].forEach(([text], k) => { item.querySelectorAll('.why span')[k].textContent = text; });
@@ -645,13 +800,66 @@
     });
   };
 
+  // ---- the reveal: a drumroll, then the rival's sound as his clip starts (rivals.js, sounds), once per round ----
+  // The score is locked at once; only what the screen shows waits. A tap, or the speaker button, ends the wait.
+  const SFX = { drum: 'sounds/sfx/drumroll.mp3', win: 'sounds/sfx/player-win.mp3', lose: 'sounds/sfx/player-lose.mp3' };
+  let seq = 0; // the reveal that is running; a newer one, or leaving the screen, ends an older one
+  let soundedFor = -1; // the round (generation) whose sounds already played
+  const allSounds = () => [SFX.drum, SFX.win, SFX.lose, ...Object.values(window.Rivals.cards).flatMap((card) => Object.values(card.sounds || {}))];
+  document.addEventListener('pointerdown', () => window.Sfx?.preload(allSounds()), { once: true, capture: true }); // after the first touch the sounds are loaded
+  new MutationObserver(() => {
+    if (!screen.hidden) return;
+    seq++;
+    screen.classList.remove('suspense');
+    window.Sfx?.stop();
+  }).observe(screen, { attributes: true, attributeFilter: ['hidden'] });
+
+  function revealSounds(token) {
+    const sfx = window.Sfx;
+    const alive = () => token === seq && !screen.hidden;
+    if (!sfx || soundedFor === generation) return;
+    soundedFor = generation;
+    const last = window.Match.round() === window.Match.rounds;
+    const rival = window.Rivals.current();
+    sfx.play(rival.sounds?.[outcomeNow]).then(() => {
+      if (!alive() || !last) return;
+      if (matchOutcome === 'won') sfx.play(SFX.win);
+      else if (matchOutcome === 'lost') sfx.play(SFX.lose);
+    });
+  }
+
   function reveal(letter, written) {
+    const sfx = window.Sfx;
+    const token = ++seq;
+    // the drumroll, when it can play now (sound on, loaded); otherwise the results show at once
+    const suspense = Boolean(sfx?.ready(SFX.drum)) && soundedFor !== generation;
+    if (suspense) {
+      window.LiamMood?.hold();
+      screen.classList.add('suspense');
+    }
     draw(true);
     summary();
     lockScore();
     show('results');
     scroll.scrollTop = 0;
     bar();
+    if (suspense) {
+      const ended = new Promise((resolve) => {
+        const skip = () => { document.removeEventListener('pointerdown', skip, true); document.removeEventListener('keydown', skip, true); resolve(); };
+        document.addEventListener('pointerdown', skip, true);
+        document.addEventListener('keydown', skip, true);
+        sfx.play(SFX.drum).then(skip); // ends by itself, or when it is stopped (the speaker button)
+      });
+      ended.then(() => {
+        sfx.stop();
+        if (token !== seq || screen.hidden) return;
+        screen.classList.remove('suspense');
+        window.LiamMood?.release();
+        revealSounds(token);
+      });
+    } else {
+      revealSounds(token);
+    }
 
     // the comment box comes once, at the end of a match, and only when results are collected
     const feedback = screen.querySelector('.feedback');
@@ -691,10 +899,11 @@
   });
   // share the game: the phone's own share sheet, or WhatsApp where there is none
   screen.querySelector('.sharegame').addEventListener('click', () => {
-    const url = 'https://shifferj.github.io/eretz-ir/';
+    const url = 'https://eretzir.app/?ref=wa'; // ref: so the count shows who came from a share
     const share = window.Rivals.current().share;
     const line = share[matchOutcome] || share.even;
-    const text = `${line} בוא תנסה:`;
+    const score = matchSum ? ` התוצאה: ${matchSum.mine} מול ${matchSum.his}.` : '';
+    const text = `${line}${score} בוא תנסה:`;
     if (navigator.share) navigator.share({ text, url }).catch(() => {});
     else window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, '_blank', 'noopener');
   });
@@ -720,7 +929,7 @@
       window.Profile?.endGame({ won, rival: window.Rivals.current().id });
       // a whole match won: the next rival is open from now on, on this phone
       const after = window.Rivals.nextAfter(window.Rivals.current().id);
-      if (won && after) window.Rivals.unlock(after.id);
+      if (won && after && !window.DEV) window.Rivals.unlock(after.id); // developer mode saves nothing
     }
   }
   next.addEventListener('click', () => {

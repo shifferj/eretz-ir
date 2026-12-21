@@ -12,6 +12,21 @@
   const screen = document.querySelector('#room');
   const button = document.querySelector('#homeBottom .friendsbtn');
   if (!screen || !button) return;
+  // beta: the button shows, grey, "soon"; a tap says so, and no room opens (index.html: BETA_HIDE_ROOMS)
+  if (window.BETA_HIDE_ROOMS) {
+    button.hidden = false;
+    button.classList.add('soon');
+    button.textContent = 'בקרוב 🔜';
+    const note = document.createElement('p');
+    note.className = 'soonmsg';
+    note.setAttribute('role', 'status');
+    note.hidden = true;
+    note.textContent = 'בקרוב תוכלו לשחק מול חברים אונליין!';
+    button.parentNode.after(note);
+    let timer = 0;
+    button.addEventListener('click', () => { note.hidden = false; clearTimeout(timer); timer = setTimeout(() => { note.hidden = true; }, 3500); });
+    return;
+  }
   if (!cloudReady && !local) return; // not switched on yet: the button stays hidden
   button.hidden = false;
 
@@ -446,5 +461,5 @@
 
   // came in by a friend's link
   const fromLink = cleanCode(new URLSearchParams(location.search).get('room'));
-  if (fromLink) setTimeout(() => open(fromLink), 400);
+  if (fromLink && !window.BETA_HIDE_ROOMS) setTimeout(() => open(fromLink), 400);
 })();

@@ -44,7 +44,7 @@
   }
 
   function beep(frequency, delay, length, volume) {
-    if (!audio) return;
+    if (!audio || window.Sound?.muted) return;
     const start = audio.currentTime + delay;
     const osc = audio.createOscillator();
     const gain = audio.createGain();
@@ -85,6 +85,7 @@
   }
 
   function playFile(url) {
+    if (window.Sound?.muted) return Promise.resolve(); // the speaker button: all sounds off
     const element = () => {
       const clip = new Audio(url);
       return clip.play().then(() => new Promise((done) => (clip.onended = done)));

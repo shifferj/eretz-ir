@@ -3,12 +3,14 @@
 // what he says, and his "brain" (how fast he writes, how much he fills, which words he knows).
 // round.js, results.js, match.js and mood.js read the card of the rival in play; none of them names a rival.
 (() => {
-  const V = '?v=36';
+  const V = '?v=37';
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const between = (low, high) => low + Math.random() * (high - low);
 
   const LIAM = {
     id: 'liam',
+    // sounds/sfx: after the reveal, by who wins the round: win = he wins, lose = he loses, even = a tie. No file, no sound.
+    sounds: { win: `sounds/sfx/liam-raspberry.mp3${V}`, lose: `sounds/sfx/liam-sigh.mp3${V}`, even: `sounds/sfx/liam-snore.mp3${V}` },
     name: 'ליאם',
     emoji: '😈',
     media: {
@@ -86,11 +88,15 @@
   // Uzi, the angry dog (characters/dog/dog.md): barks like a wolf, shakes inside. Floor 2, smarter than Liam.
   const UZI = {
     id: 'uzi',
+    // sounds/sfx: after the reveal, by who wins the round: win = he wins, lose = he loses, even = a tie. No file, no sound.
+    sounds: { win: `sounds/sfx/uzi-bark.mp3${V}`, lose: `sounds/sfx/uzi-growl.mp3${V}`, even: null },
     name: 'עוזי',
     emoji: '🐶',
     cta: 'שחקו מול עוזי העצבני',
     unlockAfter: 'liam', // opens after a whole match won against Liam
     unlockText: 'ניצחת את ליאם! אבל עוזי יותר חכם... וגם עצבני. יש לך אומץ?!!',
+    // the song that plays once, when he opens (results.js, playAgainst). The files are in characters/dog/unlock. A card with `ready: false` has no clip yet: no layer, the match starts at once
+    unlockClip: { label: 'השיר של עוזי', say: 'ניצחתם את ליאם? יופי. עכשיו אתם שלי! בואו, אראה לכם מי אני!!', video: `characters/dog/unlock/uzi-song.mp4${V}`, poster: `characters/dog/unlock/uzi-song-poster.jpg${V}` },
     media: {
       play: { still: `characters/dog/play/uzi-phone-cut.webp${V}`, video: `characters/dog/play/uzi-phone.mp4${V}`, label: 'עוזי משחק מולך' },
       // the last 10 seconds of a round: extreme close-ups, eye and nose by turns (clean shots, no drool)
@@ -184,12 +190,16 @@
   // slower and sighing, but precise, fills almost the whole table, knows rare words and never gets confused.
   const SHEEP = {
     id: 'sheep',
+    // sounds/sfx: after the reveal, by who wins the round: win = he wins, lose = he loses, even = a tie. No file, no sound.
+    sounds: { win: `sounds/sfx/sheep-maa.mp3${V}`, lose: `sounds/sfx/sheep-nose.mp3${V}`, even: `sounds/sfx/sheep-meh.mp3${V}` },
     name: 'כבשת הרש',
     she: true, // the game speaks of her in the feminine
     emoji: '🐑',
     cta: 'שחקו מול כבשת הרש',
     unlockAfter: 'uzi', // opens after a whole match won against Uzi
-    unlockText: 'ניצחתם את עוזי הכלב?! ביג חוכמה! ואני הייתי במכלאה כל הזמן, בחושך, והיה לכם בכלל אכפת?! נו טוב, נשחק כבר?!',
+    unlockText: 'ניצחתם את עוזי! בואו נראה אתכם מולי, מול כבשת הרש!',
+    // the song that plays once, when she opens (results.js, playAgainst)
+    unlockClip: { label: 'השיר של כבשת הרש', say: 'אבל קודם אתם חייבים לשמוע אותי שרה!', video: `characters/sheep/unlock/sheep-song.mp4${V}`, poster: `characters/sheep/unlock/sheep-song-poster.jpg${V}` },
     media: {
       play: { still: `characters/sheep/play/sheep-phone-cut.webp${V}`, video: `characters/sheep/play/sheep-phone.mp4${V}`, label: 'כבשת הרש משחקת מולך' },
       // the last 10 seconds: she leans in to the lens and begs (one clip, plays once with the clock); the picture is the fallback
@@ -345,6 +355,13 @@
       if (!CARDS[id] || !isOpen(id)) return false;
       current = id;
       write(KEY, id);
+      dress();
+      return true;
+    },
+    // developer mode only (dev.js): this rival for now, in memory, and nothing is saved
+    preview(id) {
+      if (!CARDS[id]) return false;
+      current = id;
       dress();
       return true;
     },

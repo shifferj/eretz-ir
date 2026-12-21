@@ -11,9 +11,10 @@
   let seen = false; // the results screen is on
   let last = null; // the mood the screen had when it was left, for coming back without a redraw
 
+  let held = false; // the drumroll: the clip waits for the reveal (hold / release)
   const play = (mood) => {
     const clip = clips[mood];
-    if (!clip || calm.matches) return;
+    if (!clip || calm.matches || held) return;
     clip.currentTime = 0;
     clip.play?.().catch(() => {});
   };
@@ -51,6 +52,7 @@
   function leave() {
     if (!seen) return;
     seen = false;
+    held = false;
     clearTimeout(timer);
     wanted = null;
     last = current || last;
@@ -58,5 +60,12 @@
     Object.values(clips).forEach((clip) => clip?.pause?.());
   }
 
-  window.LiamMood = { set, enter, leave };
+  // hold: the face stays still until release (the reveal after the drumroll), which starts the clip of the mood that shows
+  function hold() { held = true; }
+  function release() {
+    if (!held) return;
+    held = false;
+    if (seen && current) play(current);
+  }
+  window.LiamMood = { set, enter, leave, hold, release };
 })();

@@ -11,7 +11,7 @@ function screenLogo(id) {
   try {
     stopScreenLogo = window.CityPlanet.mount(box);
   } catch {
-    box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=36" alt="">';
+    box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=37" alt="">';
   }
 }
 
@@ -111,7 +111,7 @@ let heard = false;
 function playWithSound() {
   heard = true;
   loopVid.pause();
-  introVid.muted = false;
+  introVid.muted = Boolean(window.Sound?.muted);
   introVid.currentTime = 0;
   stage.dataset.sound = 'on';
   stageState('intro');
@@ -144,6 +144,11 @@ function stopHome() {
   stopLogo = null;
 }
 
+// the speaker button: Liam goes quiet at once, and gets his voice back when it is switched on
+window.Sound?.onChange((muted) => {
+  if (muted) introVid.muted = true;
+  else if (stage.dataset.sound === 'on') introVid.muted = false;
+});
 introVid.addEventListener('ended', startLoop);
 document.getElementById('introSkip').addEventListener('click', startLoop);
 document.getElementById('introAgain').addEventListener('click', () => playWithSound().catch(() => {}));
@@ -163,7 +168,7 @@ const logoBox = document.getElementById('homeLogo');
 try {
   stopLogo = window.CityPlanet.mount(logoBox);
 } catch {
-  logoBox.innerHTML = '<img src="art/logo/logo-sticker.webp?v=36" alt="" width="100" height="100">';
+  logoBox.innerHTML = '<img src="art/logo/logo-sticker.webp?v=37" alt="" width="100" height="100">';
 }
 
 function startGame() {
