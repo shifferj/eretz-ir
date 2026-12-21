@@ -22,6 +22,9 @@
     // a bonus answer the judge rejected, or could not judge: no penalty
     bonusRejected: 0,
     bonusExtraWord: 1, // a bonus of a category kind takes many words: each valid word after the best one is worth this
+    bonusExtraCap: 5, // ... and at most this many extra words count
+    // a bonus kind that scores flat: every valid word is worth 'perWord', whatever its rarity, and having none costs nothing
+    bonusFlat: { 'שם תואר': { perWord: 1 } },
     // a bonus answer that is right is worth its rarity, see tiers
     // the player who stops the round first (presses "סיימתי" before the rival did and before the clock ran out) gets this
     // for every valid field; no bonus when the time ends by itself. Not for the bonus question, and not for a rival.

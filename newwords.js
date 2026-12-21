@@ -4,7 +4,7 @@
 // Tiers: 1 common (שכיח), 2 regular (רגיל), 3 rare (נדיר). The points of each tier are in scoring-config.js.
 (() => {
   const norm = (t) => String(t).replace(/[ךםןףץ]/g, (e) => 'כמנפצ'['ךםןףץ'.indexOf(e)]);
-  const strip = (w) => norm(w.replace(/[\s'"׳״’‘”“\-–־.]/g, '').replace(/יי/g, 'י').replace(/וו/g, 'ו'));
+  const strip = (w) => norm(w.replace(/[\s'"׳״’‘”“\-–־.]/g, '').replace(/יי/g, 'י').replace(/וו/g, 'ו').replace(/סטאן/g, 'סטן'));
   // Liam writes only words from his short easy list. A word the file does not rate common leaves it, except these.
   const KEEP_EASY = { 'שם של בן': 'ויקטור' };
 

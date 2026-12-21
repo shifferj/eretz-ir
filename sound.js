@@ -103,4 +103,71 @@
     },
     stop,
   };
+
+  // ---- background music: a quiet loop on the home screen, "השחקן שלי" and the results; never in a round, the wheel, the picks or the bonus ----
+  // Web Audio (a looping buffer source), so the loop has no gap. It fades in and out, never cuts. The speaker button silences it too.
+  // It also waits while the opening video talks, while a character's song plays, and (results) until the drumroll and the character's sound are over.
+  const MUSIC = { url: 'sounds/music/bg-loop.mp3', volume: 0.17, fadeIn: 1.2, fadeOut: 0.8, fadeMute: 0.25 };
+  const SCREENS = new Set(['open', 'me', 'results']);
+  const holds = new Set();
+  let song = null; // { source, gain }
+  let starting = false;
+  let stopTimer = 0;
+
+  const wanted = () => {
+    if (muted || holds.size) return false;
+    const visible = [...document.querySelectorAll('.screen:not([hidden])')];
+    if (!visible.length || !visible.every((screen) => SCREENS.has(screen.id))) return false;
+    if (document.querySelector('#open:not([hidden]) #stage[data-state="intro"]')) return false; // Liam is talking
+    return !document.querySelector('.song'); // a character's song is playing
+  };
+  const ramp = (to, seconds) => {
+    const gain = song.gain.gain;
+    const now = ctx.currentTime;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(gain.value, now);
+    gain.linearRampToValueAtTime(to, now + seconds);
+  };
+  function refresh() {
+    if (!Context) return;
+    if (wanted()) {
+      clearTimeout(stopTimer);
+      if (song) { ramp(MUSIC.volume, MUSIC.fadeIn); return; }
+      if (starting || !ctx || ctx.state !== 'running') return; // retried after the first touch (unlock) and on every change
+      starting = true;
+      load(MUSIC.url).then((buffer) => {
+        starting = false;
+        if (!buffer || song || !wanted() || ctx.state !== 'running') return;
+        const source = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        gain.gain.value = 0;
+        source.buffer = buffer;
+        source.loop = true;
+        source.connect(gain).connect(ctx.destination);
+        song = { source, gain };
+        source.start();
+        ramp(MUSIC.volume, MUSIC.fadeIn);
+      });
+    } else if (song) {
+      const quick = muted;
+      ramp(0, quick ? MUSIC.fadeMute : MUSIC.fadeOut);
+      const gone = song;
+      clearTimeout(stopTimer);
+      stopTimer = setTimeout(() => { // after the fade the source stops, and starts again from the beginning
+        try { gone.source.stop(); } catch {}
+        if (song === gone) song = null;
+      }, (quick ? MUSIC.fadeMute : MUSIC.fadeOut) * 1000 + 80);
+    }
+  }
+  window.Music = {
+    // another part of the game asks for quiet (name) until it lets go: hold('reveal', true) ... hold('reveal', false)
+    hold(name, on = true) { if (on) holds.add(name); else holds.delete(name); refresh(); },
+    refresh,
+    get playing() { return Boolean(song); },
+  };
+  window.Sound.onChange(refresh);
+  ['pointerdown', 'touchend', 'keydown', 'click'].forEach((type) => document.addEventListener(type, () => setTimeout(refresh, 60), { capture: true, passive: true }));
+  new MutationObserver(refresh).observe(document.body, { attributes: true, attributeFilter: ['hidden', 'data-state'], subtree: true }); // a screen changes, the opening changes
+  new MutationObserver(refresh).observe(document.body, { childList: true }); // a song layer opens or closes
+  setTimeout(refresh, 0);
 })();

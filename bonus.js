@@ -1,16 +1,14 @@
 // The bonus question (Guy's idea, 19.12.2026): who presses "סיימתי" before the time is up may take one bonus question,
 // with its own short clock. Each time a different kind, one only. Right adds 10 to 20 points; wrong or no answer costs 10 (Guy, 19.12).
 // The kinds are hidden categories: the results judge them like any row (rules here, the AI for the rest), and objections work.
-// "משפט משיר": there is no list of song lines in the game (the lyrics belong to their writers); the AI checks each line.
+// Only kinds that can be checked by a clear rule stay (decided 21.12.2026): the song line and the three-word sentence were taken out.
 // Loaded after basics.js.
 (() => {
   const KINDS = [
-    { name: 'משפט משיר', icon: '🎵', seconds: 30, ask: (l) => `משפט משיר שמתחיל ב־${l}`, help: 'שורה אמיתית משיר שמכירים' },
     { name: 'מתחילה ונגמרת באות', icon: '🔁', seconds: 20, ask: (l) => `מילה שמתחילה ונגמרת ב־${l}`, help: 'למשל: ש → שמש' },
-    { name: 'שלוש מילים', icon: '🎯', seconds: 25, ask: (l) => `משפט של 3 מילים שכולן מתחילות ב־${l}`, help: 'למשל: ג → גמד גידל גמבה' },
     { name: 'דאבל', icon: '✌️', seconds: 20, ask: (l) => `דאבל ${l}: מילה שמתחילה ב־${l} ויש בה ${l} לפחות פעמיים`, help: 'למשל: שמש, בובה, שרשרת, ברבור' },
     { name: 'רגש או תחושה', icon: '💗', seconds: 20, ask: (l) => `רגש או תחושה שמתחילים ב־${l}`, help: 'למשל: א → אהבה (רגיל), אופוריה (נדיר)' },
-    { name: 'שם תואר', icon: '✨', seconds: 15, ask: (l) => `שם תואר שמתחיל ב־${l}`, help: 'מילה שמתארת. ג → גדול (רגיל), גחמני (נדיר)' },
+    { name: 'שם תואר', icon: '✨', seconds: 15, ask: (l) => `שם תואר שמתחיל ב־${l}`, help: 'מילה שמתארת. למשל: גדול, חכם, גחמני' },
   ];
   // a word that starts and ends with the letter: common (10), then regular (15); anything else right is checked by the AI
   const BOTH_WORDS = {
@@ -66,17 +64,12 @@
     const name = kindOf(category)?.name;
     const words = word.trim().split(/\s+/).filter(Boolean);
     if (name === 'מתחילה ונגמרת באות' && key.slice(-1) !== letter) return `לא נגמרת ב־${letter}`;
-    if (name === 'משפט משיר' && words.length < 2) return 'צריך משפט משיר, לא מילה אחת';
     if (name === 'שם תואר' && words.length > 2) return 'צריך שם תואר, מילה אחת';
     if (name === 'דאבל' && (words.length > 1 || key.split(letter).length - 1 < 2)) return `צריך מילה אחת עם ${letter} לפחות פעמיים`;
-    if (name === 'שלוש מילים') {
-      if (words.length < 3) return 'צריך משפט של שלוש מילים';
-      if (!words.every((w) => w.startsWith(letter))) return `כל מילה צריכה להתחיל ב־${letter}`;
-    }
     return '';
   }
   // kinds with no list at all go straight to the AI
-  const askOnly = (category) => ['משפט משיר', 'שלוש מילים', 'שם תואר', 'דאבל'].includes(kindOf(category)?.name);
+  const askOnly = (category) => ['שם תואר', 'דאבל'].includes(kindOf(category)?.name);
 
   // ---------- the offer, the question and its clock, on the round screen ----------
   const screen = document.querySelector('#round');
@@ -110,11 +103,19 @@
     box.querySelector('.yes').addEventListener('click', () => ask(letter, done));
   }
 
+  // the line under the question: how the words score (all numbers from scoring-config.js)
+  function helpOf(kind) {
+    const C = window.SCORING_CONFIG;
+    const flat = C.bonusFlat?.[kind.name];
+    if (flat) return `כמה מילים שתספיק! כל מילה = ${flat.perWord === 1 ? 'נקודה' : `${flat.perWord} נקודות`}`;
+    return `כמה מילים שתספיק! הכי טובה בניקוד מלא, כל אחת נוספת +${C.bonusExtraWord} (עד ${C.bonusExtraCap})`;
+  }
+
   function ask(letter, done) {
     const kind = pickKind();
     const many = MULTI.includes(kind.name);
     let left = kind.seconds;
-    box.innerHTML = `<div class="card"><p class="kind">${kind.icon}</p><h2>${kind.ask(letter)}</h2><p class="help">${many ? 'כמה מילים שתספיק! הכי טובה בניקוד מלא, כל אחת נוספת +' + window.SCORING_CONFIG.bonusExtraWord : kind.help}</p>
+    box.innerHTML = `<div class="card"><p class="kind">${kind.icon}</p><h2>${kind.ask(letter)}</h2><p class="help">${many ? helpOf(kind) : kind.help}</p>
       <p class="clock">${left}</p>
       <form><input type="text" maxlength="70" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="${many ? 'enter' : 'send'}" value="${letter}">
       <button type="submit">${many ? 'הוסף' : 'שלח'}</button></form>

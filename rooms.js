@@ -16,7 +16,8 @@
   if (window.BETA_HIDE_ROOMS) {
     button.hidden = false;
     button.classList.add('soon');
-    button.textContent = 'בקרוב 🔜';
+    button.innerHTML = '👥 שחקו עם חברים<span class="sticker" aria-hidden="true">בקרוב</span>';
+    button.setAttribute('aria-label', 'שחקו עם חברים, בקרוב');
     const note = document.createElement('p');
     note.className = 'soonmsg';
     note.setAttribute('role', 'status');

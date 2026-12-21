@@ -7,10 +7,17 @@
 
   // the one place where final letters become plain ones: ם→מ, ן→נ, ץ→צ, ף→פ, ך→כ (every letter check in the game goes through it)
   const norm = (text) => String(text).replace(/[ךםןףץ]/g, (end) => 'כמנפצ'['ךםןףץ'.indexOf(end)]);
-  const strip = (word) => norm(word.replace(/[\s'"׳״’‘”“\-–־.]/g, '').replace(/יי/g, 'י').replace(/וו/g, 'ו'));
+  const strip = (word) => norm(word.replace(/[\s'"׳״’‘”“\-–־.]/g, '').replace(/יי/g, 'י').replace(/וו/g, 'ו').replace(/סטאן/g, 'סטן')); // כורדיסטאן = כורדיסטן
   const clean = (word) => {
     const alias = Object.entries(window.ALIASES ?? {}).find(([other]) => strip(other) === strip(word));
     return strip(alias ? alias[1] : word);
+  };
+  // a city that is also the name of a country: it stays valid, with a star and a short note (only capitals that share the country's name)
+  const CAPITAL_AND_COUNTRY = ['כווית', 'סינגפור', 'מונקו', 'ג\u0027יבוטי', 'גואטמלה', 'פנמה', 'מקסיקו', 'לוקסמבורג', 'סן מרינו', 'ותיקן'].map((name) => [strip(name), name]);
+  const cityNote = (word, category) => {
+    if (window.CATEGORIES[category] !== 'עיר' || !word) return '';
+    const hit = CAPITAL_AND_COUNTRY.find(([key]) => key === strip(String(word)));
+    return hit ? `עיר הבירה של ${hit[1]} נקראת גם היא ${hit[1]}` : '';
   };
   const tiers = (letter, category) => window.WORDS[letter][category].map((list) => list.split(','));
 
@@ -303,7 +310,7 @@
     onChange(row);
   }
 
-  window.Scoring = { norm, startsRight, judge, penaltyOf, clean, play, speedBonus, hint, settle, confirmRow, objectRow, challengeLiam, options, newRound: () => generation++, onChange: (fn) => (onChange = fn) };
+  window.Scoring = { cityNote, norm, startsRight, judge, penaltyOf, clean, play, speedBonus, hint, settle, confirmRow, objectRow, challengeLiam, options, newRound: () => generation++, onChange: (fn) => (onChange = fn) };
   if (typeof document === 'undefined') return;
 
   const screen = document.querySelector('#results');
@@ -377,28 +384,40 @@
   // stopBonus: the player stopped the round first, so every valid field earns a little more
   // a bonus of a category kind (row.group): the valid word with the most points scores in full, each other valid word adds a little,
   // a word that is not valid costs nothing, and the group costs the bonus penalty once, only when it has no valid word at all
+  const flatOf = (row) => C.bonusFlat?.[window.Bonus.kindOf(row.category)?.name] || null; // a kind that scores flat: {perWord}
   const groupParts = (row) => {
     const valid = row.group.filter((r) => r.mine.points > 0).sort((a, b) => b.mine.points - a.mine.points);
     const checking = row.group.some((r) => r.state === 'checking');
     // a word the judge turned down is worth 0, never a penalty (as before); the penalty is for a bonus with nothing valid and
-    // nothing judged: no answer, or only words that break the game's own rule
+    // nothing judged: no answer, or only words that break the game's own rule. A flat kind never costs anything.
     const judged = row.group.some((r) => r.state === 'done' || r.state === 'confirm');
-    const top = valid[0] || null;
-    const penalty = !valid.length && !checking && !judged && row === row.group[0];
-    return { valid, top, penalty, checking };
+    const flat = flatOf(row);
+    const top = flat ? null : valid[0] || null;
+    const penalty = !flat && !valid.length && !checking && !judged && row === row.group[0];
+    return { valid, top, penalty, checking, flat };
+  };
+  // what each valid word of the group earns: the best in full, then +1 each up to the cap; a flat kind: the same for every word
+  const partsOf = (row) => {
+    const { valid, flat } = groupParts(row);
+    if (flat) return valid.map(() => flat.perWord);
+    const cap = C.bonusExtraCap ?? Infinity;
+    return valid.map((r, k) => (k === 0 ? r.mine.points : k <= cap ? C.bonusExtraWord : 0));
   };
   const groupWorth = (row) => {
-    const { top, penalty } = groupParts(row);
+    const { valid, penalty } = groupParts(row);
     if (!(row.mine.points > 0)) return penalty ? window.Bonus.MISS : 0;
-    return row === top ? row.mine.points : C.bonusExtraWord;
+    return partsOf(row)[valid.indexOf(row)];
   };
   // "3 מילים: 20+1+1": the best word first (the numbers stay left to right inside the Hebrew line; the text is all ours)
   const groupLine = (row) => {
-    const { valid, checking } = groupParts(row);
+    const { valid, checking, flat } = groupParts(row);
     const nums = (text) => `<bdi dir="ltr">${text}</bdi>`;
     if (!valid.length) return checking ? 'בודקים את המילים...' : `אין מילה תקינה: ${nums(signed(groupWorth(row.group[0])))}`;
-    const parts = valid.map((r, k) => (k === 0 ? r.mine.points : C.bonusExtraWord));
-    return valid.length === 1 ? `מילה אחת: ${nums(parts[0])}` : `${valid.length} מילים: ${nums(parts.join('+'))}`;
+    const parts = partsOf(row);
+    const counted = parts.filter((p, k) => k === 0 || p > 0);
+    const capped = !flat && counted.length < parts.length;
+    const sum = valid.length === 1 ? `מילה אחת: ${nums(parts[0])}` : `${valid.length} מילים: ${nums(counted.join('+'))}`;
+    return capped ? `${sum} (עד ${C.bonusExtraCap} נוספות)` : sum;
   };
   const worth = (row) => {
     const { mine, bonus, hinted, hintCost, stopBonus = 0 } = row;
@@ -409,8 +428,11 @@
   const reasons = (row) => {
     const { mine, bonus, hinted, hintCost, stopBonus = 0 } = row;
     if (row.group) {
-      const { top, penalty } = groupParts(row);
-      if (mine.points > 0) return [[row === top ? mine.why : `${mine.why}, מילה נוספת`, groupWorth(row)]];
+      const { top, penalty, flat } = groupParts(row);
+      if (mine.points > 0) {
+        const value = groupWorth(row);
+        return [[flat ? 'מילה תקינה' : row === top ? mine.why : value > 0 ? `${mine.why}, מילה נוספת` : `${mine.why}, מעבר לתקרה`, value]];
+      }
       return [[mine.why, penalty ? window.Bonus.MISS : 0]];
     }
     if (hinted && !(mine.points > 0)) return [...(mine.word ? [[mine.why, 0]] : []), ['הרמז לא הצליח', C.hint.fail]];
@@ -696,6 +718,18 @@
       const words = item.querySelectorAll('b');
       words[0].textContent = row.group ? `${row.mine.points > 0 ? '✓' : row.mine.unknown && row.state !== 'done' ? '…' : '✗'} ${row.mine.word || 'ריק'}` : row.mine.word || 'ריק';
       words[1].textContent = row.his.word || 'ריק';
+      // a city that is also a country: a star after the word, a tap opens the note
+      const starFor = (word, key, anchor, host) => {
+        const note = cityNote(word, row.category);
+        if (!note) return;
+        const star = tool('*', () => { row[key] = !row[key]; draw(false); }, 'star');
+        star.setAttribute('aria-label', 'הסבר על המילה');
+        star.setAttribute('aria-expanded', String(Boolean(row[key])));
+        anchor.after(star);
+        if (row[key]) host.append(textLine(note, 'explain'));
+      };
+      if (row.mine.points > 0) starFor(row.mine.word, 'noteMine', words[0], item);
+      if (row.his.points > 0) starFor(row.his.word, 'noteHis', words[1], item);
       words.forEach((word) => word.classList.toggle('long', word.textContent.split(/[\s-]/).some((part) => part.length > 7)));
       [...mineLines, ...hisLines].forEach(([text], k) => { item.querySelectorAll('.why span')[k].textContent = text; });
 
@@ -720,7 +754,9 @@
           words[0].textContent = row.hintWord;
           words[0].classList.add('given');
         }
-        mineCell.querySelector('.why').append(textLine(`התשובה מהמחשב: ${row.hintWord}`, 'given'));
+        const given = textLine(`התשובה מהמחשב: ${row.hintWord}`, 'given');
+        mineCell.querySelector('.why').append(given);
+        starFor(row.hintWord, 'noteHint', given, item);
         mineTools.append(tool('מה זה?', () => explainRow(row, 'explainHint', row.hintWord), 'ask', row.explainHint === 'מחפשים הסבר...'));
         if (row.explainHint) item.append(textLine(row.explainHint, 'explain'));
       }
@@ -812,20 +848,22 @@
     seq++;
     screen.classList.remove('suspense');
     window.Sfx?.stop();
+    window.Music?.hold('reveal', false);
   }).observe(screen, { attributes: true, attributeFilter: ['hidden'] });
 
   function revealSounds(token) {
     const sfx = window.Sfx;
     const alive = () => token === seq && !screen.hidden;
-    if (!sfx || soundedFor === generation) return;
+    if (!sfx || soundedFor === generation) { window.Music?.hold('reveal', false); return; }
     soundedFor = generation;
     const last = window.Match.round() === window.Match.rounds;
     const rival = window.Rivals.current();
+    // the background music waits (hold) until the drumroll, the rival's sound and the final sound are over
     sfx.play(rival.sounds?.[outcomeNow]).then(() => {
       if (!alive() || !last) return;
-      if (matchOutcome === 'won') sfx.play(SFX.win);
-      else if (matchOutcome === 'lost') sfx.play(SFX.lose);
-    });
+      if (matchOutcome === 'won') return sfx.play(SFX.win);
+      if (matchOutcome === 'lost') return sfx.play(SFX.lose);
+    }).finally(() => { if (token === seq) window.Music?.hold('reveal', false); });
   }
 
   function reveal(letter, written) {
@@ -833,6 +871,7 @@
     const token = ++seq;
     // the drumroll, when it can play now (sound on, loaded); otherwise the results show at once
     const suspense = Boolean(sfx?.ready(SFX.drum)) && soundedFor !== generation;
+    if (soundedFor !== generation) window.Music?.hold('reveal', true); // released when the sounds of this reveal are over
     if (suspense) {
       window.LiamMood?.hold();
       screen.classList.add('suspense');
