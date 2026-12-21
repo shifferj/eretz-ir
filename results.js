@@ -529,8 +529,20 @@
     // nothing behind the layer takes the keyboard or a tap while it is open
     const shut = [...document.body.children].filter((el) => el !== box && !el.inert);
     shut.forEach((el) => { el.inert = true; });
+    // the page behind does not scroll while the layer is open: wheel, touch, the scroll keys, and any scroll that still happens is undone
+    const pinned = window.scrollY;
+    const html = document.documentElement;
+    const was = { html: html.style.overflow, over: html.style.overscrollBehavior };
+    html.style.overflow = 'hidden';
+    html.style.overscrollBehavior = 'none';
+    const hold = (event) => event.preventDefault();
+    const back = () => { if (window.scrollY !== pinned) window.scrollTo(0, pinned); };
+    window.addEventListener('wheel', hold, { passive: false, capture: true });
+    window.addEventListener('touchmove', hold, { passive: false, capture: true });
+    window.addEventListener('scroll', back, true);
     let wait = 0;
     const keys = (event) => {
+      if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(event.key)) { event.preventDefault(); return; }
       if (event.key === 'Escape') { event.preventDefault(); finish(); }
       else if ((event.key === ' ' || event.key === 'Enter') && !event.target.closest?.('.song button')) { event.preventDefault(); finish(); }
       else if (event.key === 'Tab') { // stays inside the layer
@@ -544,6 +556,11 @@
     const finish = () => {
       clearTimeout(wait);
       document.removeEventListener('keydown', keys, true);
+      window.removeEventListener('wheel', hold, true);
+      window.removeEventListener('touchmove', hold, true);
+      window.removeEventListener('scroll', back, true);
+      html.style.overflow = was.html;
+      html.style.overscrollBehavior = was.over;
       unwatch?.();
       video.pause(); video.removeAttribute('src'); video.load();
       box.remove();
@@ -943,9 +960,59 @@
     const line = share[matchOutcome] || share.even;
     const score = matchSum ? ` התוצאה: ${matchSum.mine} מול ${matchSum.his}.` : '';
     const text = `${line}${score} בוא תנסה:`;
-    if (navigator.share) navigator.share({ text, url }).catch(() => {});
-    else window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, '_blank', 'noopener');
+    // a phone (touch screen): the device's own share sheet; a computer: a small box of the game with three big buttons
+    const touch = matchMedia('(pointer: coarse)').matches;
+    if (touch && navigator.share) navigator.share({ text, url }).catch(() => {});
+    else shareBox(text, url);
   });
+
+  // the share box for a computer: WhatsApp Web, Facebook, copy the link; ✕, Esc or a tap outside closes it
+  function shareBox(text, url) {
+    document.querySelector('.sharebox')?.remove();
+    const box = document.createElement('div');
+    box.className = 'sharebox';
+    box.innerHTML = `<div class="share-card" role="dialog" aria-modal="true" aria-label="שיתוף המשחק">
+      <button class="share-close" type="button" aria-label="סגירה">✕</button>
+      <h2>שתפו עם חבר</h2>
+      <button class="share-wa" type="button">וואטסאפ</button>
+      <button class="share-fb" type="button">פייסבוק</button>
+      <button class="share-copy" type="button">העתק קישור</button>
+      <p class="share-msg" role="status"></p></div>`;
+    const card = box.querySelector('.share-card');
+    const msg = box.querySelector('.share-msg');
+    const opener = document.activeElement;
+    const close = () => { document.removeEventListener('keydown', keys, true); box.remove(); opener?.focus?.({ preventScroll: true }); };
+    const keys = (event) => {
+      if (event.key === 'Escape') { event.preventDefault(); close(); return; }
+      if (event.key !== 'Tab') return;
+      const items = [...card.querySelectorAll('button')];
+      const at = items.indexOf(document.activeElement);
+      event.preventDefault();
+      items[(at + (event.shiftKey ? -1 : 1) + items.length) % items.length].focus();
+    };
+    box.addEventListener('pointerdown', (event) => { if (event.target === box) close(); });
+    card.querySelector('.share-close').addEventListener('click', close);
+    card.querySelector('.share-wa').addEventListener('click', () => {
+      window.open(`https://web.whatsapp.com/send?text=${encodeURIComponent(`${text} ${url}`)}`, '_blank', 'noopener');
+    });
+    card.querySelector('.share-fb').addEventListener('click', () => {
+      window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(text)}`, '_blank', 'noopener');
+    });
+    card.querySelector('.share-copy').addEventListener('click', async () => {
+      let ok = false;
+      try { await navigator.clipboard.writeText(url); ok = true; } catch {
+        const field = document.createElement('textarea'); // an old browser, or no permission: the old way
+        field.value = url; field.style.cssText = 'position:fixed;opacity:0';
+        document.body.append(field); field.select();
+        try { ok = document.execCommand('copy'); } catch {}
+        field.remove();
+      }
+      msg.textContent = ok ? 'הקישור הועתק ✓' : 'לא הצלחנו להעתיק. אפשר לסמן את הקישור בשורת הכתובת.';
+    });
+    document.addEventListener('keydown', keys, true);
+    document.body.append(box);
+    card.querySelector('.share-wa').focus();
+  }
 
   // the player's profile counts each round once, as it ended, after every check and appeal
   let counted = false;
