@@ -306,8 +306,14 @@ form .play { margin-top: 8px; }
 }
 .stage:not([data-state="intro"]) .introskip,
 .stage[data-sound="off"] .introskip,
-.stage[data-sound="on"] .soundbtn,
-.stage[data-state="still"] .soundbtn { display: none; }
+/* the opening's button is the only one while he talks (it is the game's speaker switch too); after it, the general button */
+.stage:not([data-state="intro"]) .soundbtn { display: none; }
+body:has(#open:not([hidden]) #stage[data-state="intro"]) #soundBtn { display: none; }
+/* while he talks with sound, "דלג" is in the corner: the speaker sits just under it */
+.stage[data-sound="on"] .soundbtn { top: 50px; width: 44px; height: 44px; }
+.soundbtn .wave { display: none; }
+.soundbtn[data-heard="true"] .wave { display: inline; }
+.soundbtn[data-heard="true"] .cross { display: none; }
 .stage[data-sound="off"] { cursor: pointer; }
 
 /* מסך הבית החדש */

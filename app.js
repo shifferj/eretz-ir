@@ -11,7 +11,7 @@ function screenLogo(id) {
   try {
     stopScreenLogo = window.CityPlanet.mount(box);
   } catch {
-    box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=37" alt="">';
+    box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=38" alt="">';
   }
 }
 
@@ -151,6 +151,22 @@ window.Sound?.onChange((muted) => {
 });
 introVid.addEventListener('ended', startLoop);
 document.getElementById('introSkip').addEventListener('click', startLoop);
+// the opening's speaker button is also the game's one switch (sound.js) while he talks: one button, one saved setting
+const introSound = document.getElementById('introSound');
+const drawIntroSound = () => {
+  const heardNow = stage.dataset.sound === 'on' && !window.Sound?.muted;
+  introSound.dataset.heard = String(heardNow);
+  introSound.setAttribute('aria-label', heardNow ? 'להשתיק את כל הצלילים' : 'להפעיל קול');
+};
+new MutationObserver(drawIntroSound).observe(stage, { attributes: true, attributeFilter: ['data-sound'] });
+window.Sound?.onChange(drawIntroSound);
+introSound.addEventListener('click', (event) => {
+  event.stopPropagation(); // the tap on the page would start him a second time
+  if (stage.dataset.sound === 'on') { window.Sound?.toggle(); return; } // he is talking: mute or unmute everything
+  if (window.Sound?.muted) window.Sound.toggle(); // the phone blocked the sound: the tap asks to hear him
+  playWithSound().catch(() => {});
+});
+drawIntroSound();
 document.getElementById('introAgain').addEventListener('click', () => playWithSound().catch(() => {}));
 document.getElementById('open').addEventListener('click', (event) => {
   if (heard || event.target.closest('.play, .introskip, .homelinks, .again')) return;
@@ -168,7 +184,7 @@ const logoBox = document.getElementById('homeLogo');
 try {
   stopLogo = window.CityPlanet.mount(logoBox);
 } catch {
-  logoBox.innerHTML = '<img src="art/logo/logo-sticker.webp?v=37" alt="" width="100" height="100">';
+  logoBox.innerHTML = '<img src="art/logo/logo-sticker.webp?v=38" alt="" width="100" height="100">';
 }
 
 function startGame() {
