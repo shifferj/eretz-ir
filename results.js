@@ -201,6 +201,8 @@
   function play(letter, picked, answers, liamCount) {
     const result = picked.map((category, i) => {
       const mine = { word: answers[i].trim(), ...judge(answers[i], letter, category) };
+      // the letter was already in the row and was typed again: the word is shown, and compared with the rival's, as it is written
+      if (mine.same && clean(mine.word) === norm(letter) + mine.same && mine.same.startsWith(norm(letter))) mine.word = mine.word.slice(1);
       if (mine.fail) mine.points = penaltyOf(mine.fail); // only the player pays: the rival's misses cost him nothing
       // the rival's word comes from his own card (rivals.js)
       const rival = window.Rivals.current();
@@ -304,6 +306,7 @@
     } catch {}
     // the game moved on, or the word was fixed meanwhile: this answer no longer counts for anything
     if (round !== generation || row.mine !== mine) return;
+    if (typeof found === 'number') mine.word = window.typedOnce?.(mine.word, row.name) || mine.word;
     settle(row, found);
     onChange(row);
   }

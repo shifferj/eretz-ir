@@ -63,6 +63,8 @@
   // the letter is already in the row, so typing the whole word doubles it ("לליאור רז"): both ways are asked, together,
   // and one yes is enough. A word that really starts with a double letter ("ממתק") is approved as it was written
   const undouble = (word) => { const w = word.trim(); return w.length > 2 && w[0] === w[1] ? w.slice(1) : ''; };
+  const once = new Map(); // the words that were approved only without the doubled letter: the results show them that way
+  window.typedOnce = (word, category) => once.get(`${category}|${word.trim()}`);
   const best = ([asTyped, single]) => (typeof asTyped === 'number' ? asTyped : typeof single === 'number' ? single
     : asTyped === null || single === null ? null : asTyped === false || single === false ? false : 'none');
   // one question for each word: the round asks as soon as it ends, and the results get the same answer without waiting again
@@ -71,7 +73,10 @@
     const id = `${category}|${word.trim()}`;
     if (!known.has(id)) {
       const single = undouble(word);
-      const answer = single ? Promise.all([ask(word, category), ask(single, category)]).then(best) : ask(word, category);
+      const answer = single ? Promise.all([ask(word, category), ask(single, category)]).then((both) => {
+        if (typeof both[0] !== 'number' && typeof both[1] === 'number') once.set(id, single);
+        return best(both);
+      }) : ask(word, category);
       known.set(id, answer);
       answer.then((found) => { if (found === null) known.delete(id); }); // no answer: may be asked again
     }

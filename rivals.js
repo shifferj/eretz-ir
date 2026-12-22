@@ -3,7 +3,7 @@
 // what he says, and his "brain" (how fast he writes, how much he fills, which words he knows).
 // round.js, results.js, match.js and mood.js read the card of the rival in play; none of them names a rival.
 (() => {
-  const V = '?v=48';
+  const V = '?v=49';
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const between = (low, high) => low + Math.random() * (high - low);
 
@@ -94,7 +94,7 @@
     emoji: '🐶',
     cta: 'שחקו מול עוזי העצבני',
     unlockAfter: 'liam', // opens after a whole match won against Liam
-    unlockText: 'ניצחת את ליאם! אבל עוזי יותר חכם... וגם עצבני. יש לך אומץ?!!',
+    unlockText: 'ניצחתם את ליאם! אבל עוזי יותר חכם... וגם עצבני. יש לכם אומץ?!!',
     // the song that plays once, when he opens (results.js, playAgainst). The files are in characters/dog/unlock. A card with `ready: false` has no clip yet: no layer, the match starts at once
     unlockClip: { label: 'השיר של עוזי', say: 'ניצחתם את ליאם? יופי. עכשיו אתם שלי! בואו, אראה לכם מי אני!!', video: `characters/dog/unlock/uzi-song.mp4${V}`, poster: `characters/dog/unlock/uzi-song-poster.jpg${V}` },
     media: {
