@@ -825,7 +825,7 @@ body[data-rival="sheep"] .total .him::after { content: 'כבשת הרש'; }
 #roomres .totals b { min-width: 44px; text-align: left; font: 400 24px 'Varela Round', Rubik, Arial, sans-serif; }
 #roomres .avatar { width: 38px; height: 38px; }
 #roomres .avatar b { font-size: 14px; }
-#roomres .table { display: flex; flex-direction: column; gap: 10px; }
+#roomres .table { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; height: auto; }
 #roomres .table section { background: #23222B; border-radius: 18px; padding: 10px 12px; }
 #roomres .table h3 { margin: 0 0 6px; font: 700 15px Rubik, Arial, sans-serif; color: #B9B7C6; }
 #roomres .table ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }

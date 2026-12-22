@@ -60,12 +60,18 @@
 
   // rarity 1 to 3 when it fits, false when it is a real word of another category, 'none' when the judge said it does not exist,
   // null when the AI could not answer (an old answer without a kind counts as another category)
+  // the letter is already in the row, so typing the whole word doubles it ("לליאור רז"): both ways are asked, together,
+  // and one yes is enough. A word that really starts with a double letter ("ממתק") is approved as it was written
+  const undouble = (word) => { const w = word.trim(); return w.length > 2 && w[0] === w[1] ? w.slice(1) : ''; };
+  const best = ([asTyped, single]) => (typeof asTyped === 'number' ? asTyped : typeof single === 'number' ? single
+    : asTyped === null || single === null ? null : asTyped === false || single === false ? false : 'none');
   // one question for each word: the round asks as soon as it ends, and the results get the same answer without waiting again
   const known = new Map();
   window.aiCheck = (word, category) => {
     const id = `${category}|${word.trim()}`;
     if (!known.has(id)) {
-      const answer = ask(word, category);
+      const single = undouble(word);
+      const answer = single ? Promise.all([ask(word, category), ask(single, category)]).then(best) : ask(word, category);
       known.set(id, answer);
       answer.then((found) => { if (found === null) known.delete(id); }); // no answer: may be asked again
     }
@@ -87,6 +93,10 @@
   // a second look at a word the judge turned down: the AI thinks again (not from its memory), and Wikipedia is asked too.
   // One yes is enough. null when neither could answer
   window.checkAgain = async (word, category) => {
+    const single = undouble(word);
+    return single ? best(await Promise.all([again(word, category), again(single, category)])) : again(word, category);
+  };
+  const again = async (word, category) => {
     const ai = fetch(ENDPOINT, {
       method: 'POST',
       body: JSON.stringify({ type: 'judge', again: true, words: [{ letter: word.trim().charAt(0), category, word: word.trim() }] }),
