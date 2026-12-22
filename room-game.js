@@ -104,7 +104,7 @@
     drawRivals(box) {
       const live = data?.live || {};
       box.innerHTML = `<div class="rivals">${players().filter(([id]) => id !== me?.id).map(([id, p]) =>
-        `<span class="rivalface">${face(p)}<b>${live[id]?.n === seenRound ? live[id].c : 0}</b></span>`).join('')}</div>`;
+        `<span class="rivalface">${face(p)}<b>${live[id]?.n === seenRound ? Number(live[id].c) || 0 : 0}</b></span>`).join('')}</div>`;
     },
     progress(count) {
       if (me) set(`live/${me.id}`, { n: seenRound, c: count });

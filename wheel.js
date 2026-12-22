@@ -161,7 +161,7 @@
     // no time to think: the round starts by itself, right after the letter is called
     clearTimeout(autoGo);
     autoGo = setTimeout(() => {
-      if (state === 'landed' && !screen.hidden) screen.querySelector('.go').click();
+      if (state === 'landed' && !screen.hidden && !screen.inert) screen.querySelector('.go').click(); // not while the screen is already leaving
     }, window.Wheel.quiet ? 1200 : 1800);
   }
 

@@ -125,7 +125,7 @@
     const list = Object.entries(data.members || {}).sort((a, b) => a[1].at - b[1].at);
     members.innerHTML = list.map(([uid, p]) =>
       `<li class="${uid === myId ? 'me' : ''}">${R.face(p)}<span>${R.safe(p.name)}${uid === myId ? ' (אתה)' : ''}</span>${
-        uid === data.admin ? '<em>⭐ מנהל</em>' : admin ? `<button class="out" type="button" data-uid="${uid}" aria-label="הוצא את ${R.safe(p.name)}">✕</button>` : ''}</li>`).join('');
+        uid === data.admin ? '<em>⭐ מנהל</em>' : admin ? `<button class="out" type="button" data-uid="${R.safe(uid)}" aria-label="הוצא את ${R.safe(p.name)}">✕</button>` : ''}</li>`).join('');
     adminBox.hidden = !admin;
     joinBox.hidden = member;
     joinBox.querySelector('.myname').hidden = Boolean(R.profile().name);
