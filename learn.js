@@ -4,7 +4,7 @@
 (() => {
   const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwvH1BoCngdKus73rhGYpeLJzXEm3yzzFaX5SU-Em-USLqzrMOVC5XgTlFEFIAQIkqFpw/exec';
   const KEY = 'eretz-ir-learned';
-  let on = location.hostname.endsWith('github.io');
+  let on = /(^|\.)(eretzir\.app|github\.io)$/.test(location.hostname); // the public site: its own domain, and the old address
   try {
     on ||= localStorage.getItem('eretz-ir-ai-test') === '1';
   } catch {}

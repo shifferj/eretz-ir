@@ -1,9 +1,9 @@
 // Sends what happened in a round to the owner's Google Sheet, without names, to improve the game.
-// Sends only from the public github.io site, once ENDPOINT holds the sheet's web app address.
+// Sends only from the public site (eretzir.app, and the old github.io address), once ENDPOINT holds the sheet's web app address.
 (() => {
   const ENDPOINT = 'https://script.google.com/macros/s/AKfycbwvH1BoCngdKus73rhGYpeLJzXEm3yzzFaX5SU-Em-USLqzrMOVC5XgTlFEFIAQIkqFpw/exec';
   // only the public site collects: not the claude.ai preview, not files opened from the computer
-  if (!ENDPOINT || !location.hostname.endsWith('github.io')) return;
+  if (!ENDPOINT || !/(^|\.)(eretzir\.app|github\.io)$/.test(location.hostname)) return;
 
   let player = '';
   let age = '';
@@ -22,7 +22,7 @@
   };
 
   // players are told, on the first screens
-  document.getElementById('homeBottom').insertAdjacentHTML('beforeend', '<p class="homenote">התוצאות נשמרות בלי שם, כדי לשפר את המשחק.</p>');
+  document.getElementById('homeBottom').insertAdjacentHTML('beforeend', '<p class="homenote">התוצאות נשמרות בלי שם, כדי לשפר את המשחק. <a href="privacy.html">פרטיות</a></p>');
   document.querySelector('#about .sub').textContent = 'כדי להתאים את המשחק. בלי שם ובלי פרטים מזהים.';
 
   const form = document.querySelector('#results .feedback');

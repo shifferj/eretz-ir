@@ -337,6 +337,7 @@ body:has(#open:not([hidden])) { background: #14131A; }
 .rules { display: grid; place-items: center; height: 48px; margin-top: 14px; padding: 0 26px; border-radius: 24px; background: #2B2A34; color: #fff; font: 600 19px var(--body); text-decoration: none; box-shadow: 0 6px 0 #0B0A10, inset 0 3px 0 #3D3C48; }
 .rules:active { transform: translateY(4px); box-shadow: 0 2px 0 #0B0A10; }
 .homenote { margin-top: 18px; color: #8d8f9a; font-size: 12px; }
+.homenote a { display: inline-block; padding: 8px 4px; margin: -8px 0; color: inherit; text-decoration: underline; }
 
 /* אחרי שליאם סיים לדבר: הכפתור פועם */
 @keyframes enterpulse {
