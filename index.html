@@ -15,20 +15,20 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="claude:search" content="משחק ארץ־עיר בעברית בשלב בנייה: מסך פתיחה, שאלת גיל וגלגל אותיות בסגנון מכונת מזל עם כרוז. נוגעים כדי לסובב ולעצור.">
   <link rel="preload" href="fonts/varela-round-hebrew-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=54">
+  <link rel="stylesheet" href="style.css?v=55">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="icon" href="favicon.ico" sizes="any">
-  <link rel="icon" type="image/png" sizes="32x32" href="art/icons/favicon-32.png?v=54">
-  <link rel="icon" type="image/png" sizes="16x16" href="art/icons/favicon-16.png?v=54">
-  <link rel="apple-touch-icon" href="art/icons/apple-touch-icon.png?v=54">
+  <link rel="icon" type="image/png" sizes="32x32" href="art/icons/favicon-32.png?v=55">
+  <link rel="icon" type="image/png" sizes="16x16" href="art/icons/favicon-16.png?v=55">
+  <link rel="apple-touch-icon" href="art/icons/apple-touch-icon.png?v=55">
 </head>
 <body>
   <main class="screen" id="open">
     <h1 class="sr-only" tabindex="-1">ארץ עיר</h1>
 
     <div class="stage" id="stage" data-state="intro" data-sound="on">
-      <video class="vid intro" id="introVid" src="characters/liam/intro/liam-intro-heygen.mp4?v=54" poster="characters/liam/intro/liam-poster-heygen.jpg?v=54" playsinline preload="auto" aria-label="ליאם מציג את עצמו"></video>
-      <video class="vid loop" id="loopVid" src="characters/liam/intro/liam-loop-heygen.mp4?v=54" muted loop playsinline preload="auto" aria-hidden="true"></video>
+      <video class="vid intro" id="introVid" src="characters/liam/intro/liam-intro-heygen.mp4?v=55" poster="characters/liam/intro/liam-poster-heygen.jpg?v=55" playsinline preload="auto" aria-label="ליאם מציג את עצמו"></video>
+      <video class="vid loop" id="loopVid" src="characters/liam/intro/liam-loop-heygen.mp4?v=55" muted loop playsinline preload="auto" aria-hidden="true"></video>
       <button class="soundbtn" id="introSound" type="button" aria-label="הפעל קול">
         <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500Z" fill="currentColor"/><path class="cross" d="m16 9.500 5 5m0-5-5 5"/><path class="wave" d="M16 9a4.500 4.500 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/></svg>
       </button>
@@ -139,8 +139,8 @@
     <p class="lead"></p>
     <!-- סיבוב 3: ליאם. הסרטון מחליף את התמונה לבד כשהקובץ קיים -->
     <div class="liamstage" role="img" aria-label="ליאם בחר את הקטגוריות">
-      <img src="characters/liam/picks/liam-picks.webp?v=54" alt="">
-      <video src="characters/liam/picks/liam-picks.mp4?v=54" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video>
+      <img src="characters/liam/picks/liam-picks.webp?v=55" alt="">
+      <video src="characters/liam/picks/liam-picks.mp4?v=55" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video>
     </div>
     <ul class="labels"></ul>
     <button class="big" type="button">יאללה לגלגל</button>
@@ -227,7 +227,7 @@
     <h1 tabindex="-1">משחק עם חברים</h1>
     <div class="scroll">
       <section class="choose">
-        <img class="invitepic" src="art/logo/logo-sticker.webp?v=54" alt="ארץ עיר">
+        <img class="invitepic" src="art/logo/logo-sticker.webp?v=55" alt="ארץ עיר">
         <label class="myname" hidden><span>איך יקראו לך במשחק?</span><input type="text" maxlength="12" autocomplete="off" placeholder="שם או כינוי, למשל: נמר מהיר"></label>
         <button class="big open" type="button">פתח חדר חדש</button>
         <p class="or">או</p>
@@ -235,7 +235,12 @@
           <label><span>יש לך קוד מחבר?</span><input class="joincode" type="text" inputmode="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" placeholder="ABC123"></label>
           <button type="submit">היכנס</button>
         </form>
+        <button class="notnowbtn" type="button">לא עכשיו</button>
         <div class="mygroups"></div>
+      </section>
+      <section class="gone" hidden>
+        <p role="status"></p>
+        <button class="big" type="button">לשחק עכשיו</button>
       </section>
       <section class="lobby" hidden>
         <p class="label">הקוד של החדר</p>
@@ -301,10 +306,10 @@
       <div class="spinlogo" role="img" aria-label="ארץ עיר"></div>
       <p class="total" role="status"><span class="me"></span><i class="match"></i><span class="him"></span></p>
       <div class="face" data-mood="win" role="img" aria-label="ליאם">
-        <img class="win" src="characters/liam/results/liam-win-face.webp?v=54" alt="">
-        <img class="sulk" src="characters/liam/results/liam-sulk-face.webp?v=54" alt="">
-        <video class="win" src="characters/liam/results/liam-win.mp4?v=54" muted loop playsinline preload="auto" aria-hidden="true"></video>
-        <video class="sulk" src="characters/liam/results/liam-sulk.mp4?v=54" muted loop playsinline preload="auto" aria-hidden="true"></video>
+        <img class="win" src="characters/liam/results/liam-win-face.webp?v=55" alt="">
+        <img class="sulk" src="characters/liam/results/liam-sulk-face.webp?v=55" alt="">
+        <video class="win" src="characters/liam/results/liam-win.mp4?v=55" muted loop playsinline preload="auto" aria-hidden="true"></video>
+        <video class="sulk" src="characters/liam/results/liam-sulk.mp4?v=55" muted loop playsinline preload="auto" aria-hidden="true"></video>
       </div>
       <p class="says" aria-live="polite"></p>
     </header>
@@ -380,39 +385,39 @@
     <button class="leave" type="button">יציאה</button>
   </main>
 
-  <script src="art/logo/city-globe.js?v=54"></script>
-  <script src="sound.js?v=54"></script>
-  <script src="app.js?v=54"></script>
-  <script src="words.js?v=54"></script>
-  <script src="bigwords.js?v=54"></script>
-  <script src="newwords-data.js?v=54"></script>
-  <script src="newwords.js?v=54"></script>
-  <script src="names.js?v=54"></script>
-  <script src="foods.js?v=54"></script>
-  <script src="extras.js?v=54"></script>
-  <script src="basics.js?v=54"></script>
-  <script src="scoring-config.js?v=54"></script>
-  <script src="bonus.js?v=54"></script>
-  <script src="rivals.js?v=54"></script>
-  <script src="letter-wheel.js?v=54"></script>
-  <script src="wheel.js?v=54"></script>
-  <script src="pick.js?v=54"></script>
-  <script src="round.js?v=54"></script>
-  <script src="check.js?v=54"></script>
-  <script src="learn.js?v=54"></script>
-  <script src="unknown.js?v=54"></script>
-  <script src="mood.js?v=54"></script>
-  <script src="results.js?v=54"></script>
-  <script src="match.js?v=54"></script>
-  <script src="stats.js?v=54"></script>
+  <script src="art/logo/city-globe.js?v=55"></script>
+  <script src="sound.js?v=55"></script>
+  <script src="app.js?v=55"></script>
+  <script src="words.js?v=55"></script>
+  <script src="bigwords.js?v=55"></script>
+  <script src="newwords-data.js?v=55"></script>
+  <script src="newwords.js?v=55"></script>
+  <script src="names.js?v=55"></script>
+  <script src="foods.js?v=55"></script>
+  <script src="extras.js?v=55"></script>
+  <script src="basics.js?v=55"></script>
+  <script src="scoring-config.js?v=55"></script>
+  <script src="bonus.js?v=55"></script>
+  <script src="rivals.js?v=55"></script>
+  <script src="letter-wheel.js?v=55"></script>
+  <script src="wheel.js?v=55"></script>
+  <script src="pick.js?v=55"></script>
+  <script src="round.js?v=55"></script>
+  <script src="check.js?v=55"></script>
+  <script src="learn.js?v=55"></script>
+  <script src="unknown.js?v=55"></script>
+  <script src="mood.js?v=55"></script>
+  <script src="results.js?v=55"></script>
+  <script src="match.js?v=55"></script>
+  <script src="stats.js?v=55"></script>
   <script>window.BETA_HIDE_ROOMS = false;</script> <!-- playing with friends is open to everyone; true shows "soon" again -->
-  <script src="firebase-config.js?v=54"></script>
-  <script src="profile.js?v=54"></script>
-  <script src="rooms.js?v=54"></script>
-  <script src="room-game.js?v=54"></script>
-  <script src="groups.js?v=54"></script>
+  <script src="firebase-config.js?v=55"></script>
+  <script src="profile.js?v=55"></script>
+  <script src="rooms.js?v=55"></script>
+  <script src="room-game.js?v=55"></script>
+  <script src="groups.js?v=55"></script>
   <script>window.PRACTICE = true;</script> <!-- שחק סולו: open to everyone; false hides it -->
-  <script src="practice.js?v=54"></script>
-  <script src="dev.js?v=54"></script>
+  <script src="practice.js?v=55"></script>
+  <script src="dev.js?v=55"></script>
 </body>
 </html>
