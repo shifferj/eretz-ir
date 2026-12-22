@@ -65,7 +65,7 @@
   let inSet = -1; // the place of the round on the screen in its set: an appeal changes it there
   function drawSet(score, results) {
     const set = saved.set ||= [];
-    if (results.every((result) => result.ok)) { // only a round that is right all through counts (Guy, 22.12.2026)
+    if (results.every((result) => result.ok && !result.unchecked)) { // only a round that is right all through counts (Guy, 22.12.2026)
       if (inSet < 0) inSet = set.length;
       set[inSet] = { score, level: score / (results.length * C.tiers[1]) };
       save();
@@ -229,7 +229,7 @@
     } catch {}
     if (typeof answer === 'number') return good(C.tiers[answer] || C.tiers[C.approvedTier], '', window.typedOnce?.(word, names()[row.category]) || word);
     if (answer === true) return good(C.tiers[C.approvedTier], '');
-    if (answer === null || answer === undefined) return { ok: true, points: 0, why: 'לא הצלחנו לבדוק', word }; // not the player's fault: the round may end
+    if (answer === null || answer === undefined) return { ok: true, unchecked: true, points: 0, why: 'לא הצלחנו לבדוק', word }; // not the player's fault: the other words get their points
     return { ok: false, points: 0, why: answer === 'none' ? 'המילה לא קיימת' : `לא זוהה כ${names()[row.category]}`, word, appeal: Boolean(window.checkAgain) };
   }
 
@@ -274,7 +274,7 @@
   }
   // ---------- the end ----------
   function finish(results) {
-    remember(results.filter((result) => result.ok).map((result) => result.word));
+    remember(results.filter((result) => result.ok && !result.unchecked).map((result) => result.word));
     draught = results;
     inSet = -1;
     counted = false;
@@ -290,6 +290,7 @@
     const results = draught;
     const right = results.filter((result) => result.ok).length;
     const all = right === results.length;
+    const sure = all && !results.some((result) => result.unchecked); // a word nobody could check: points, but no record and no medal (Guy, 22.12.2026)
     const points = all ? results.reduce((sum, result) => sum + result.points, 0) : 0; // points only for a round that is right all through (Guy, 22.12.2026)
     const took = Math.max(1, Math.round(used));
     const kept = { ...saved.records?.[results.length] }; // a record for each number of categories
@@ -298,8 +299,8 @@
     // or slower adds nothing, so taking the time never costs.
     const quick = timed ? Math.max(0, 1 - took / (SLOW * results.length)) : 0;
     const score = Math.round(points * (1 + quick));
-    const better = all && score > (kept.score || 0);
-    if (all && !counted) {
+    const better = sure && score > (kept.score || 0);
+    if (sure && !counted) {
       counted = true;
       kept.score = Math.max(score, kept.score || 0);
       news = better;
@@ -313,7 +314,7 @@
     over.querySelector('.points').textContent = points;
     over.querySelector('.took').textContent = fmt(took);
     over.querySelector('.timebox').hidden = !timed;
-    over.querySelector('.record').textContent = !all ? ''
+    over.querySelector('.record').textContent = !sure ? ''
       : news ? 'שיא חדש!' : `שיא: ${kept.score}`;
     over.querySelector('ul').replaceChildren(...results.map((result, i) => {
       const item = document.createElement('li');
