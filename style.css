@@ -1184,8 +1184,24 @@ body:has(#open:not([hidden])) #soundBtn { top: 46px; }
 #practice .before header b { font: 400 30px 'Varela Round', Rubik, Arial, sans-serif; }
 #practice .quiet { margin: 0; align-self: stretch; color: #B9B7C6; font: 500 16px/1.4 Rubik, Arial, sans-serif; }
 #wheel.quiet .quit { display: block; }
-#practice .cats { flex: 1 1 0; min-height: 0; align-self: stretch; list-style: none; margin: 6px 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(6px, 1.8vh, 14px); }
-#practice .cats li { flex: 0 1 60px; min-height: 0; display: grid; place-items: center; margin: 0; padding: 0 24px; border-radius: 18px; background: #2B2A34; color: #fff; font: 400 clamp(19px, 3.8vh, 28px)/1.1 'Varela Round', Rubik, Arial, sans-serif; box-shadow: none; }
+#practice .opts { flex: none; align-self: stretch; display: flex; gap: 10px; }
+#practice .opts label { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 46px; padding: 0 16px 0 6px; border-radius: 23px; background: #2B2A34; color: #B9B7C6; font: 500 16px Rubik, Arial, sans-serif; }
+#practice .opts select { appearance: none; -webkit-appearance: none; height: 34px; min-width: 62px; padding: 0 10px; border: 0; border-radius: 17px; background: #FFC400; color: #14131A; font: 700 18px 'Varela Round', Rubik, Arial, sans-serif; text-align: center; text-align-last: center; direction: ltr; cursor: pointer; }
+#practice .opts .time { appearance: none; -webkit-appearance: none; position: relative; width: 58px; height: 34px; margin: 0; border-radius: 17px; background: #4A4956; cursor: pointer; transition: background .15s; }
+#practice .opts .time::before { content: ''; position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform .15s; }
+#practice .opts .time:checked { background: #22E06B; }
+#practice .opts .time:checked::before { transform: translateX(-24px); }
+#practice.noclock .clock { visibility: hidden; }
+#practiceover .sum:has(.timebox[hidden]) { grid-template-columns: 1fr; }
+#practiceover .timebox[hidden] { display: none; }
+#practice .hint { flex: none; margin: 2px 0 0; color: #B9B7C6; font: 400 14px Rubik, Arial, sans-serif; }
+#practice .cats { flex: 0 1 auto; min-height: 60px; overflow-y: auto; align-self: stretch; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 9px; scrollbar-width: none; }
+#practice .cats button { flex: none; height: 44px; padding: 0 16px; border: 0; border-radius: 16px; background: #2B2A34; color: #B9B7C6; font: 500 17px Rubik, Arial, sans-serif; }
+#practice .cats button[aria-pressed="true"] { background: #FFC400; color: #14131A; }
+#practice .cats button:disabled { cursor: default; }
+#practice .shuffle { flex: none; height: 40px; padding: 0 20px; border: 2px solid #4A4956; border-radius: 20px; background: none; color: #fff; font: 500 16px Rubik, Arial, sans-serif; }
+#practice .before .go { margin-top: auto; }
+#practice .opts option { background: #fff; }
 #practice .big, #practiceover .big { height: 66px; margin: 12px 2px 14px; border-radius: 33px; font-size: 28px; }
 #practice .leave, #practiceover .leave { flex: none; align-self: center; height: 42px; padding: 0 22px; border: 0; border-radius: 21px; background: #2B2A34; color: #fff; font: 500 16px Rubik, Arial, sans-serif; }
 #practice .during { gap: 14px; }
@@ -1193,7 +1209,6 @@ body:has(#open:not([hidden])) #soundBtn { top: 46px; }
 #practice .during .leave { width: 40px; padding: 0; order: 4; }
 #practice .badge { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 16px; background: #fff; color: #14131A; font: 400 34px/1 'Varela Round', Rubik, Arial, sans-serif; }
 #practice .clock { min-width: 84px; text-align: center; direction: ltr; color: #fff; font: 700 32px/1 'Varela Round', Rubik, Arial, sans-serif; font-variant-numeric: tabular-nums; }
-#practice.hurry .clock { color: #FF6B4A; }
 #practice .done { height: 48px; padding: 0 16px; border: 0; border-radius: 16px; background: #22E06B; color: #14131A; font: 700 18px 'Varela Round', Rubik, Arial, sans-serif; box-shadow: 0 5px 0 #0B8A3C; }
 #practice .done:disabled { background: #3A3945; color: #A9ACB9; box-shadow: 0 5px 0 #23222B; cursor: default; }
 #practice .answers { flex: 1; min-height: 0; max-height: 560px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px 4px 12px; margin: 0 -4px; scrollbar-width: none; }
@@ -1206,6 +1221,12 @@ body:has(#open:not([hidden])) #soundBtn { top: 46px; }
 #practice .answers span { flex: none; width: 92px; font: 600 17px/1.1 Rubik, Arial, sans-serif; opacity: .8; }
 #practice .answers span.long { font-size: 15px; }
 #practice .answers input { flex: 1; width: 0; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: 700 24px 'Varela Round', Rubik, Arial, sans-serif; }
+#practice .done[data-does="giveup"] { background: #3A3945; color: #fff; box-shadow: 0 5px 0 #23222B; }
+#practice .answers label.bad { flex-basis: 62px; }
+#practice .say { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 86px; text-align: center; }
+#practice .appeal, #practiceover .appeal { min-height: 30px; padding: 0 14px; border: 0; border-radius: 15px; background: #14131A; color: #fff; font: 500 14px Rubik, Arial, sans-serif; cursor: pointer; }
+#practice .appeal[hidden] { display: none; }
+#practiceover .appeal { grid-column: 2 / -1; justify-self: start; min-height: 36px; margin-top: 6px; border-radius: 18px; background: #3D3C48; }
 #practice .answers i { flex: none; max-width: 104px; font: 500 13px/1.2 Rubik, Arial, sans-serif; }
 #practiceover h1 { flex: none; margin: 14px 0 10px; text-align: center; font: 400 32px 'Varela Round', Rubik, Arial, sans-serif; }
 #practiceover .scroll { flex: 1; min-height: 0; align-self: stretch; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; scrollbar-width: none; }

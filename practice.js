@@ -1,22 +1,22 @@
-// "משחקי אימון": a quiet round against the clock only. No characters, no music, no bonus question (decided 21-22.12.2026).
+// "משחקי אימון": a quiet round, alone. No characters, no music, no bonus question (decided 21-22.12.2026).
 // It has its own two screens and touches nothing of the game against the rivals or of the rooms:
 // no medals, no ladder, no profile. The words go to the judge as always, so the list keeps learning.
 // Hidden until window.PRACTICE is true (index.html).
 (() => {
   if (!window.PRACTICE) return;
   const C = window.SCORING_CONFIG;
-  const ROWS = 5;
+  const COUNTS = [3, 4, 5, 6, 7, 8, 9, 10, 11]; // how many categories, the player's choice
   const MIN_WORDS = 4; // a category needs this many listed words for the letter: the round has to be possible to finish
   const MIN_LETTERS = 6; // and the wheel needs this many letters to choose from
-  const TIMES = [70, 90, 120, 180];
-  const KEY = 'eretz-ir-practice'; // { time, best, fastest, rounds }
+  const KEY = 'eretz-ir-practice'; // { clock, many, choice: [names of categories the player chose], records: { 5: { best, fastest } }, rounds, day, words }
 
   const play = document.querySelector('#practice');
   const over = document.querySelector('#practiceover');
   const list = play.querySelector('.answers');
   const clock = play.querySelector('.clock');
   const done = play.querySelector('.done');
-  const time = play.querySelector('.timepick');
+  const time = play.querySelector('.time');
+  const many = play.querySelector('.many');
   const fmt = (n) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`;
   const names = () => window.CATEGORIES;
 
@@ -34,9 +34,13 @@
     save();
   }
 
-  time.innerHTML = TIMES.map((t) => `<option value="${t}">${fmt(t)}</option>`).join('');
-  time.value = TIMES.includes(saved.time) ? saved.time : 120;
-  time.addEventListener('change', () => { saved.time = Number(time.value); save(); });
+  // the clock counts up, with no end, and may be turned off, as in a sudoku (Guy, 22.12.2026)
+  time.checked = saved.clock !== false;
+  time.addEventListener('change', () => { saved.clock = time.checked; save(); });
+
+  many.innerHTML = COUNTS.map((n) => `<option>${n}</option>`).join('');
+  many.value = COUNTS.includes(saved.many) ? saved.many : 5;
+  many.addEventListener('change', () => { saved.many = Number(many.value); delete saved.choice; save(); deal(); draft(); });
 
   // ---------- a new round: five categories, never the ones of the round before when there are others; then the wheel gives the letter ----------
   let letter = '';
@@ -45,21 +49,43 @@
   const mix = (all) => all.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
   // how many words are still open today, so a small category never runs dry
   const size = (l, c, gone) => (window.WORDS[l]?.[c] || []).join(',').split(',').filter((word) => word && !(gone.size && gone.has(keyOf(word)))).length;
+  // two kinds of the bonus question are plain categories here
+  const every = () => [...(window.Bonus?.playable() ?? names().map((_, i) => i)), ...['מותג', 'רגש או תחושה'].map((name) => window.Bonus?.index?.[name]).filter((i) => i !== undefined)];
+  // the letters that fit these categories; a hard choice of categories lowers the bar, so there is always a letter
+  function lettersFor(cats) {
+    const gone = new Set(usedToday());
+    const all = Object.keys(window.WORDS).filter((l) => l !== letter);
+    for (let least = MIN_WORDS; least > 0; least--) {
+      const fit = all.filter((l) => cats.every((c) => size(l, c, gone) >= least));
+      if (fit.length >= Math.min(MIN_LETTERS, 3)) return fit;
+    }
+    return all;
+  }
   function deal() {
-    const brand = window.Bonus?.index?.['מותג'];
-    const all = [...(window.Bonus?.playable() ?? names().map((_, i) => i)), ...(brand === undefined ? [] : [brand])];
+    // the player's own choice stays until "ערבוב" or another number
+    const mine = every().filter((c) => saved.choice?.includes(names()[c]));
+    if (mine.length >= COUNTS[0]) {
+      picked = mine;
+      letters = lettersFor(picked);
+      return;
+    }
+    const all = every();
+    const count = Number(many.value);
+    let best = null; // the deal with the most letters, if none has enough
     const old = picked;
     const gone = new Set(usedToday());
     for (let i = 0; i < 40; i++) {
       const open = mix(all);
-      picked = [...open.filter((c) => !old.includes(c)), ...open.filter((c) => old.includes(c))].slice(0, ROWS).sort((a, b) => a - b);
+      picked = [...open.filter((c) => !old.includes(c)), ...open.filter((c) => old.includes(c))].slice(0, count).sort((a, b) => a - b);
       letters = Object.keys(window.WORDS).filter((l) => l !== letter && picked.every((c) => size(l, c, gone) >= MIN_WORDS));
       if (letters.length >= MIN_LETTERS) return;
+      if (letters.length && letters.length > (best?.letters.length || 0)) best = { picked, letters };
     }
+    if (best) ({ picked, letters } = best);
+    else letters = lettersFor(picked);
   }
 
-  // ---------- the clock: stands still while the words are checked ----------
-  let seconds = 120;
+  // ---------- the clock: counts up, and stands still while the words are checked or the page is hidden ----------
   let used = 0; // seconds that already passed, before the last start of the clock
   let since = 0; // when the clock last started; 0 while it stands
   let timer = 0;
@@ -76,14 +102,16 @@
     clearInterval(timer);
   }
   function tick() {
-    const left = Math.max(0, Math.ceil(seconds - passed()));
-    clock.textContent = fmt(left);
-    play.classList.toggle('hurry', left <= 10);
-    if (left === 0) check(true);
+    clock.textContent = fmt(passed());
   }
+  let away = false;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { away = Boolean(since); if (away) hold(); } else if (away) { away = false; if (!checking) run(); }
+  });
 
   // ---------- the rows ----------
-  let rows = []; // { category, input, box, note, second, result }
+  let checking = false;
+  let rows = []; // { category, input, box, note, ask, result, last }
   const filled = (row) => row.input.value.trim().length > 1;
   const full = () => rows.every(filled);
   const caret = (input) => input.setSelectionRange(input.value.length, input.value.length);
@@ -92,12 +120,12 @@
     list.replaceChildren(...(rows = picked.map((category) => {
       const box = document.createElement('label');
       box.className = 'empty';
-      box.innerHTML = '<span></span><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="40"><i></i>';
+      box.innerHTML = '<span></span><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="40"><div class="say"><i></i><button class="appeal" type="button" hidden>ערעור</button></div>';
       box.querySelector('span').textContent = names()[category];
       box.querySelector('span').classList.toggle('long', names()[category].length > 10);
       const input = box.querySelector('input');
       input.value = letter;
-      return { category, input, box, note: box.querySelector('i'), second: 0, result: null };
+      return { category, input, box, note: box.querySelector('i'), ask: box.querySelector('.appeal'), result: null };
     })).map((row) => row.box));
     refresh();
   }
@@ -107,14 +135,24 @@
       row.box.classList.toggle('empty', !filled(row));
       row.box.classList.toggle('wrongstart', filled(row) && !right);
     });
-    done.disabled = !full();
+    label();
+  }
+  // one button for every way to end: all rows are written = check them; a row is missing, or the check found a wrong word = give up on it
+  let sure = 0; // giving up asks once: "בטוח?"
+  function label(asking = false) {
+    clearTimeout(sure);
+    sure = asking ? setTimeout(label, 2500) : 0;
+    const open = full() && rows.some((row) => !row.result && !row.box.classList.contains('bad'));
+    done.dataset.does = open ? 'check' : 'giveup';
+    done.disabled = checking;
+    done.textContent = checking ? 'בודקים...' : open ? 'סיימתי' : asking ? 'בטוח?' : full() ? 'לסיום' : 'ויתרתי';
   }
   const rowOf = (target) => rows.find((row) => row.input === target);
   list.addEventListener('input', (event) => {
     const row = rowOf(event.target);
-    row.second = passed();
     row.result = null;
     row.note.textContent = '';
+    row.ask.hidden = true;
     row.box.classList.remove('bad', 'ok');
     refresh();
   });
@@ -125,7 +163,7 @@
     const i = rows.findIndex((row) => row.input === event.target);
     const next = [...rows.slice(i + 1), ...rows.slice(0, i)].find((row) => !filled(row) || row.box.classList.contains('bad'));
     if (next) next.input.focus();
-    else if (full()) check(false);
+    else if (done.dataset.does === 'check') check(false);
   });
 
   // ---------- checking: the list first, then the judge, as everywhere in the game ----------
@@ -133,9 +171,9 @@
     if (row.result) return row.result; // did not change since the last check
     const word = row.input.value.trim();
     if (!filled(row)) return { ok: false, points: 0, why: 'לא מולא', word: '' };
+    if (row.last && 'appeal' in row.last && row.last.word === word) return row.last; // the judge already said no to this word
     const found = window.Scoring.judge(word, letter, row.category);
-    const bonus = window.Scoring.speedBonus(row.second);
-    const good = (points, why, shown = word) => ({ ok: true, points: points + bonus, why, word: shown });
+    const good = (points, why, shown = word) => ({ ok: true, points, why, word: shown });
     const once = found.same && window.Scoring.clean(word) === letter + found.same ? word.slice(1) : word; // the letter was typed twice
     if (found.points > 0) return good(found.points, '', once);
     if (found.suggest && !found.unknown) { // a spelling slip counts, a point less
@@ -150,22 +188,19 @@
     if (typeof answer === 'number') return good(C.tiers[answer] || C.tiers[C.approvedTier], '', window.typedOnce?.(word, names()[row.category]) || word);
     if (answer === true) return good(C.tiers[C.approvedTier], '');
     if (answer === null || answer === undefined) return { ok: true, points: 0, why: 'לא הצלחנו לבדוק', word }; // not the player's fault: the round may end
-    return { ok: false, points: 0, why: answer === 'none' ? 'המילה לא קיימת' : `לא זוהה כ${names()[row.category]}`, word };
+    return { ok: false, points: 0, why: answer === 'none' ? 'המילה לא קיימת' : `לא זוהה כ${names()[row.category]}`, word, appeal: Boolean(window.checkAgain) };
   }
 
-  let checking = false;
-  async function check(timeUp) {
+  async function check(giveUp) {
     if (checking) return;
     checking = true;
     hold();
     const mine = token;
     rows.forEach((row) => { row.input.readOnly = true; });
-    done.disabled = true;
-    done.textContent = 'בודקים...';
+    label();
     const results = await Promise.all(rows.map(judge));
     checking = false;
     if (mine !== token) return;
-    done.textContent = 'סיימתי';
     // the same answer twice, in this round or earlier today, is not good again
     const seen = new Set(usedToday());
     results.forEach((result, i) => {
@@ -180,36 +215,101 @@
       row.box.classList.toggle('bad', !result.ok);
       row.box.classList.toggle('ok', result.ok);
       row.note.textContent = result.ok ? '✓' : result.why;
+      row.ask.hidden = !result.appeal;
+      row.last = result;
       row.input.readOnly = result.ok; // a right answer is closed
       if (result.ok) row.input.value = result.word; // the letter typed twice is shown once
     });
     const all = results.every((result) => result.ok);
-    if (all || timeUp) return finish(results, all);
+    if (all || giveUp) return finish(results);
     refresh();
     run(); // something is wrong: the clock goes on, and the player fixes it
     rows.find((row) => row.box.classList.contains('bad'))?.input.focus();
   }
-  done.addEventListener('click', () => { if (full()) check(false); });
+  done.addEventListener('click', () => {
+    if (done.dataset.does === 'check') return check(false);
+    if (!sure) return label(true);
+    label();
+    check(true); // the round ends with what there is
+  });
+
+  // ---------- an appeal: the judge thinks again, once for each word. The clock stands meanwhile ----------
+  async function appeal(result, category) {
+    let answer = null;
+    try {
+      answer = await Promise.race([window.checkAgain(result.word, names()[category]), new Promise((stop) => setTimeout(() => stop(null), 9000))]);
+    } catch {}
+    if (answer === null || answer === undefined) return { ...result, why: 'לא הצלחנו לבדוק, נסו שוב' };
+    if (typeof answer === 'number' || answer === true) {
+      return { ok: true, points: C.tiers[answer === true ? C.approvedTier : answer] || C.tiers[C.approvedTier], why: '', word: result.word };
+    }
+    return { ...result, appeal: false, why: 'נבדק שוב, עדיין לא' };
+  }
+  list.addEventListener('pointerdown', (event) => { if (event.target.closest('.appeal')) event.preventDefault(); }); // the keyboard stays open
+  list.addEventListener('click', async (event) => {
+    const button = event.target.closest('.appeal');
+    if (!button || checking) return;
+    event.preventDefault();
+    const row = rows.find((one) => one.ask === button);
+    const mine = token;
+    checking = true;
+    hold();
+    label();
+    row.input.readOnly = true;
+    row.ask.hidden = true;
+    row.note.textContent = 'בודקים שוב...';
+    const result = await appeal(row.last, row.category);
+    checking = false;
+    if (mine !== token) return;
+    row.last = result;
+    row.result = result.ok ? result : null;
+    row.box.classList.toggle('bad', !result.ok);
+    row.box.classList.toggle('ok', result.ok);
+    row.note.textContent = result.ok ? '✓' : result.why;
+    row.ask.hidden = !result.appeal;
+    row.input.readOnly = result.ok;
+    if (rows.every((one) => one.result)) return finish(rows.map((one) => one.result));
+    refresh();
+    run();
+  });
 
   // ---------- the end ----------
-  function finish(results, all) {
+  function finish(results) {
+    remember(results.filter((result) => result.ok).map((result) => result.word));
+    draught = results;
+    counted = false;
+    summary();
+    document.activeElement?.blur();
+    show('practiceover');
+    over.querySelector('.scroll').scrollTop = 0;
+  }
+  let draught = []; // the results on the screen: an appeal may still change them
+  let counted = false; // a full round enters the records once
+  function summary() {
+    const results = draught;
+    const right = results.filter((result) => result.ok).length;
+    const all = right === results.length;
     const points = results.reduce((sum, result) => sum + result.points, 0);
     const took = Math.max(1, Math.round(used));
-    remember(results.filter((result) => result.ok).map((result) => result.word));
-    const better = all && points > (saved.best || 0);
-    const faster = all && took < (saved.fastest || Infinity);
-    if (all) {
-      saved.best = Math.max(points, saved.best || 0);
-      saved.fastest = Math.min(took, saved.fastest || Infinity);
+    const kept = { ...saved.records?.[results.length] }; // a record for each number of categories
+    const better = all && points > (kept.best || 0);
+    const timed = time.checked;
+    const faster = all && timed && took < (kept.fastest || Infinity);
+    if (all && !counted) {
+      counted = true;
+      kept.best = Math.max(points, kept.best || 0);
+      if (timed) kept.fastest = Math.min(took, kept.fastest || Infinity);
       saved.rounds = (saved.rounds || 0) + 1;
+      saved.records = { ...saved.records, [results.length]: kept };
       save();
     }
-    over.querySelector('h1').textContent = all ? 'סיימתם!' : 'נגמר הזמן';
+    over.querySelector('h1').textContent = all ? 'סיימתם!' : `${right} מתוך ${results.length}`;
     over.querySelector('.points').textContent = points;
     over.querySelector('.took').textContent = fmt(took);
-    over.querySelector('.record').textContent = !all ? 'לא נורא. סיבוב שלא הושלם לא נכנס לשיאים.'
+    over.querySelector('.timebox').hidden = !timed;
+    over.querySelector('.record').textContent = !all ? 'לשיאים נכנס רק סיבוב מלא.'
       : better && faster ? 'שיא חדש, גם בנקודות וגם בזמן!' : better ? 'שיא נקודות חדש!' : faster ? 'הסיבוב הכי מהיר שלכם!'
-        : `השיא שלכם: ${saved.best} נקודות. הכי מהיר: ${fmt(saved.fastest)}`;
+        : `השיא שלכם: ${kept.best} נקודות.${timed ? ` הכי מהיר: ${fmt(kept.fastest)}` : ''}`;
     over.querySelector('ul').replaceChildren(...results.map((result, i) => {
       const item = document.createElement('li');
       item.className = result.ok ? 'ok' : 'bad';
@@ -218,12 +318,27 @@
       item.querySelector('b').textContent = result.word || '—';
       item.querySelector('em').textContent = result.points;
       const example = result.ok || /^כבר/.test(result.why) ? '' : window.Scoring.hint(letter, picked[i])?.word;
-      item.querySelector('p').textContent = [result.why, example ? `למשל: ${example}` : ''].filter(Boolean).join('. ');
+      result.example ??= example;
+      item.querySelector('p').textContent = [result.why, result.example && !result.ok ? `למשל: ${result.example}` : ''].filter(Boolean).join('. ');
+      if (result.appeal) {
+        const ask = document.createElement('button');
+        ask.type = 'button';
+        ask.className = 'appeal';
+        ask.textContent = 'ערעור';
+        ask.addEventListener('click', async () => {
+          ask.disabled = true;
+          ask.textContent = 'בודקים שוב...';
+          const mine = token;
+          const answer = await appeal(result, picked[i]);
+          if (mine !== token) return;
+          results[i] = answer;
+          if (answer.ok) remember([answer.word]);
+          summary();
+        });
+        item.append(ask);
+      }
       return item;
     }));
-    document.activeElement?.blur();
-    show('practiceover');
-    over.querySelector('.scroll').scrollTop = 0;
   }
 
   // ---------- the way in and out ----------
@@ -233,13 +348,31 @@
     quiet(false);
     deal();
     play.className = 'screen dark ready';
-    play.querySelector('.cats').replaceChildren(...picked.map((category) => {
-      const item = document.createElement('li');
-      item.textContent = names()[category];
-      return item;
-    }));
+    draft();
     show('practice');
   }
+  // the categories of the coming round, on the first screen
+  function draft() {
+    many.value = picked.length;
+    play.querySelector('.cats').replaceChildren(...every().map((category) => {
+      const item = document.createElement('button');
+      const on = picked.includes(category);
+      item.type = 'button';
+      item.textContent = names()[category];
+      item.setAttribute('aria-pressed', on);
+      item.disabled = on && picked.length <= COUNTS[0]; // not less than three
+      item.addEventListener('click', () => {
+        picked = every().filter((c) => (c === category ? !on : picked.includes(c)));
+        letters = lettersFor(picked);
+        saved.choice = picked.map((c) => names()[c]);
+        saved.many = picked.length;
+        save();
+        draft();
+      });
+      return item;
+    }));
+  }
+  play.querySelector('.shuffle').addEventListener('click', () => { delete saved.choice; save(); deal(); draft(); });
   // the same wheel as in the game, but quiet: the ticks and one short sound, no announcer, no jingle and no confetti
   const wheel = document.querySelector('#wheel');
   let onWheel = false;
@@ -269,13 +402,12 @@
   }, true);
   function start() {
     play.querySelector('.badge').textContent = letter;
-    seconds = Number(time.value);
     used = 0;
     checking = false;
-    done.textContent = 'סיימתי';
     play.classList.remove('ready');
     draw();
-    clock.textContent = fmt(seconds);
+    clock.textContent = fmt(0);
+    play.classList.toggle('noclock', !time.checked);
     show('practice');
     run();
     rows[0].input.focus({ preventScroll: true });

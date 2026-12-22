@@ -168,7 +168,7 @@
       const [face, side, light] = TILES[colorOf(i, n)];
       const grow = 0.62 + 0.38 * pop;
       const size = Math.min(W - 44, 330) * grow;
-      const tilt = calm() ? 0 : Math.sin(clock * 1.6) * 0.035;
+      const tilt = calm() || options.calmLanding?.() ? 0 : Math.sin(clock * 1.6) * 0.035;
       ctx.fillStyle = `rgba(20,19,26,${0.78 * Math.min(1, Math.max(0, pop))})`;
       ctx.fillRect(0, 0, W, H);
       ctx.save();

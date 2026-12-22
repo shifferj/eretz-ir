@@ -32,10 +32,11 @@
   // Never the last letter, so it is not the whole answer. The whole word is kept, to show it when the hint did not help.
   function hint(letter, category) {
     const place = window.CATEGORIES[category] === 'מקום בטבע';
+    const refused = new Set(Object.keys(window.REJECTED?.[category] ?? {}).map(clean)); // listed, but the game itself does not accept it (אנגליה)
     for (const tier of tiers(letter, category)) {
       const open = tier
         .map((word) => (place ? placeName(word) : word))
-        .filter((word) => word.startsWith(letter) && word.length > 2 && word[1] !== ' ');
+        .filter((word) => word.startsWith(letter) && word.length > 2 && word[1] !== ' ' && !refused.has(clean(word)));
       if (open.length) {
         // one word is a clearer hint (and a clearer answer to show) than a long name
         const single = open.filter((word) => !word.includes(' '));
