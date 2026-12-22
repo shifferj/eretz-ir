@@ -8,7 +8,7 @@
     { name: 'מתחילה ונגמרת באות', icon: '🔁', seconds: 20, ask: (l) => `מילה שמתחילה ונגמרת ב־${l}`, help: 'למשל: ש → שמש' },
     { name: 'דאבל', icon: '✌️', seconds: 20, ask: (l) => `דאבל ${l}: מילה שמתחילה ב־${l} ויש בה ${l} לפחות פעמיים`, help: 'למשל: שמש, בובה, שרשרת, ברבור' },
     { name: 'רגש או תחושה', icon: '💗', seconds: 20, ask: (l) => `רגש או תחושה שמתחילים ב־${l}`, help: 'למשל: א → אהבה (רגיל), אופוריה (נדיר)' },
-    { name: 'שם תואר', icon: '✨', seconds: 15, ask: (l) => `שם תואר שמתחיל ב־${l}`, help: 'מילה שמתארת. למשל: גדול, חכם, גחמני' },
+    { name: 'מותג', icon: '🏷️', seconds: 20, ask: (l) => `מותגים שמתחילים ב־${l}`, help: 'למשל: נייקי, נטפליקס', best: 'המותג הכי נדיר', more: 'כל מותג נוסף' },
   ];
   // a word that starts and ends with the letter: common (10), then regular (15); anything else right is checked by the AI
   const BOTH_WORDS = {
@@ -35,6 +35,38 @@
     'ת': ['תסכול,תקווה', 'תדהמה,תשוקה', 'תוגה'],
   };
 
+  // brands: common (10), regular (15), rare (20); from eretz-ir-words.json, cleaned and re-ranked by hand (22.12.2026).
+  // Alcohol brands are fine (Guy, 22.12.2026). A brand that is not here is checked by the AI, which must know it as a real brand.
+  const BRANDS = {
+    'א': ["אדידס,אפל,איקאה,אמזון,אוסם,אל על,אגד,אייס,אוריאו,אינסטגרם", "אאודי,אופל,אדובי,אקטיביה,אולסטאר,אייץ' אנד אם,אורנג',אקסבוקס,ארקיע,איסתא,אופטיקנה,אמישרגז,אלפא רומיאו,אסוס,אייסר,אינטל,ארמאני,אנדרואיד", "אהבה,אפריל,אבסולוט,אסטון מרטין"],
+    'ב': ["במבה,ביסלי,בזק,במוו,ברבי,בורגר קינג,בנק הפועלים", "בוש,בנטון,בילבונג,בואינג,בנטלי,ברילה,בן אנד ג'ריס,בורגראנץ',בנדיקט,בוקינג,בוס,בראון,ביק,בלאקברי", "בולגרי,ברברי,בלנסיאגה,בוגאטי,בלומינגדיילס,בקרדי,בייליס"],
+    'ג': ["גוגל,ג'יפ,גולף,גולדה,ג'ילט,ג'ימייל", "גאפ,ג'ונסון אנד ג'ונסון,גוצ'י,ג'ק דניאלס,ג'וני ווקר,גארמין,ג'יי בי אל,גו פרו,ג'קוזי,ג'נרל מוטורס,גינס", "ג'יבנשי,ג'ימי צ'ו,ג'אגואר,ג'יימסון,גלנפידיך,גודייר,ג'נרל אלקטריק"],
+    'ד': ["דיסני,דומינוס,דנונה,דלתא,דוריטוס", "דלק,דייסון,דולצ'ה וגבאנה,דיזל,דקתלון,דל,דיור,דאב,דיסקונט,דן,דיסקורד,דוראסל", "דאצ'יה,דוקאטי,דופונט,דה בירס,דלונגי,דור אלון,דטול"],
+    'ה': ["היינץ,הונדה,הוט,הום סנטר", "הייניקן,הוגו בוס,האגן דאז,הילטון,הרמס,הארלי דיווידסון,הרץ,הודיס,הוניגמן,הוליסטר,הוט ווילס,האסברו,הייסנס", "הובלוט,הייר,האש פאפיס,הרשיס"],
+    'ו': ["וולט,וולוו,ויזה,וואטסאפ,ויקיפדיה,ווייז", "וולמארט,ורסאצ'ה,וורדפרס,וואווי,וודאפון,ויקטוריה'ס סיקרט", "ווסטינגהאוס,וולגרינס,ווג,ויקטורינוקס,וולס פארגו,וובר"],
+    'ז': ["זארה,זום,זאפ", "זיפו,זינגר,זירוקס,זול סטוק,זוגלובק,זנוסי", "זלנדו,זייס,זניט"],
+    'ח': ["חברת החשמל,חצי חינם", "חוגלה,חמת,חרסה,חומוס אליהו,חומוס אבו חסן", "חיפה כימיקלים"],
+    'ט': ["טויוטה,טיקטוק,טסלה,טלגרם,טוויטר", "טבע,טמבור,טושיבה,טארגט,טומי הילפיגר,טימברלנד,טופשופ,טויס אר אס,טמפו,טרה,טיב טעם", "טאג הויר,טיפאני,טאפרוור,טקסאקו,טייד"],
+    'י': ["יוטיוב,יונדאי,יס", "ישרכארט,יוניליוור,יפאורה,יגואר,ימאהה,יינות ביתן,יוחננוף,ישרוטל,יבמ,יוניקלו,יקבי כרמל,יקבי רמת הגולן,יאהו", "יוקוהמה,יקבי בנימינה,יקבי טפרברג,יקבי רקנאטי,יקבי ברקן"],
+    'כ': ["כתר,כללית", "כפר השעשועים,כימיקלים לישראל,כרמל מזרחי,כנרת זמורה,כאל,כלמוביל,כלל ביטוח", "כיתן,כרמל אולפינים,כפרית"],
+    'ל': ["לגו,ליוויס,למבורגיני,לאומי", "לוריאל,לקסוס,לופטהנזה,לינקולן,לנד רובר,לנובו,לוג'יטק,ליפטון,לואי ויטון,ללין,לי קופר,לינקדאין", "לורד קיטש,לנקום,לונג'ין,לינדט,לורו פיאנה"],
+    'מ': ["מקדונלד'ס,מרצדס,מיקרוסופט,מאסטרקארד,מזדה,מילקי,מקס סטוק", "מיצובישי,מוטורולה,מחסני חשמל,מיני,מישלן,מובילאיי,מאנדיי,מאק,מייבלין,מריוט,מחסני השוק,מולר,מזראטי,מגנום,מטרנה", "מונטבלאן,מקלארן,מואט,מוסקינו,מונקלר,מארק ג'ייקובס,מידאה,מרטיני"],
+    'נ': ["נייקי,נטפליקס,נסטלה,ניסאן,נוקיה,נינטנדו,נוטלה", "ניו באלאנס,נאוטיקה,נירלט,נביעות,נורטון,נאמן פורצלן,ניופאן,נטורל פורמולה,נספרסו,נעמן,ניוואה", "ניו אירא,ניו לוק,נורדסטרום,ניימן מרקוס"],
+    'ס': ["סמסונג,סוני,סופר פארם,סלקום,ספרייט,סובארו,סנו", "סקודה,סיאט,סימנס,סיטרואן,סוזוקי,סקצ'רס,ספוטיפיי,סנאפצ'ט,סקייפ,סודהסטרים,סוגת,סטימצקי,סלטי צבר,סאבווי,סטארבקס", "סאפ,סיילספורס,סווארובסקי,סלבטורה פרגמו,סאן מיגל,סאפורו,סמירנוף"],
+    'ע': ["עלית,עוף טוב,עמינח", "עין גדי,עוף הגליל,עמידר,עזריאלי,עדיקה", "עמיגור"],
+    'פ': ["פוקס,פומה,פפסי,פיצה האט,פלאפון,פרטנר,פייסבוק,פרארי,פאנטה,פרינגלס", "פיאט,פורד,פיליפס,פולקסווגן,פורשה,פנאסוניק,פנדורה,פילה,פריימרק,פוראבר 21,פול אנד בר,פאפא ג'ונס,פיג'ו,פראדה,פלייסטיישן", "פוג'י,פטק פיליפ,פיאג'ו,פולארויד,פאפאיה"],
+    'צ': ["צ'יטוס,צומת ספרים", "צבר,צים,צ'יריוס,צ'יקו,צ'יטה,צ'יבו,צור שמיר,צ'מפיון,צ'מפיון מוטורס", "צ'ארלס אנד קית',צמח תערובות"],
+    'ק': ["קוקה קולה,קסטרו,קולגייט,קלוגס,קינדר,קיה,קינלי,קרוקס,קיט קט", "קנון,קופיקס,קדילק,קרייזלר,קוואסאקי,קטרפילר,קוואקר,קורונה,קרלסברג,קפה קפה,קפה ג'ו,קלווין קליין,קונברס,קלארקס", "קמפרי,קרטייה,קנזו,קלואה"],
+    'ר': ["רמי לוי,ריבוק,רולדין,רנו,רד בול", "רולקס,רנואר,רייבאן,ריינג' רובר,רולס רויס,רייזר,רב קו,ראלף לורן", "רוקפורט,רוברטו קוואלי,ריצ'רד מיל,ריביאן,רוג'ר ויווייה"],
+    'ש': ["שטראוס,שופרסל,שיאומי,שילב,שיין", "שאנל,שברולט,שארפ,שוופס,שוורצקופף,שוקולד השחר,שסטוביץ,שקם אלקטריק", "שופארד,שיבאס ריגל,של"],
+    'ת': ["תנובה,תמי 4,תדיראן,תלמה,תפוצ'יפס", "תה ויסוצקי,תפוגן", "תומאס סאבו,תומאס קוק,תומסון רויטרס"],
+  };
+  // two spellings of one brand are one answer
+  window.ALIASES = Object.assign(window.ALIASES ?? {}, {
+    'נייק': 'נייקי', 'היינז': 'היינץ', 'וולבו': 'וולוו', 'מאזדה': 'מזדה', 'שאומי': 'שיאומי', 'קאטרפילר': 'קטרפילר', 'תמי ארבע': 'תמי 4',
+    'גודאיר': 'גודייר', 'חברת חשמל': 'חברת החשמל',
+  });
+
   // the kinds become categories at the end of the list, never offered in a normal round
   const cats = window.CATEGORIES;
   const index = {};
@@ -44,7 +76,7 @@
       const at = cats.length - 1;
       Object.keys(window.WORDS).forEach((letter) => {
         const own = kind.name === 'מתחילה ונגמרת באות' ? [...(BOTH_WORDS[letter] || ['', '']), '']
-          : kind.name === 'רגש או תחושה' ? FEELINGS[letter] || ['', '', ''] : ['', '', ''];
+          : kind.name === 'רגש או תחושה' ? FEELINGS[letter] || ['', '', ''] : kind.name === 'מותג' ? BRANDS[letter] || ['', '', ''] : ['', '', ''];
         window.WORDS[letter][at] = own;
         if (window.EASY?.[letter]) window.EASY[letter][at] = '';
       });
@@ -53,7 +85,7 @@
   });
   const isBonus = (category) => Object.values(index).includes(category);
   // these kinds take as many words as the player manages; the best word scores in full, each other valid word a little (scoring-config.js, bonusExtraWord)
-  const MULTI = ['רגש או תחושה', 'שם תואר', 'דאבל', 'מתחילה ונגמרת באות'];
+  const MULTI = ['רגש או תחושה', 'מותג', 'דאבל', 'מתחילה ונגמרת באות'];
   const multi = (category) => MULTI.includes(kindOf(category)?.name);
   const kindOf = (category) => KINDS.find((k) => index[k.name] === category);
   // the categories a normal round may use
@@ -64,12 +96,11 @@
     const name = kindOf(category)?.name;
     const words = word.trim().split(/\s+/).filter(Boolean);
     if (name === 'מתחילה ונגמרת באות' && key.slice(-1) !== letter) return `לא נגמרת ב־${letter}`;
-    if (name === 'שם תואר' && words.length > 2) return 'צריך שם תואר, מילה אחת';
     if (name === 'דאבל' && (words.length > 1 || key.split(letter).length - 1 < 2)) return `צריך מילה אחת עם ${letter} לפחות פעמיים`;
     return '';
   }
   // kinds with no list at all go straight to the AI
-  const askOnly = (category) => ['שם תואר', 'דאבל'].includes(kindOf(category)?.name);
+  const askOnly = (category) => kindOf(category)?.name === 'דאבל';
 
   // ---------- the offer, the question and its clock, on the round screen ----------
   const screen = document.querySelector('#round');
@@ -97,7 +128,7 @@
   function offer(letter, done) {
     pending = null;
     box.hidden = false;
-    box.innerHTML = `<div class="card"><p class="gift">🎁</p><h2>שאלת בונוס?</h2><p>נכון: עד ${window.SCORING_CONFIG.tiers[3]} נקודות נוספות. טעות או בלי תשובה: ${-window.SCORING_CONFIG.bonusMiss} פחות.</p>
+    box.innerHTML = `<div class="card"><p class="gift">🎁</p><h2>שאלת בונוס?</h2><p>אפשר להרוויח עד ${window.SCORING_CONFIG.tiers[3] + window.SCORING_CONFIG.bonusExtraCap * window.SCORING_CONFIG.bonusExtraWord} נקודות. בלי אף תשובה: ${-window.SCORING_CONFIG.bonusMiss} פחות.</p>
       <div class="row"><button type="button" class="yes">כן, תביא!</button><button type="button" class="no">לא, לתוצאות</button></div></div>`;
     box.querySelector('.no').addEventListener('click', () => close(done));
     box.querySelector('.yes').addEventListener('click', () => ask(letter, done));
@@ -106,17 +137,16 @@
   // the line under the question: how the words score (all numbers from scoring-config.js)
   function helpOf(kind) {
     const C = window.SCORING_CONFIG;
-    const flat = C.bonusFlat?.[kind.name];
-    if (flat) return `כמה מילים שתספיק! כל מילה = ${flat.perWord === 1 ? 'נקודה' : `${flat.perWord} נקודות`}`;
-    return `כמה מילים שתספיק! הכי טובה בניקוד מלא, כל אחת נוספת +${C.bonusExtraWord} (עד ${C.bonusExtraCap})`;
+    const extra = C.bonusExtraWord === 1 ? 'עוד נקודה' : `עוד ${C.bonusExtraWord} נקודות`;
+    return `כתבו כמה שיותר! ${kind.best ?? 'המילה הכי נדירה'}: ${C.tiers[1]} עד ${C.tiers[3]} נקודות. ${kind.more ?? 'כל מילה נוספת'}: ${extra} (עד ${C.bonusExtraCap}).`;
   }
 
   function ask(letter, done) {
     const kind = pickKind();
     const many = MULTI.includes(kind.name);
     let left = kind.seconds;
-    box.innerHTML = `<div class="card"><p class="kind">${kind.icon}</p><h2>${kind.ask(letter)}</h2><p class="help">${many ? helpOf(kind) : kind.help}</p>
-      <p class="clock">${left}</p>
+    box.innerHTML = `<div class="card ask"><div class="top"><h2>${kind.icon} ${kind.ask(letter)}</h2><p class="clock">${left}</p></div>
+      <p class="help">${many ? helpOf(kind) : kind.help}</p>
       <form><input type="text" maxlength="70" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="${many ? 'enter' : 'send'}" value="${letter}">
       <button type="submit">${many ? 'הוסף' : 'שלח'}</button></form>
       ${many ? '<p class="msg" role="status"></p><ul class="words" aria-label="המילים שלך"></ul><button type="button" class="finish">סיימתי</button>' : ''}</div>`;
@@ -193,10 +223,22 @@
     }, 1000);
   }
 
+  // an iPhone lays the keyboard over the page: the question stays inside the part that is still seen
+  const view = window.visualViewport;
+  function fit() {
+    const covered = !box.hidden && view && view.height < window.innerHeight - 80;
+    box.style.top = covered ? `${view.offsetTop - screen.getBoundingClientRect().top}px` : '';
+    box.style.height = covered ? `${view.height}px` : '';
+    box.style.bottom = covered ? 'auto' : '';
+  }
+  view?.addEventListener('resize', fit);
+  view?.addEventListener('scroll', fit);
+
   function close(done) {
     clearInterval(timer);
     box.hidden = true;
     box.innerHTML = '';
+    fit();
     done?.();
   }
 

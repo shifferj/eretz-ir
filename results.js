@@ -384,22 +384,19 @@
   // stopBonus: the player stopped the round first, so every valid field earns a little more
   // a bonus of a category kind (row.group): the valid word with the most points scores in full, each other valid word adds a little,
   // a word that is not valid costs nothing, and the group costs the bonus penalty once, only when it has no valid word at all
-  const flatOf = (row) => C.bonusFlat?.[window.Bonus.kindOf(row.category)?.name] || null; // a kind that scores flat: {perWord}
   const groupParts = (row) => {
     const valid = row.group.filter((r) => r.mine.points > 0).sort((a, b) => b.mine.points - a.mine.points);
     const checking = row.group.some((r) => r.state === 'checking');
     // a word the judge turned down is worth 0, never a penalty (as before); the penalty is for a bonus with nothing valid and
-    // nothing judged: no answer, or only words that break the game's own rule. A flat kind never costs anything.
+    // nothing judged: no answer, or only words that break the game's own rule.
     const judged = row.group.some((r) => r.state === 'done' || r.state === 'confirm');
-    const flat = flatOf(row);
-    const top = flat ? null : valid[0] || null;
-    const penalty = !flat && !valid.length && !checking && !judged && row === row.group[0];
-    return { valid, top, penalty, checking, flat };
+    const top = valid[0] || null;
+    const penalty = !valid.length && !checking && !judged && row === row.group[0];
+    return { valid, top, penalty, checking };
   };
-  // what each valid word of the group earns: the best in full, then +1 each up to the cap; a flat kind: the same for every word
+  // what each valid word of the group earns: the best in full, then +1 each up to the cap
   const partsOf = (row) => {
-    const { valid, flat } = groupParts(row);
-    if (flat) return valid.map(() => flat.perWord);
+    const { valid } = groupParts(row);
     const cap = C.bonusExtraCap ?? Infinity;
     return valid.map((r, k) => (k === 0 ? r.mine.points : k <= cap ? C.bonusExtraWord : 0));
   };
@@ -410,12 +407,12 @@
   };
   // "3 מילים: 20+1+1": the best word first (the numbers stay left to right inside the Hebrew line; the text is all ours)
   const groupLine = (row) => {
-    const { valid, checking, flat } = groupParts(row);
+    const { valid, checking } = groupParts(row);
     const nums = (text) => `<bdi dir="ltr">${text}</bdi>`;
     if (!valid.length) return checking ? 'בודקים את המילים...' : `אין מילה תקינה: ${nums(signed(groupWorth(row.group[0])))}`;
     const parts = partsOf(row);
     const counted = parts.filter((p, k) => k === 0 || p > 0);
-    const capped = !flat && counted.length < parts.length;
+    const capped = counted.length < parts.length;
     const sum = valid.length === 1 ? `מילה אחת: ${nums(parts[0])}` : `${valid.length} מילים: ${nums(counted.join('+'))}`;
     return capped ? `${sum} (עד ${C.bonusExtraCap} נוספות)` : sum;
   };
@@ -428,10 +425,10 @@
   const reasons = (row) => {
     const { mine, bonus, hinted, hintCost, stopBonus = 0 } = row;
     if (row.group) {
-      const { top, penalty, flat } = groupParts(row);
+      const { top, penalty } = groupParts(row);
       if (mine.points > 0) {
         const value = groupWorth(row);
-        return [[flat ? 'מילה תקינה' : row === top ? mine.why : value > 0 ? `${mine.why}, מילה נוספת` : `${mine.why}, מעבר לתקרה`, value]];
+        return [[row === top ? mine.why : value > 0 ? `${mine.why}, מילה נוספת` : `${mine.why}, מעבר לתקרה`, value]];
       }
       return [[mine.why, penalty ? window.Bonus.MISS : 0]];
     }

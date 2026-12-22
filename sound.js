@@ -108,7 +108,7 @@
   // Web Audio (a looping buffer source), so the loop has no gap. It fades in and out, never cuts. The speaker button silences it too.
   // It also waits while the opening video talks, while a character's song plays, and (results) until the drumroll and the character's sound are over.
   // volume: the one number to tune (0 to 1)
-  const MUSIC = { url: 'sounds/music/bg-loop.mp3', volume: 0.10, fadeIn: 1.2, fadeOut: 0.8, fadeMute: 0.25 };
+  const MUSIC = { url: 'sounds/music/bg-loop.mp3', volume: 0.15, fadeIn: 1.2, fadeOut: 0.8, fadeMute: 0.25 };
   const SCREENS = new Set(['open', 'me', 'results']);
   const holds = new Set();
   let song = null; // { source, gain }
