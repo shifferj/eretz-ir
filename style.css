@@ -1210,6 +1210,32 @@ body:has(#open:not([hidden])) #soundBtn { top: 46px; }
 #practice .before .go { margin-top: auto; }
 #practice .opts option { background: #fff; }
 #practice .big, #practiceover .big { height: 66px; margin: 12px 2px 14px; border-radius: 33px; font-size: 28px; }
+/* הכנה לסולו: אותם לוחות כמו בבחירת הקטגוריות במשחק הרגיל, ממלאים את המסך */
+#practice .before { gap: 14px; }
+#practice .opts label { height: 54px; padding: 0 18px 0 8px; border-radius: 27px; color: #fff; font-size: 19px; }
+#practice .opts select { height: 40px; min-width: 70px; border-radius: 20px; font-size: 22px; }
+#practice .opts .time { width: 66px; height: 40px; border-radius: 20px; }
+#practice .opts .time::before { top: 5px; right: 5px; width: 30px; height: 30px; }
+#practice .opts .time:checked::before { transform: translateX(-26px); }
+#practice .cats { flex: 1; margin-top: 0; padding: 4px 2px 10px; align-content: space-evenly; align-content: safe space-evenly; gap: 14px 10px; }
+#practice .cats button { --face: #fff; --side: #A9ACB9; --light: #fff; height: clamp(44px, 7.4dvh, 62px); padding: 0 18px; border-radius: 18px; background: var(--face); color: #14131A; font: 400 clamp(20px, 3.6dvh, 27px) 'Varela Round', Rubik, Arial, sans-serif; letter-spacing: -.5px; box-shadow: 0 7px 0 var(--side), inset 0 4px 0 var(--light), inset 0 -3px 0 rgba(0,0,0,.1); transition: background .18s; }
+#practice .cats button[aria-pressed="true"] { --face: #22E06B; --side: #0B8A3C; --light: #A8FBC7; background: var(--face); color: #14131A; }
+#practice .shuffle { height: 46px; padding: 0 26px; border-radius: 23px; font-size: 19px; }
+#practice .before .go { margin-top: 4px; }
+@media (max-height: 675px), (max-width: 374px) {
+  #practice .before { gap: 9px; }
+  #practice .opts label { height: 46px; font-size: 17px; }
+  #practice .cats { gap: 13px 8px; }
+  #practice .cats button { height: 42px; padding: 0 13px; font-size: 20px; box-shadow: 0 5px 0 var(--side), inset 0 3px 0 var(--light); }
+  #practice .shuffle { height: 38px; font-size: 17px; }
+}
+@media (max-width: 340px) {
+  #practice .opts { gap: 6px; }
+  #practice .opts label { padding: 0 12px 0 4px; font-size: 16px; }
+  #practice .opts select { min-width: 54px; }
+  #practice .cats { gap: 11px 7px; }
+  #practice .cats button { height: 38px; padding: 0 11px; font-size: 18px; }
+}
 #practice .leave, #practiceover .leave { flex: none; align-self: center; height: 42px; padding: 0 22px; border: 0; border-radius: 21px; background: #2B2A34; color: #fff; font: 500 16px Rubik, Arial, sans-serif; }
 #practice .during { gap: 14px; }
 #practice .during header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 6px; height: 60px; padding-left: 32px; }

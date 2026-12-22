@@ -84,7 +84,7 @@
       stopLogo = window.CityPlanet.mount(box);
     } catch {
       stopLogo = null;
-      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=57" alt="">';
+      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=58" alt="">';
     }
   }
   function hideLogo() {
