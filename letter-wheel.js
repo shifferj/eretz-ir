@@ -217,7 +217,7 @@
       speed = 0;
       mode = 'landed';
       pop = calm() ? 1 : 0; popSpeed = calm() ? 0 : 9;
-      sparks = calm() ? [] : Array.from({ length: 46 }, (_, k) => {
+      sparks = calm() || options.calmLanding?.() ? [] : Array.from({ length: 46 }, (_, k) => {
         const a = (k / 46) * Math.PI * 2 + Math.random() * 0.3, v = 330 + Math.random() * 420;
         return { x: W / 2 + Math.cos(a) * 120, y: middle + Math.sin(a) * 120, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 220, r: a, vr: Math.random() * 10 - 5, f: 0, vf: 6 + Math.random() * 8, w: 9 + Math.random() * 8, h: 16 + Math.random() * 12, c: TILES[k % 3][0] };
       });

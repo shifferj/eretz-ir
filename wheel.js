@@ -26,6 +26,7 @@
       onTick: tick,
       onLand: land,
       onStop: (index, seconds) => window.Wheel.onStop?.(LETTERS[index][0], seconds),
+      calmLanding: () => window.Wheel.quiet, // no confetti in "משחקי אימון"
       fixed: () => Boolean(window.RoomPlay?.active), // the friends' drums already know the letter
       // by hand: the letters that may come out, a finger on the drum, letting go, and a plain tap
       allowed: (index) => choices().includes(index),
@@ -152,13 +153,16 @@
     window.Wheel.onLand?.(letter);
     canvas.setAttribute('aria-label', letter);
     button.disabled = false;
-    jingle();
-    setTimeout(() => announce(index), 450);
+    if (window.Wheel.quiet) beep(523, 0, 0.12, 0.12); // one short sound, no jingle and no announcer
+    else {
+      jingle();
+      setTimeout(() => announce(index), 450);
+    }
     // no time to think: the round starts by itself, right after the letter is called
     clearTimeout(autoGo);
     autoGo = setTimeout(() => {
       if (state === 'landed' && !screen.hidden) screen.querySelector('.go').click();
-    }, 1800);
+    }, window.Wheel.quiet ? 1200 : 1800);
   }
 
   // Silent: back to alef, waiting for the next press.
@@ -178,6 +182,8 @@
   // a letter that has words, and never the one of the previous round
   function choices() {
     const all = LETTERS.map((_, i) => i).filter((i) => LETTERS[i][0] !== previous);
+    const only = window.Wheel.only; // "משחקי אימון": the letters that fit its categories
+    if (only?.length) return LETTERS.map((_, i) => i).filter((i) => only.includes(LETTERS[i][0]));
     const open = all.filter((i) => window.WORDS?.[LETTERS[i][0]]?.length === window.CATEGORIES?.length);
     return open.length ? open : all;
   }
@@ -194,7 +200,8 @@
       button.textContent = 'עצור!';
       button.disabled = true;
       reel.charge();
-      opening().then(() => {
+      (window.Wheel.quiet ? new Promise((done) => setTimeout(done, 500)) : opening()).then(() => {
+        if (state !== 'starting') return; // the player left the wheel meanwhile
         state = 'spinning';
         button.disabled = false;
         reel.spin();
@@ -244,5 +251,5 @@
     else reel.stop(index, 3, landAt);
   }
 
-  window.Wheel = { prepare, reset, remoteSpin, remoteLand, locked: false, onSpin: null, onStop: null, onLand: null };
+  window.Wheel = { prepare, reset, remoteSpin, remoteLand, locked: false, quiet: false, only: null, onSpin: null, onStop: null, onLand: null };
 })();
