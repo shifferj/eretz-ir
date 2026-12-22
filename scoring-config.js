@@ -28,7 +28,7 @@
     // a bonus answer that is right is worth its rarity, see tiers
     // the player who stops the round first (presses "סיימתי" before the rival did and before the clock ran out) gets this
     // for every valid field; no bonus when the time ends by itself. Not for the bonus question, and not for a rival.
-    stopBonus: 2,
+    stopBonus: 1,
 
     // empty field and wrong category (also a real word of the right category that starts with another letter) cost the same.
     // By rival: the card id (rivals.js). A rival with no line here uses 'default'.

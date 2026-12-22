@@ -956,18 +956,24 @@
   // share the game: the phone's own share sheet, or WhatsApp where there is none
   screen.querySelector('.sharegame').addEventListener('click', () => {
     const url = 'https://eretzir.app/?ref=wa'; // ref: so the count shows who came from a share
-    const share = window.Rivals.current().share;
-    const line = share[matchOutcome] || share.even;
-    const score = matchSum ? ` התוצאה: ${matchSum.mine} מול ${matchSum.his}.` : '';
-    const text = `${line}${score} בוא תנסה:`;
+    const card = window.Rivals.current();
+    const she = Boolean(card.she);
+    const score = matchSum ? `${matchSum.mine} מול ${matchSum.his}` : '';
+    // three messages: won, lost, or no result (even, or no score)
+    const body = matchSum && matchOutcome === 'won'
+      ? `ניצחתי את ${card.name} בארץ עיר! 🏆 ${score}\nחושב שאתה יכול יותר? 😏`
+      : matchSum && matchOutcome === 'lost'
+        ? `${card.name} ${she ? 'ניצחה' : 'ניצח'} אותי בארץ עיר 😤 ${score}\nבוא תנסה אתה, אם אתה כזה חכם`
+        : 'מצאתי משחק ארץ עיר בעברית מול דמויות מצחיקות 🎡\nבוא נראה כמה אתה מצליח 😉';
+    const text = `${body}\n${url}`;
     // a phone (touch screen): the device's own share sheet; a computer: a small box of the game with three big buttons
     const touch = matchMedia('(pointer: coarse)').matches;
-    if (touch && navigator.share) navigator.share({ text, url }).catch(() => {});
-    else shareBox(text, url);
+    if (touch && navigator.share) navigator.share({ text }).catch(() => {});
+    else shareBox(text, url, body);
   });
 
   // the share box for a computer: WhatsApp Web, Facebook, copy the link; ✕, Esc or a tap outside closes it
-  function shareBox(text, url) {
+  function shareBox(text, url, body) {
     document.querySelector('.sharebox')?.remove();
     const box = document.createElement('div');
     box.className = 'sharebox';
@@ -993,10 +999,10 @@
     box.addEventListener('pointerdown', (event) => { if (event.target === box) close(); });
     card.querySelector('.share-close').addEventListener('click', close);
     card.querySelector('.share-wa').addEventListener('click', () => {
-      window.open(`https://web.whatsapp.com/send?text=${encodeURIComponent(`${text} ${url}`)}`, '_blank', 'noopener');
+      window.open(`https://web.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
     });
     card.querySelector('.share-fb').addEventListener('click', () => {
-      window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(text)}`, '_blank', 'noopener');
+      window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(body)}`, '_blank', 'noopener');
     });
     card.querySelector('.share-copy').addEventListener('click', async () => {
       let ok = false;
