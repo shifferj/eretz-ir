@@ -1231,9 +1231,11 @@ body:has(#open:not([hidden])) #soundBtn { top: 46px; }
 #practiceover h1 { flex: none; margin: 14px 0 10px; text-align: center; font: 400 32px 'Varela Round', Rubik, Arial, sans-serif; }
 #practiceover .scroll { flex: 1; min-height: 0; align-self: stretch; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; scrollbar-width: none; }
 #practiceover .scroll > * { flex: none; }
+#practiceover .score { margin: 0; text-align: center; color: #B9B7C6; font: 500 17px Rubik, Arial, sans-serif; }
+#practiceover .score b { display: block; color: #22E06B; font: 400 72px/1 'Varela Round', Rubik, Arial, sans-serif; }
 #practiceover .sum { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 #practiceover .sum p { margin: 0; padding: 10px; border-radius: 18px; background: #23222B; text-align: center; color: #B9B7C6; font: 500 15px Rubik, Arial, sans-serif; }
-#practiceover .sum b { display: block; color: #22E06B; font: 400 42px/1.1 'Varela Round', Rubik, Arial, sans-serif; }
+#practiceover .sum b { display: inline-block; margin-left: 8px; color: #fff; font: 400 24px/1.1 'Varela Round', Rubik, Arial, sans-serif; }
 #practiceover .sum .took { color: #fff; }
 #practiceover .record { margin: 0; text-align: center; color: #FFC400; font: 500 16px/1.4 Rubik, Arial, sans-serif; }
 #practiceover ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }

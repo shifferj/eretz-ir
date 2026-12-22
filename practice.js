@@ -1,4 +1,4 @@
-// "משחקי אימון": a quiet round, alone. No characters, no music, no bonus question (decided 21-22.12.2026).
+// "שחק סולו" (was "משחקי אימון"): a quiet round, alone. No characters, no music, no bonus question (decided 21-22.12.2026).
 // It has its own two screens and touches nothing of the game against the rivals or of the rooms:
 // no medals, no ladder, no profile. The words go to the judge as always, so the list keeps learning.
 // Hidden until window.PRACTICE is true (index.html).
@@ -6,9 +6,10 @@
   if (!window.PRACTICE) return;
   const C = window.SCORING_CONFIG;
   const COUNTS = [3, 4, 5, 6, 7, 8, 9, 10, 11]; // how many categories, the player's choice
+  const SLOW = 30; // seconds for a category, from which speed adds nothing to the score
   const MIN_WORDS = 4; // a category needs this many listed words for the letter: the round has to be possible to finish
   const MIN_LETTERS = 6; // and the wheel needs this many letters to choose from
-  const KEY = 'eretz-ir-practice'; // { clock, many, choice: [names of categories the player chose], records: { 5: { best, fastest } }, rounds, day, words }
+  const KEY = 'eretz-ir-practice'; // { clock, many, choice: [names of categories the player chose], records: { 5: { score } }, rounds, day, words }
 
   const play = document.querySelector('#practice');
   const over = document.querySelector('#practiceover');
@@ -62,7 +63,7 @@
     return all;
   }
   function deal() {
-    // the player's own choice stays until "ערבוב" or another number
+    // the player's own choice stays until "בחר בשבילי" or another number
     const mine = every().filter((c) => saved.choice?.includes(names()[c]));
     if (mine.length >= COUNTS[0]) {
       picked = mine;
@@ -284,6 +285,7 @@
     over.querySelector('.scroll').scrollTop = 0;
   }
   let draught = []; // the results on the screen: an appeal may still change them
+  let news = false; // this round is the record
   let counted = false; // a full round enters the records once
   function summary() {
     const results = draught;
@@ -292,24 +294,27 @@
     const points = results.reduce((sum, result) => sum + result.points, 0);
     const took = Math.max(1, Math.round(used));
     const kept = { ...saved.records?.[results.length] }; // a record for each number of categories
-    const better = all && points > (kept.best || 0);
     const timed = time.checked;
-    const faster = all && timed && took < (kept.fastest || Infinity);
+    // one number for both (Guy, 22.12.2026): the points, and up to twice as much for speed. Half a minute for each category
+    // or slower adds nothing, so taking the time never costs. A row that was missed takes its part of the speed too.
+    const quick = timed ? Math.max(0, 1 - took / (SLOW * results.length)) * (right / results.length) : 0;
+    const score = Math.round(points * (1 + quick));
+    const better = all && score > (kept.score || 0);
     if (all && !counted) {
       counted = true;
-      kept.best = Math.max(points, kept.best || 0);
-      if (timed) kept.fastest = Math.min(took, kept.fastest || Infinity);
+      kept.score = Math.max(score, kept.score || 0);
+      news = better;
       saved.rounds = (saved.rounds || 0) + 1;
       saved.records = { ...saved.records, [results.length]: kept };
       save();
     }
     over.querySelector('h1').textContent = all ? 'סיימתם!' : `${right} מתוך ${results.length}`;
+    over.querySelector('.score b').textContent = score;
     over.querySelector('.points').textContent = points;
     over.querySelector('.took').textContent = fmt(took);
     over.querySelector('.timebox').hidden = !timed;
     over.querySelector('.record').textContent = !all ? 'לשיאים נכנס רק סיבוב מלא.'
-      : better && faster ? 'שיא חדש, גם בנקודות וגם בזמן!' : better ? 'שיא נקודות חדש!' : faster ? 'הסיבוב הכי מהיר שלכם!'
-        : `השיא שלכם: ${kept.best} נקודות.${timed ? ` הכי מהיר: ${fmt(kept.fastest)}` : ''}`;
+      : news ? 'שיא חדש!' : `השיא שלכם ב-${results.length} קטגוריות: ${kept.score}`;
     over.querySelector('ul').replaceChildren(...results.map((result, i) => {
       const item = document.createElement('li');
       item.className = result.ok ? 'ok' : 'bad';
@@ -426,7 +431,7 @@
   const button = document.createElement('button');
   button.className = 'rules practicebtn';
   button.type = 'button';
-  button.textContent = 'משחקי אימון';
+  button.textContent = 'שחק סולו';
   button.addEventListener('click', open);
   document.querySelector('#homeBottom .homelinks').append(button);
 
