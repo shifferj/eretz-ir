@@ -8,9 +8,13 @@
   // the one place where final letters become plain ones: ם→מ, ן→נ, ץ→צ, ף→פ, ך→כ (every letter check in the game goes through it)
   const norm = (text) => String(text).replace(/[ךםןףץ]/g, (end) => 'כמנפצ'['ךםןףץ'.indexOf(end)]);
   const strip = (word) => norm(word.replace(/[\s'"׳״’‘”“\-–־.]/g, '').replace(/יי/g, 'י').replace(/וו/g, 'ו').replace(/סטאן/g, 'סטן')); // כורדיסטאן = כורדיסטן
+  let aliases = { size: -1, map: new Map() }; // built once: clean() runs on thousands of words when a round ends
   const clean = (word) => {
-    const alias = Object.entries(window.ALIASES ?? {}).find(([other]) => strip(other) === strip(word));
-    return strip(alias ? alias[1] : word);
+    const all = window.ALIASES ?? {};
+    const size = Object.keys(all).length;
+    if (size !== aliases.size) aliases = { size, map: new Map(Object.entries(all).reverse().map(([other, main]) => [strip(other), strip(main)])) };
+    const key = strip(word);
+    return aliases.map.get(key) ?? key;
   };
   // a city that is also the name of a country: it stays valid, with a star and a short note (only capitals that share the country's name)
   const CAPITAL_AND_COUNTRY = ['כווית', 'סינגפור', 'מונקו', 'ג\u0027יבוטי', 'גואטמלה', 'פנמה', 'מקסיקו', 'לוקסמבורג', 'סן מרינו', 'ותיקן'].map((name) => [strip(name), name]);
@@ -222,7 +226,7 @@
   }
 
   // One objection per answer, checked on Wikipedia. When Wikipedia cannot be asked, the player decides.
-  const options = { wait: 8000, lockWait: 5000 }; // longest a check may take, and longest the results wait for the AI before they show, in ms
+  const options = { wait: 8000, lockWait: 900, lockWaitLast: 3000 }; // longest a check may take, and longest the results wait for the AI before they show (more in the last round, which decides who won), in ms
   let generation = 0; // changes with every new results screen, so a late answer never touches a newer round
   let onChange = () => {};
 
@@ -270,6 +274,14 @@
     note(row, yes ? 'לא נבדק, אושר ידנית' : 'לא נבדק, לא אושר');
   }
 
+  // the round is over: the words the list does not know go to the judge at once, while the player still looks at the round
+  function precheck(letter, picked, answers) {
+    if (!window.aiCheck?.on) return;
+    answers.forEach((word, i) => {
+      if (word && judge(word, letter, picked[i]).unknown) window.aiCheck(word, window.CATEGORIES[picked[i]]);
+    });
+  }
+
   async function objectRow(row) {
     if (row.state || !row.mine.unknown) return; // one objection per answer, also on a double tap
     const mine = row.mine;
@@ -283,6 +295,39 @@
     // the game moved on, or the word was fixed meanwhile: this answer no longer counts for anything
     if (round !== generation || row.mine !== mine) return;
     settle(row, found);
+    onChange(row);
+  }
+
+  // The judge checked the word by itself and turned it down: the player may ask once for a second look (AI again, and Wikipedia).
+  // It can only help: another "no" costs nothing more. Every request reaches the owner's report.
+  const canRecheck = (row) => Boolean(window.checkAgain) && row.auto && !row.rechecked && row.state === 'done' && row.mine.word && !(row.mine.points > 0);
+  async function recheckRow(row) {
+    if (!canRecheck(row)) return;
+    const mine = row.mine;
+    const round = generation;
+    const why = mine.why;
+    row.state = 'checking';
+    row.auto = false; // from here on it is the player's appeal
+    row.recheckNote = '';
+    onChange(row);
+    let found = null;
+    try {
+      found = await Promise.race([window.checkAgain(mine.word, row.name), new Promise((resolve) => setTimeout(() => resolve(null), options.wait))]);
+    } catch {}
+    if (round !== generation || row.mine !== mine) return;
+    if (found === null) {
+      row.state = 'done';
+      row.auto = true; // nobody answered: the button stays
+      row.recheckNote = 'לא הצלחנו לבדוק עכשיו. אפשר לנסות שוב.';
+    } else {
+      row.rechecked = true;
+      if (found && found !== 'none') settle(row, found);
+      else {
+        row.state = 'done';
+        mine.why = `${why}, גם בבדיקה חוזרת`;
+        note(row, 'נדחה');
+      }
+    }
     onChange(row);
   }
 
@@ -310,7 +355,7 @@
     onChange(row);
   }
 
-  window.Scoring = { cityNote, norm, startsRight, judge, penaltyOf, clean, play, speedBonus, hint, settle, confirmRow, objectRow, challengeLiam, options, newRound: () => generation++, onChange: (fn) => (onChange = fn) };
+  window.Scoring = { cityNote, norm, startsRight, judge, penaltyOf, clean, play, speedBonus, hint, settle, confirmRow, objectRow, precheck, recheckRow, challengeLiam, options, newRound: () => generation++, onChange: (fn) => (onChange = fn) };
   if (typeof document === 'undefined') return;
 
   const screen = document.querySelector('#results');
@@ -649,9 +694,9 @@
     }
     // the sum of the match, from the second round on
     const matchLine = screen.querySelector('.match');
-    matchLine.textContent = round === 1 ? '' : `${sum.mine} : ${sum.his}`; // yours on the right, like the score above
-    matchLine.setAttribute('aria-label', round === 1 ? '' : `אתם ${sum.mine}, ${rival.name} ${sum.his}`);
-    screen.querySelector('.final').hidden = round === 1;
+    matchLine.textContent = round === 1 ? '' : `(${sum.mine} : ${sum.his})`; // between the two scores of the round, yours on the right
+    matchLine.setAttribute('aria-label', round === 1 ? '' : `בסך הכול: אתם ${sum.mine}, ${rival.name} ${sum.his}`);
+    screen.querySelector('.final').hidden = !last; // the white card comes only at the end of the match
     screen.querySelector('.tip').textContent = last ? ''
       : rows.some((row) => !row.mine.word) ? `טיפ: שורה ריקה עולה ${-penaltyOf('empty')} נקודות.`
       : !rows.some((row) => row.mine.mark === '⭐') ? `טיפ: מילה נדירה שווה ${POINTS[3]} במקום ${POINTS[1]}.`
@@ -762,6 +807,9 @@
       } else if (row.mine.unknown) {
         mineTools.append(tool(row.state === 'checking' ? 'בבדיקה...' : 'מתנגד!', () => objectRow(row), 'object', Boolean(row.state)));
       }
+      if (canRecheck(row)) mineTools.append(tool('לבדוק שוב', () => recheckRow(row), 'object'));
+      else if (row.state === 'checking' && !row.mine.unknown) mineTools.append(tool('בבדיקה...', () => {}, 'object', true));
+      if (row.recheckNote) item.append(textLine(row.recheckNote, 'explain'));
       // a hint that did not help: the computer's word, in red, so it is clear who gave it and that it earns nothing
       if (row.hinted && row.hintWord && !(row.mine.points > 0)) {
         if (row.mine.word.length <= 2) {
@@ -843,7 +891,7 @@
     // the game learns: with the AI on, every answer it does not know is checked at once, without a tap.
     // The score waits for these checks, at most lockWait; an answer still out then shows "בבדיקה", not as a miss.
     const checks = window.aiCheck?.on ? rows.filter((row) => row.mine.unknown).map((row) => { row.auto = true; return window.Scoring.objectRow(row); }) : [];
-    const patience = checks.length ? new Promise((resolve) => setTimeout(resolve, options.lockWait)) : null;
+    const patience = checks.length ? new Promise((resolve) => setTimeout(resolve, window.Match.round() === window.Match.rounds ? options.lockWaitLast : options.lockWait)) : null;
     (patience ? Promise.race([Promise.all(checks), patience]) : Promise.resolve()).then(() => {
       if (mine !== generation) return; // a newer round already took the screen
       reveal(letter, written);

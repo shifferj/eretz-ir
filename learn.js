@@ -60,7 +60,18 @@
 
   // rarity 1 to 3 when it fits, false when it is a real word of another category, 'none' when the judge said it does not exist,
   // null when the AI could not answer (an old answer without a kind counts as another category)
-  window.aiCheck = (word, category) => new Promise((resolve) => {
+  // one question for each word: the round asks as soon as it ends, and the results get the same answer without waiting again
+  const known = new Map();
+  window.aiCheck = (word, category) => {
+    const id = `${category}|${word.trim()}`;
+    if (!known.has(id)) {
+      const answer = ask(word, category);
+      known.set(id, answer);
+      answer.then((found) => { if (found === null) known.delete(id); }); // no answer: may be asked again
+    }
+    return known.get(id);
+  };
+  const ask = (word, category) => new Promise((resolve) => {
     waiting.push({ letter: word.trim().charAt(0), category, word: word.trim(), done: (answer) => resolve(answer ? (answer.ok ? answer.rarity : answer.kind === 'none' ? 'none' : false) : null) });
     timer ||= setTimeout(send, 60);
   });
@@ -71,5 +82,20 @@
   window.checkWord = async (word, category) => {
     const answer = await window.aiCheck(word, category);
     return answer === null && wiki ? wiki(word, category) : answer;
+  };
+
+  // a second look at a word the judge turned down: the AI thinks again (not from its memory), and Wikipedia is asked too.
+  // One yes is enough. null when neither could answer
+  window.checkAgain = async (word, category) => {
+    const ai = fetch(ENDPOINT, {
+      method: 'POST',
+      body: JSON.stringify({ type: 'judge', again: true, words: [{ letter: word.trim().charAt(0), category, word: word.trim() }] }),
+      signal: AbortSignal.timeout(7500),
+    })
+      .then((response) => response.json())
+      .then(({ answers }) => { const a = answers?.[0]; return a ? (a.ok ? a.rarity : a.kind === 'none' ? 'none' : false) : null; })
+      .catch(() => null);
+    const [judge, page] = await Promise.all([ai, wiki ? Promise.resolve(wiki(word, category)).catch(() => null) : null]);
+    return typeof judge === 'number' ? judge : page === true ? true : judge ?? page;
   };
 })();

@@ -1134,3 +1134,35 @@ body:has(#open:not([hidden])) #soundBtn { top: 46px; }
 .sharebox .share-close { position: absolute; top: 8px; left: 8px; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: #2B2A34; color: #fff; font-size: 18px; cursor: pointer; }
 .sharebox .share-card button:focus-visible { outline: 4px solid #FFC400; outline-offset: 2px; }
 .sharebox .share-msg { min-height: 22px; margin: 2px 0 0; color: #7BF0A6; font: 500 16px/1.35 Rubik, Arial, sans-serif; }
+
+/* ===== results: more room for the answers (Guy, 22.12.2026) =====
+   half scores, half rival: the round, with the whole match in brackets between; the rival's words sit beside him, under the scores, their point at his mouth */
+#results .head, #results .head.small { display: grid; grid-template-columns: minmax(0, 1fr) 100px; grid-template-rows: auto auto 1fr; align-items: center; gap: 0 14px; margin: 6px 12px 4px 40px; }
+#results .head .total { grid-column: 1; grid-row: 1; width: auto; display: flex; align-items: flex-start; justify-content: center; gap: clamp(4px, 2vw, 9px); }
+#results .total span { font: 700 clamp(26px, 8.9vw, 36px)/1 var(--body); }
+#results .total span::after { margin-top: 1px; font-size: 12px; }
+#results .total .match { display: block; color: #A3A5B2; font: 500 clamp(13px, 4.5vw, 18px)/clamp(26px, 8.9vw, 36px) Rubik, Arial, sans-serif; letter-spacing: 0; white-space: nowrap; }
+#results .total .match:empty { display: none; }
+#results .total:has(.match:empty) { gap: 34px; }
+#results .head .delta { grid-column: 1; grid-row: 2; font-size: 14px; }
+#results .head .face, #results .head.small .face { grid-column: 2; grid-row: 1 / 4; order: 0; width: 100px; height: 100px; justify-self: start; align-self: start; }
+#results .head .face img, #results .head .face video { border-radius: 20px; }
+#results .head { position: relative; } /* the point is placed by the rival, not by the bubble: always at his mouth */
+#results .head .says { position: static; grid-column: 1; grid-row: 3; justify-self: stretch; align-self: center; box-sizing: border-box; max-width: none; margin: 5px 0 0; padding: 5px 9px; border-radius: 12px; font-size: 13px; line-height: 1.2; text-wrap: balance; }
+#results .head .says::before { top: 64px; bottom: auto; left: 104px; transform: none; border: 7px solid transparent; border-left: 0; border-right: 11px solid #fff; }
+#results .scroll { padding: 4px 12px 60px 18px; }
+#results .reading::after { height: 20px; background: linear-gradient(rgba(20,19,26,0), #14131A); }
+#results .big { height: 42px; margin: 4px 18px calc(14px + max(4px, env(safe-area-inset-bottom))); font-size: 22px; box-shadow: 0 6px 0 #0B8A3C, inset 0 4px 0 #A8FBC7, inset 0 -3px 0 rgba(0,0,0,.12); }
+#results .big:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 #0B8A3C, inset 0 4px 0 #A8FBC7; }
+/* the rival's answers in his own colour, the lilac of his score; yours stay green */
+#results .cell.his.good { --face: #D6D0F5; --side: #8E84C9; --light: #F0EDFF; }
+/* tighter cards: more of them are seen without scrolling */
+#results .scroll { padding-top: 2px; }
+#results .rows { gap: 13px; }
+#results .rows h2 { margin: 0 6px 3px; font-size: 14px; }
+#results .rows .cell { padding: 6px 10px 7px; }
+#results .rows .cell .why { margin-top: 1px; font-size: 14px; line-height: 1.2; }
+#results .rows .cell .tools { margin-top: auto; padding-top: 5px; }
+#results .rows .cell .tools button { min-height: 32px; height: auto; padding: 4px 2px; font-size: 15px; white-space: nowrap; }
+#results .rows .cell .tools .suggest { white-space: normal; }
+#results .rows li.bgroup + li.bgroup { margin-top: -5px; }
