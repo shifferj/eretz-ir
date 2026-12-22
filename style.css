@@ -1182,7 +1182,6 @@ body:has(#open:not([hidden])) #soundBtn { top: 46px; }
 #practice .before { align-items: center; gap: 12px; }
 #practice .before header { align-self: stretch; display: flex; align-items: center; justify-content: space-between; padding-left: 34px; }
 #practice .before header b { font: 400 30px 'Varela Round', Rubik, Arial, sans-serif; }
-#practice .quiet { margin: 0; align-self: stretch; color: #B9B7C6; font: 500 16px/1.4 Rubik, Arial, sans-serif; }
 #wheel.quiet .quit { display: block; }
 #practice .opts { flex: none; align-self: stretch; display: flex; gap: 10px; }
 #practice .opts label { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 46px; padding: 0 16px 0 6px; border-radius: 23px; background: #2B2A34; color: #B9B7C6; font: 500 16px Rubik, Arial, sans-serif; }
@@ -1194,8 +1193,7 @@ body:has(#open:not([hidden])) #soundBtn { top: 46px; }
 #practice.noclock .clock { visibility: hidden; }
 #practiceover .sum:has(.timebox[hidden]) { grid-template-columns: 1fr; }
 #practiceover .timebox[hidden] { display: none; }
-#practice .hint { flex: none; margin: 2px 0 0; color: #B9B7C6; font: 400 14px Rubik, Arial, sans-serif; }
-#practice .cats { flex: 0 1 auto; min-height: 60px; overflow-y: auto; align-self: stretch; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 9px; scrollbar-width: none; }
+#practice .cats { margin-top: 14px; flex: 0 1 auto; min-height: 60px; overflow-y: auto; align-self: stretch; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 9px; scrollbar-width: none; }
 #practice .cats button { flex: none; height: 44px; padding: 0 16px; border: 0; border-radius: 16px; background: #2B2A34; color: #B9B7C6; font: 500 17px Rubik, Arial, sans-serif; }
 #practice .cats button[aria-pressed="true"] { background: #FFC400; color: #14131A; }
 #practice .cats button:disabled { cursor: default; }
@@ -1237,6 +1235,19 @@ body:has(#open:not([hidden])) #soundBtn { top: 46px; }
 #practiceover .sum p { margin: 0; padding: 10px; border-radius: 18px; background: #23222B; text-align: center; color: #B9B7C6; font: 500 15px Rubik, Arial, sans-serif; }
 #practiceover .sum b { display: inline-block; margin-left: 8px; color: #fff; font: 400 24px/1.1 'Varela Round', Rubik, Arial, sans-serif; }
 #practiceover .sum .took { color: #fff; }
+#practiceover .record:empty { display: none; }
+#practice .medals { font: 500 17px Rubik, Arial, sans-serif; }
+#practiceover .set { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+#practiceover .set p { margin: 0; } #practiceover .set p:empty { display: none; }
+#practiceover .dots { display: flex; gap: 8px; }
+#practiceover .dots i { width: 14px; height: 14px; border-radius: 50%; background: #3A3945; }
+#practiceover .dots i.on { background: #FFC400; }
+#practiceover .set.full { padding: 12px; border-radius: 20px; background: #2A2148; }
+#practiceover .medal { color: #fff; text-align: center; font: 500 20px Rubik, Arial, sans-serif; }
+#practiceover .medal b { display: block; font-size: 64px; line-height: 1.1; animation: medalin .6s cubic-bezier(.22, 1.6, .36, 1); }
+#practiceover .set .medals { color: #B9B7C6; font: 500 17px Rubik, Arial, sans-serif; }
+@keyframes medalin { from { transform: scale(.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #practiceover .medal b { animation: none; } }
 #practiceover .record { margin: 0; text-align: center; color: #FFC400; font: 500 16px/1.4 Rubik, Arial, sans-serif; }
 #practiceover ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 #practiceover li { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; gap: 0 10px; padding: 9px 14px; border-radius: 16px; background: #23222B; }

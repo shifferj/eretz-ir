@@ -9,7 +9,8 @@
   const SLOW = 30; // seconds for a category, from which speed adds nothing to the score
   const MIN_WORDS = 4; // a category needs this many listed words for the letter: the round has to be possible to finish
   const MIN_LETTERS = 6; // and the wheel needs this many letters to choose from
-  const KEY = 'eretz-ir-practice'; // { clock, many, choice: [names of categories the player chose], records: { 5: { score } }, rounds, day, words }
+  const KEY = 'eretz-ir-practice'; // { clock, many, choice: [names of categories the player chose], records: { 5: { score } }, rounds, day, words,
+  // set: the rounds on the way to the next medal [{ score, level }], medals: [gold, silver, bronze] }
 
   const play = document.querySelector('#practice');
   const over = document.querySelector('#practiceover');
@@ -42,6 +43,42 @@
   many.innerHTML = COUNTS.map((n) => `<option>${n}</option>`).join('');
   many.value = COUNTS.includes(saved.many) ? saved.many : 5;
   many.addEventListener('change', () => { saved.many = Number(many.value); delete saved.choice; save(); deal(); draft(); });
+
+  // ---------- every five rounds a medal, by the average (Guy, 22.12.2026). A round with nothing right does not count ----------
+  const SET = 5;
+  const MEDALS = ['🥇', '🥈', '🥉'];
+  const LEVELS = [1.5, 1.1]; // points for each category, in tens: gold from here, silver from here, and the rest bronze
+  const mean = (list) => list.reduce((sum, x) => sum + x, 0) / list.length;
+  const medalOf = (set) => { const level = mean(set.map((one) => one.level)); return level >= LEVELS[0] ? 0 : level >= LEVELS[1] ? 1 : 2; };
+  const won = () => { // with the medal that is on the screen now
+    const all = [...(saved.medals || [0, 0, 0])];
+    if ((saved.set || []).length >= SET) all[medalOf(saved.set)] += 1;
+    return all;
+  };
+  const medals = () => won().map((n, i) => (n ? `${MEDALS[i]}${n}` : '')).filter(Boolean).join(' ');
+  function closeSet() {
+    if ((saved.set || []).length < SET) return;
+    saved.medals = won();
+    saved.set = [];
+    save();
+  }
+  let inSet = -1; // the place of the round on the screen in its set: an appeal changes it there
+  function drawSet(score, results) {
+    const set = saved.set ||= [];
+    if (results.some((result) => result.ok)) {
+      if (inSet < 0) inSet = set.length;
+      set[inSet] = { score, level: score / (results.length * C.tiers[1]) };
+      save();
+    }
+    const full = set.length >= SET;
+    const box = over.querySelector('.set');
+    box.classList.toggle('full', full);
+    const dots = box.querySelector('.dots');
+    dots.setAttribute('aria-label', `${set.length} מתוך ${SET}`);
+    dots.innerHTML = Array.from({ length: SET }, (_, i) => `<i class="${i < set.length ? 'on' : ''}"></i>`).join('');
+    box.querySelector('.medal').innerHTML = full ? `<b>${MEDALS[medalOf(set)]}</b>ממוצע ${Math.round(mean(set.map((one) => one.score)))}` : '';
+    box.querySelector('.medals').textContent = full ? medals() : '';
+  }
 
   // ---------- a new round: five categories, never the ones of the round before when there are others; then the wheel gives the letter ----------
   let letter = '';
@@ -278,6 +315,7 @@
   function finish(results) {
     remember(results.filter((result) => result.ok).map((result) => result.word));
     draught = results;
+    inSet = -1;
     counted = false;
     summary();
     document.activeElement?.blur();
@@ -309,12 +347,13 @@
       save();
     }
     over.querySelector('h1').textContent = all ? 'סיימתם!' : `${right} מתוך ${results.length}`;
+    drawSet(score, results);
     over.querySelector('.score b').textContent = score;
     over.querySelector('.points').textContent = points;
     over.querySelector('.took').textContent = fmt(took);
     over.querySelector('.timebox').hidden = !timed;
-    over.querySelector('.record').textContent = !all ? 'לשיאים נכנס רק סיבוב מלא.'
-      : news ? 'שיא חדש!' : `השיא שלכם ב-${results.length} קטגוריות: ${kept.score}`;
+    over.querySelector('.record').textContent = !all ? ''
+      : news ? 'שיא חדש!' : `שיא: ${kept.score}`;
     over.querySelector('ul').replaceChildren(...results.map((result, i) => {
       const item = document.createElement('li');
       item.className = result.ok ? 'ok' : 'bad';
@@ -351,6 +390,8 @@
     token += 1;
     hold();
     quiet(false);
+    closeSet();
+    play.querySelector('.medals').textContent = medals();
     deal();
     play.className = 'screen dark ready';
     draft();
