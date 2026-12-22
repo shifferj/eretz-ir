@@ -149,7 +149,7 @@
 
   // ---------- the rows ----------
   let checking = false;
-  let rows = []; // { category, input, box }
+  let rows = []; // { category, input, box, note }
   const filled = (row) => row.input.value.trim().length > 1;
   const full = () => rows.every(filled);
   const caret = (input) => input.setSelectionRange(input.value.length, input.value.length);
@@ -158,17 +158,31 @@
     list.replaceChildren(...(rows = picked.map((category) => {
       const box = document.createElement('label');
       box.className = 'empty';
-      box.innerHTML = '<span></span><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="40">';
+      box.innerHTML = '<span></span><input type="text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="40"><i role="status"></i>';
       box.querySelector('span').textContent = names()[category];
       box.querySelector('span').classList.toggle('long', names()[category].length > 10);
       const input = box.querySelector('input');
       input.value = letter;
-      return { category, input, box };
+      return { category, input, box, note: box.querySelector('i') };
     })).map((row) => row.box));
     refresh();
   }
+  // the letter is already in the row, so a word typed whole has it twice: the word is looked at once
+  function typed(row) {
+    const word = row.input.value.trim();
+    const { same } = window.Scoring.judge(word, letter, row.category);
+    return keyOf(same && window.Scoring.clean(word) === letter + same ? word.slice(1) : word);
+  }
   function refresh() {
+    // an answer that is good once: said while there is still time to change it, because the end is final (Guy, 22.12.2026)
+    const today = usedToday();
+    const here = [];
     rows.forEach((row) => {
+      const key = filled(row) ? typed(row) : '';
+      const again = !key ? '' : today.includes(key) ? 'כבר כתבתם אותה היום' : here.includes(key) ? 'כבר כתבתם אותה כאן' : '';
+      if (key) here.push(key);
+      if (row.note.textContent !== again) row.note.textContent = again;
+      row.box.classList.toggle('bad', Boolean(again));
       const right = window.Scoring.startsRight?.(row.input.value, letter, row.category) ?? true;
       row.box.classList.toggle('empty', !filled(row));
       row.box.classList.toggle('wrongstart', filled(row) && !right);
@@ -293,7 +307,7 @@
       saved.records = { ...saved.records, [results.length]: kept };
       save();
     }
-    over.querySelector('h1').textContent = all ? 'סיימתם!' : `${right} מתוך ${results.length}`;
+    over.querySelector('h1').textContent = all ? 'סיימתם!' : `${right} מתוך ${results.length} נכונות`;
     drawSet(score, results);
     over.querySelector('.score b').textContent = score;
     over.querySelector('.points').textContent = points;
