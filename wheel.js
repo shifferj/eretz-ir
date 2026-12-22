@@ -25,6 +25,8 @@
       letters: LETTERS.map(([letter]) => letter),
       onTick: tick,
       onLand: land,
+      onStop: (index, seconds) => window.Wheel.onStop?.(LETTERS[index][0], seconds),
+      fixed: () => Boolean(window.RoomPlay?.active), // the friends' drums already know the letter
       // by hand: the letters that may come out, a finger on the drum, letting go, and a plain tap
       allowed: (index) => choices().includes(index),
       onGrab: () => {
@@ -231,13 +233,16 @@
     reel.charge();
     reel.spin();
   }
-  function remoteLand(letter) {
+  // seconds: how long until the host's drum lands, so all land (and start to write) together
+  function remoteLand(letter, seconds) {
+    const landAt = performance.now() + (seconds || 0) * 1000;
     const index = LETTERS.findIndex(([l]) => l === letter);
     if (index < 0) return;
     if (state === 'idle') remoteSpin();
     state = 'stopping';
-    setTimeout(() => reel.stop(index, 6), 400);
+    if (seconds === undefined) setTimeout(() => reel.stop(index, 6), 400);
+    else reel.stop(index, 3, landAt);
   }
 
-  window.Wheel = { prepare, reset, remoteSpin, remoteLand, locked: false, onSpin: null, onLand: null };
+  window.Wheel = { prepare, reset, remoteSpin, remoteLand, locked: false, onSpin: null, onStop: null, onLand: null };
 })();

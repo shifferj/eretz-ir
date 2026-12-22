@@ -3,6 +3,8 @@
 // w.charge()  sets off slowly, while the announcer speaks      w.spin()  full speed
 // w.stop(index, least)  lands on letters[index], at least that many letters further on
 // w.reset()  back to the first letter      w.destroy()
+// w.stop(index, least, landAt)  the same, but lands at that moment (performance.now()): a room's drums land together
+// onStop(index, seconds): the letter is now known, and the drum lands on it in that many seconds. fixed(): a stopping drum may not be caught again
 // By hand: a finger on the drum stops it, a drag turns it, and the speed of the swipe decides how far it goes on.
 // Options for that: allowed(index) says which letters may come out, onGrab(), onRelease(), onTap().
 (() => {
@@ -13,6 +15,7 @@
   const EYE = 820;      // distance of the eye from the front of the drum
   const WIDTH = 392;    // drum width at its front
   const SPEED = 19;     // letters per second at full speed
+  const SETTLE = 0.62;  // seconds of the small swing after the braking, before the letter is called
   const FONT = (px) => `400 ${px}px "Varela Round", Rubik, "Arial Hebrew", Arial, sans-serif`;
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const colorOf = (i, n) => (i === n - 1 ? 1 : i % 3);
@@ -242,7 +245,7 @@
         } else {
           const t = s.t - s.time;
           position = s.to + (s.dir ?? 1) * 0.13 * Math.exp(-7 * t) * Math.cos(13 * t);
-          if (t > 0.62) return land();
+          if (t > SETTLE) return land();
         }
         speed = (position - was) / dt;
       } else if (mode === 'drag') {
@@ -320,6 +323,7 @@
       speed = v;
       mode = 'stop';
       options.onRelease?.();
+      options.onStop?.(wrap(best.p), stopping.time + SETTLE);
     }
 
     function grab(event) {
@@ -335,7 +339,7 @@
 
     canvas.addEventListener('pointerdown', (event) => {
       if (touch.id !== null || (event.pointerType === 'mouse' && event.button !== 0)) return;
-      if (mode === 'charge' || mode === 'landed') return;
+      if (mode === 'charge' || mode === 'landed' || (mode === 'stop' && options.fixed?.())) return;
       touch.id = event.pointerId;
       touch.y0 = event.clientY;
       touch.grabbed = false;
@@ -376,15 +380,28 @@
         push = mode === 'charge' ? speed : 0; // goes on from the speed it already has
         started = 0; queued = null; sparks = []; mode = 'spin';
       },
-      stop(index, least = 10) {
+      stop(index, least = 10, landAt = 0) {
         if (mode !== 'spin') return;
-        if (calm()) { position = index; return land(); }
-        if (started < 1) { queued = [index, least]; return; } // pressed while still picking up speed
+        const left = Math.max(0, (landAt - performance.now()) / 1000);
+        if (calm()) {
+          const now = () => { if (mode !== 'spin') return; position = index; land(); };
+          if (landAt) { setTimeout(now, left * 1000); return; }
+          options.onStop?.(index, 0);
+          return now();
+        }
+        if (started < 1) { queued = [index, least, landAt]; return; } // pressed while still picking up speed
         let to = Math.ceil(position) + least;
         while (((to % n) + n) % n !== index) to += 1;
+        let time = 3 * (to + 0.13 - position) / speed;
+        if (landAt) {
+          // the time is given: of the turns that end on the letter, the one closest to the speed it already has
+          time = Math.max(0.4, left - SETTLE);
+          while (Math.abs(to + n - position - speed * time / 3) < Math.abs(to - position - speed * time / 3)) to += n;
+        }
         const way = to + 0.13 - position;
-        stopping = { from: position, to, way, t: 0, time: 3 * way / speed };
+        stopping = { from: position, to, way, t: 0, time };
         mode = 'stop';
+        options.onStop?.(index, time + SETTLE);
       },
       reset() { mode = 'idle'; position = 0; speed = 0; sparks = []; touch.id = null; touch.grabbed = false; },
       destroy() { dead = true; cancelAnimationFrame(raf); },

@@ -958,13 +958,12 @@
     const url = 'https://eretzir.app/?ref=wa'; // ref: so the count shows who came from a share
     const card = window.Rivals.current();
     const she = Boolean(card.she);
-    const score = matchSum ? `${matchSum.mine} מול ${matchSum.his}` : '';
     // three messages: won, lost, or no result (even, or no score)
     const body = matchSum && matchOutcome === 'won'
-      ? `ניצחתי את ${card.name} בארץ עיר! 🏆 ${score}\nחושב שאתה יכול יותר? 😏`
+      ? `ניצחתי את ${card.name} 🏆 תורך 😏`
       : matchSum && matchOutcome === 'lost'
-        ? `${card.name} ${she ? 'ניצחה' : 'ניצח'} אותי בארץ עיר 😤 ${score}\nבוא תנסה אתה, אם אתה כזה חכם`
-        : 'מצאתי משחק ארץ עיר בעברית מול דמויות מצחיקות 🎡\nבוא נראה כמה אתה מצליח 😉';
+        ? `${card.name} ${she ? 'ניצחה' : 'ניצח'} אותי 😤 תנקום בשבילי?`
+        : 'ארץ עיר מול כלב עצבני 🐶 נראה אותך';
     const text = `${body}\n${url}`;
     // a phone (touch screen): the device's own share sheet; a computer: a small box of the game with three big buttons
     const touch = matchMedia('(pointer: coarse)').matches;

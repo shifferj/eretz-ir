@@ -124,8 +124,12 @@
   window.Wheel.onSpin = () => {
     if (window.RoomPlay.active && me?.host) set('game/spin', 'spinning');
   };
+  // the letter goes out when the host's drum starts to brake, with the time left until it lands: nobody starts late
+  window.Wheel.onStop = (letter, seconds) => {
+    if (window.RoomPlay.active && me?.host) set('game', { ...game(), spin: 'landed', letter, in: Math.round(seconds * 100) / 100 });
+  };
   window.Wheel.onLand = (letter) => {
-    if (window.RoomPlay.active && me?.host) set('game', { ...game(), spin: 'landed', letter });
+    if (window.RoomPlay.active && me?.host && game().letter !== letter) set('game', { ...game(), spin: 'landed', letter, in: 0 });
   };
 
   function startRound(g) {
@@ -151,7 +155,7 @@
     if (me.host || g.n !== seenRound || g.spin === seenSpin) return;
     seenSpin = g.spin;
     if (g.spin === 'spinning') window.Wheel.remoteSpin();
-    if (g.spin === 'landed' && g.letter) window.Wheel.remoteLand(g.letter);
+    if (g.spin === 'landed' && g.letter) window.Wheel.remoteLand(g.letter, g.in);
   }
 
   // someone pressed "סטופ!": everyone still writing gets 10 seconds
@@ -206,7 +210,7 @@
     })));
     await set(`answers/${n}/${me.id}`, { rows, at: Date.now() });
     clearTimeout(waitTimer);
-    waitTimer = setTimeout(() => showResults(n, true), WAIT_FOR_ALL);
+    if (shownResults !== n) waitTimer = setTimeout(() => showResults(n, true), WAIT_FOR_ALL); // the last to answer may already see them
   }
 
   function showWaiting(n) {
@@ -251,8 +255,8 @@
       podium.hidden = false;
       podium.innerHTML = `<h2>הפודיום</h2><ol>${ranked.slice(0, 3).map((r, i) =>
         `<li class="step${i + 1}">${face(r.p)}<span>${medals[i]} ${safe(r.p.name)}</span><b>${r.total}</b></li>`).join('')}</ol>`;
-      totals.scrollIntoView?.({ block: 'start' });
     }
+    screen.querySelector('.scroll').scrollTop = 0; // from the top: the podium, then the totals
     next.hidden = !me.host;
     next.textContent = n === ROUNDS ? 'משחק חדש בחדר' : `לסיבוב ${n + 1}`;
     if (!me.host) state.textContent += n === ROUNDS ? ' · מחכים למארח' : ' · המארח יעביר לסיבוב הבא';

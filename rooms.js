@@ -98,7 +98,6 @@
         fn(read(code));
         return () => listeners.delete(entry);
       },
-      leaveOnClose: () => {},
       // any other path (the friends' groups): one shared object, kept the same way as the rooms
       dbGet: async (path) => at(db(), path),
       dbPut: async (path, value) => putDb(path, value),
@@ -199,11 +198,6 @@
           stop();
         };
       },
-      // closing the app takes you out of the room; the host closing it closes the room
-      leaveOnClose: async (code, id, host) => {
-        const { db } = await load();
-        db.onDisconnect(await at(host ? `rooms/${code}` : `rooms/${code}/players/${id}`)).remove();
-      },
     };
   }
 
@@ -275,10 +269,20 @@
     startBox.hidden = true;
     lobby.hidden = false;
     room.stop = store.watch(code, drawLobby);
-    store.leaveOnClose(code, id, host)?.catch?.(() => {});
+    // a lost connection does not close the room or take a player out: a phone drops it as soon as the player
+    // goes to WhatsApp to send the invitation. Only "leave" does, and a room expires after an hour.
     const url = new URL(location.href);
     url.searchParams.set('room', code);
     history.replaceState(null, '', url);
+  }
+
+  // a host who closed the app without leaving left a room behind: it is deleted when they open the next one
+  const MY_ROOM = 'eretz-ir-my-room';
+  function dropOldRoom() {
+    try {
+      const old = localStorage.getItem(MY_ROOM);
+      if (old) store.remove(old).catch(() => {});
+    } catch {}
   }
 
   async function openRoom() {
@@ -287,7 +291,9 @@
     try {
       const id = await store.id();
       const code = newCode();
+      dropOldRoom();
       await store.create(code, { host: id, created: Date.now(), state: 'lobby', players: { [id]: meAsPlayer() } });
+      try { localStorage.setItem(MY_ROOM, code); } catch {}
       note.textContent = '';
       await enter(code, true);
       return code;
