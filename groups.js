@@ -180,6 +180,12 @@
       show('room');
       return;
     }
+    // came back after closing the page: the open room is still there, with the friends in it
+    const open = group.data.room && (await R.store.get(group.data.room));
+    if (open && open.host === myId && Date.now() - open.created < 60 * 60 * 1000) {
+      R.open(group.data.room);
+      return;
+    }
     show('room');
     const code = await R.openRoom();
     if (code) await R.store.dbPut(`groups/${group.id}/room`, code);

@@ -97,12 +97,12 @@
 
   // the same word in another form: תפוחים is תפוח, עגבניות is עגבנייה, חתולה is חתול
   function otherForm(key, map, name) {
-    if (!/^(חי|צומח|מאכל)$/.test(name)) return 0;
+    if (!/^(חי|צומח|מאכל)$/.test(name)) return '';
     const bases = [];
     if (key.endsWith('ות')) bases.push(`${key.slice(0, -2)}ה`, key.slice(0, -2));
     if (key.endsWith('ימ')) bases.push(key.slice(0, -2), `${key.slice(0, -2)}ה`);
     if (name === 'חי' && key.endsWith('ה') && key !== 'שורה') bases.push(key.slice(0, -1));
-    return bases.filter((base) => base.length >= 3).map((base) => map.get(base)?.tier).find(Boolean) ?? 0;
+    return bases.find((base) => base.length >= 3 && map.get(base)?.tier) ?? '';
   }
 
   // Written fast: a yod or a vav too many or too few, or one wrong letter in a word of five letters or more.
@@ -153,16 +153,25 @@
     const name = window.CATEGORIES[category];
     const map = shelf(letter, category);
     const find = (wanted) => map.get(wanted)?.tier ?? 0;
+    let same = key; // the listed word behind the answer: friends in a room who wrote it in two ways wrote the same word
     let tier = find(key);
     // the letter is already in the row, so typing the whole word doubles it
-    if (!tier && key.startsWith(letter + letter)) tier = find(key.slice(1));
+    if (!tier && key.startsWith(letter + letter) && find(key.slice(1))) {
+      same = key.slice(1);
+      tier = find(same);
+    }
     // a famous person typed with first and last name: a listed surname (or name) is enough
     if (!tier && /מפורסמת/.test(window.CATEGORIES[category])) {
       const parts = word.trim().split(/\s+/);
       if (parts.length === 1 && family(key)) tier = 1;
       else if (parts.length > 1) tier = [...parts].reverse().map((p) => find(clean(p))).find(Boolean) ?? 0;
     }
-    tier ||= otherForm(key, map, name);
+    if (/מפורסמת/.test(name) && same === key) same = clean(word.trim().split(/\s+/).pop());
+    const base = tier ? '' : otherForm(key, map, name);
+    if (base) {
+      same = base;
+      tier = find(base);
+    }
     let fixed = '';
     if (!tier) {
       const meant = slip(key, map, name);
@@ -171,10 +180,11 @@
       if (meant) {
         tier = meant.tier;
         fixed = meant.word;
+        same = clean(fixed);
       }
     }
     if (!tier) return { mark: '?', points: 0, why: 'לא במאגר', unknown: true, suggest: closest(key, letter, category) };
-    return { mark: tier === 3 ? '⭐' : '✓', points: POINTS[tier], why: TIER_NAMES[tier], fixed };
+    return { mark: tier === 3 ? '⭐' : '✓', points: POINTS[tier], why: TIER_NAMES[tier], fixed, same };
   }
 
   // picked: indexes into CATEGORIES, in the order of the table

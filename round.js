@@ -84,7 +84,7 @@
       stopLogo = window.CityPlanet.mount(box);
     } catch {
       stopLogo = null;
-      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=46" alt="">';
+      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=47" alt="">';
     }
   }
   function hideLogo() {
@@ -165,7 +165,7 @@
     list.replaceChildren(...picked.map((category, i) => {
       const row = document.createElement('label');
       row.innerHTML = `<span${window.CATEGORIES[category].length > 10 ? ' class="long"' : ''}>${window.CATEGORIES[category]}</span>
-        <input type="text" autocomplete="off" autocorrect="off" spellcheck="false"
+        <input type="text" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false"
                enterkeyhint="${i === picked.length - 1 ? 'done' : 'next'}">
         <i class="hint">${inRoom() ? '' : '<button type="button">רמז</button>'}</i>`;
       return row;
@@ -246,7 +246,7 @@
     say(line);
     window.scrollTo(0, 0);
     // in a room the answers go to the friends by themselves
-    if (inRoom()) setTimeout(() => window.RoomPlay.finished(collect()), 900);
+    if (inRoom()) sending = setTimeout(() => window.RoomPlay.finished(collect()), 900);
     else window.Scoring?.precheck?.(screen.querySelector('.badge').textContent, picked, collect().answers);
   }
   const collect = () => ({
@@ -269,7 +269,13 @@
     screen.append(sign);
     setTimeout(() => sign.remove(), 2600);
   }
-  window.Round = { hurry };
+  // the room moved on without this phone: its round is over, and nothing of it may reach the next one
+  let sending = 0;
+  const cancel = () => {
+    clearInterval(timer);
+    clearTimeout(sending);
+  };
+  window.Round = { hurry, cancel };
 
   let againText = '';
   function start(letter) {
@@ -305,6 +311,7 @@
     end = Date.now() + seconds * 1000;
     clearInterval(timer);
     timer = setInterval(tick, 200);
+    if (inRoom()) window.RoomPlay.writing();
   }
 
   // A tap, so the phone agrees to open the keyboard.

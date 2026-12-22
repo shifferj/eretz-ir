@@ -1166,3 +1166,9 @@ body:has(#open:not([hidden])) #soundBtn { top: 46px; }
 #results .rows .cell .tools button { min-height: 32px; height: auto; padding: 4px 2px; font-size: 15px; white-space: nowrap; }
 #results .rows .cell .tools .suggest { white-space: normal; }
 #results .rows li.bgroup + li.bgroup { margin-top: -5px; }
+
+/* the wheel of a room has a way out: a host who closed the app would leave the friends there */
+#wheel .quit { display: none; position: absolute; z-index: 5; top: 14px; left: 56px; height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: #2B2A34; color: #fff; font: 500 15px Rubik, Arial, sans-serif; cursor: pointer; }
+#wheel.inroom .quit { display: block; }
+#roomres .totals .add.minus { color: #A9ACB9; }
+#roomres .totals .nm, #roomres .table .word { min-width: 0; overflow-wrap: anywhere; }

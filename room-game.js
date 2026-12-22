@@ -5,7 +5,7 @@
 (() => {
   const ROUNDS = 3;
   const STOP_SECONDS = 10;
-  const WAIT_FOR_ALL = 20000; // after the round ends, the longest we wait for a friend's answers
+  const WAIT_FOR_ALL = 24000; // after the round ends, the longest we wait for a friend's answers
 
   // ---------- room scoring (pure, also run by node for tests) ----------
 
@@ -13,8 +13,15 @@
   // answers: { uid: { rows } }, stops: { uid: time }
   const R = (typeof window !== 'undefined' ? window.SCORING_CONFIG : require('./scoring-config.js')).room;
   const C = typeof window !== 'undefined' ? window.SCORING_CONFIG : require('./scoring-config.js');
-  function scoreRound(categories, answers, stops = {}) {
-    const ids = Object.keys(answers);
+  function scoreRound(categories, raw, stops = {}) {
+    const ids = Object.keys(raw);
+    // a word one phone could not check, and a friend's judge approved: approved for both
+    const answers = Object.fromEntries(ids.map((id) => [id, { rows: categories.map((_, i) => {
+      const row = raw[id].rows?.[i];
+      if (!row) return row;
+      const twin = row.f === 'unchecked' && ids.map((other) => raw[other].rows?.[i]).find((r) => r && r.k === row.k && r.p > 0);
+      return { ...row, ...(twin ? { p: twin.p, f: '', why: '' } : {}), p: Number(twin ? twin.p : row.p) || 0 };
+    }) }]));
     const result = Object.fromEntries(ids.map((id) => [id, { cells: [], total: 0 }]));
     categories.forEach((_, i) => {
       const valid = ids.filter((id) => answers[id].rows?.[i]?.p > 0);
@@ -50,7 +57,7 @@
     const first = Object.entries(stops).filter(([id]) => result[id]).sort((a, b) => a[1] - b[1])[0];
     if (first) {
       const [id] = first;
-      const clean = categories.every((_, i) => answers[id].rows?.[i]?.p > 0);
+      const clean = categories.every((_, i) => answers[id].rows?.[i]?.p > 0 || answers[id].rows?.[i]?.f === 'unchecked');
       result[id].stop = clean ? R.stopClean : R.stopWrong;
       result[id].total += result[id].stop;
     }
@@ -80,6 +87,8 @@
   let shownResults = 0;
   let waitTimer = 0;
   let stopShown = 0;
+  let writing = 0; // the round being written now: a "סטופ!" that came earlier waits for it
+  let drawn = ''; // whose answers the results on the screen show
 
   const players = () => Object.entries(data?.players || {}).sort((a, b) => a[1].at - b[1].at);
   const game = () => data?.game || {};
@@ -103,6 +112,10 @@
     stop() {
       if (me) set(`stops/${seenRound}/${me.id}`, Date.now());
     },
+    writing() {
+      writing = seenRound;
+      followStops();
+    },
     finished(round) {
       sendAnswers(round);
     },
@@ -116,7 +129,7 @@
   }
   // called by rooms.js when the host presses "מתחילים!"
   function begin() {
-    if (!window.Rooms.current()?.host) return;
+    if (!window.Rooms.current()?.host || game().n) return;
     set('game', newRoundData(1));
   }
 
@@ -126,13 +139,15 @@
   };
   // the letter goes out when the host's drum starts to brake, with the time left until it lands: nobody starts late
   window.Wheel.onStop = (letter, seconds) => {
-    if (window.RoomPlay.active && me?.host) set('game', { ...game(), spin: 'landed', letter, in: Math.round(seconds * 100) / 100 });
+    if (window.RoomPlay.active && me?.host && !(game().spin === 'landed' && game().letter === letter)) set('game', { ...game(), spin: 'landed', letter, in: Math.round(seconds * 100) / 100 });
   };
   window.Wheel.onLand = (letter) => {
     if (window.RoomPlay.active && me?.host && game().letter !== letter) set('game', { ...game(), spin: 'landed', letter, in: 0 });
   };
 
   function startRound(g) {
+    window.Round?.cancel?.(); // the round before may still be running on this phone
+    wheelScreen.classList.add('inroom');
     seenRound = g.n;
     seenSpin = '';
     stopShown = 0;
@@ -161,7 +176,7 @@
   // someone pressed "סטופ!": everyone still writing gets 10 seconds
   function followStops() {
     const stops = data?.stops?.[seenRound];
-    if (!stops || stopShown === seenRound) return;
+    if (!stops || stopShown === seenRound || writing !== seenRound) return;
     const [id] = Object.entries(stops).sort((a, b) => a[1] - b[1])[0];
     stopShown = seenRound;
     if (id !== me.id) window.Round?.hurry(STOP_SECONDS, `${data.players?.[id]?.name || 'מישהו'} עצר! נשארו ${STOP_SECONDS} שניות`);
@@ -189,28 +204,43 @@
         if (typeof answer === 'number') points = C.tiers[answer] || C.tiers[C.approvedTier];
         else if (answer === true) points = C.tiers[C.approvedTier];
         else if (answer === 'none') fail = 'gibberish';
-        fail = points ? '' : fail === 'gibberish' ? fail : 'wrong'; // judge silent or a real word of another category: wrong
-        why = points ? '' : fail === 'gibberish' ? 'המילה לא קיימת' : `לא זוהה כ${window.CATEGORIES[category]}`;
+        // nobody answered: not the player's fault, so it costs nothing
+        fail = points ? '' : fail === 'gibberish' ? fail : answer === null || answer === undefined ? 'unchecked' : 'wrong';
+        why = points ? '' : fail === 'gibberish' ? 'המילה לא קיימת' : fail === 'unchecked' ? 'לא נבדק' : `לא זוהה כ${window.CATEGORIES[category]}`;
       } catch {
         why = 'לא נבדק';
-        fail = 'wrong';
+        fail = 'unchecked';
       }
     }
-    return { w: word, k: word ? window.Scoring.clean(word) : '', p: points, f: points ? '' : fail || 'wrong', why };
+    // the key friends' words are compared by: the listed word, whatever way it was written
+    let key = word ? window.Scoring.clean(word) : '';
+    if (found.same) key = found.same;
+    else if (found.suggest && !found.unknown) key = window.Scoring.judge(found.suggest, letter, category).same || window.Scoring.clean(found.suggest);
+    else if (found.unknown && key.startsWith(letter + letter)) key = key.slice(1);
+    // the letter was already in the row and was typed again: show the word once
+    const twice = found.same && window.Scoring.clean(word) === letter + found.same;
+    return { w: twice ? word.trim().slice(1) : word, k: key, p: points, f: points ? '' : fail || 'wrong', why };
   }
 
   async function sendAnswers(round) {
     if (!me || submitted === seenRound) return;
     const n = seenRound;
+    const { id } = me;
     submitted = n;
     showWaiting(n);
+    // from now, not from the server's reply: the wait must not run into the next round, or never start without a connection
+    clearTimeout(waitTimer);
+    waitTimer = setTimeout(() => showResults(n, true), WAIT_FOR_ALL);
     const rows = await Promise.all(round.picked.map(async (category, i) => ({
       ...(await judgeRow(round.answers[i], round.letter, category)),
       t: Math.round(round.written[i] ?? 999),
     })));
-    await set(`answers/${n}/${me.id}`, { rows, at: Date.now() });
-    clearTimeout(waitTimer);
-    if (shownResults !== n) waitTimer = setTimeout(() => showResults(n, true), WAIT_FOR_ALL); // the last to answer may already see them
+    if (me?.id !== id) return; // left the room meanwhile
+    try {
+      await set(`answers/${n}/${id}`, { rows, at: Date.now() });
+    } catch (error) {
+      console.log('answers', error);
+    }
   }
 
   function showWaiting(n) {
@@ -225,8 +255,11 @@
 
   // ---------- results ----------
 
-  function showResults(n, timedOut = false) {
+  const answered = (n) => Object.keys(data?.answers?.[n] || {}).sort().join();
+
+  function showResults(n, timedOut = false, again = false) {
     const g = game();
+    if (g.n !== n) return; // the room is already in another round
     const answers = data?.answers?.[n] || {};
     const waiting = players().filter(([id]) => !answers[id]);
     if (waiting.length && !timedOut) {
@@ -234,6 +267,7 @@
       return;
     }
     shownResults = n;
+    drawn = answered(n);
     clearTimeout(waitTimer);
     // a friend who left or did not answer in time counts as empty
     const all = Object.fromEntries(players().map(([id]) => [id, answers[id] || { rows: [] }]));
@@ -243,20 +277,22 @@
       .sort((a, b) => b.total - a.total);
     title.textContent = n === ROUNDS ? 'סוף המשחק!' : `סיבוב ${n} מתוך ${ROUNDS}`;
     state.textContent = `האות ${g.letter || ''}`;
-    totals.innerHTML = ranked.map((r, place) =>
-      `<li class="${r.id === me.id ? 'me' : ''}"><span class="place">${place + 1}</span>${face(r.p)}<span class="nm">${safe(r.p.name)}${r.stop ? `<small>${r.stop > 0 ? `סטופ נקי +${r.stop}` : `סטופ עם טעות −${-r.stop}`}</small>` : ''}</span><span class="add">${r.round > 0 ? '+' : ''}${r.round}</span><b>${r.total}</b></li>`).join('');
+    const num = (x, sign = '') => `<bdi dir="ltr">${sign}${x}</bdi>`;
+    ranked.forEach((r) => (r.place = 1 + ranked.filter((other) => other.total > r.total).length)); // a tie shares the place
+    totals.innerHTML = ranked.map((r) =>
+      `<li class="${r.id === me.id ? 'me' : ''}"><span class="place">${r.place}</span>${face(r.p)}<span class="nm">${safe(r.p.name)}${r.stop ? `<small>${r.stop > 0 ? `סטופ נקי +${r.stop}` : `סטופ עם טעות −${-r.stop}`}</small>` : ''}</span><span class="add${r.round < 0 ? ' minus' : ''}">${num(r.round, r.round > 0 ? '+' : '')}</span><b>${num(r.total)}</b></li>`).join('');
     table.innerHTML = g.cats.map((category, i) => `<section><h3>${safe(window.CATEGORIES[category])}</h3><ul>${
       players().map(([id, p]) => {
         const cell = scored[id].cells[i];
-        return `<li class="${cell.kind}">${face(p)}<span class="word">${safe(cell.word) || '—'}${cell.tags.length ? `<small>${safe(cell.tags.join(' · '))}</small>` : ''}</span><b>${cell.points}</b></li>`;
+        return `<li class="${cell.kind}">${face(p)}<span class="word">${safe(cell.word) || '—'}${cell.tags.length ? `<small>${safe(cell.tags.join(' · '))}</small>` : ''}</span><b>${num(cell.points)}</b></li>`;
       }).join('')}</ul></section>`).join('');
     if (n === ROUNDS) {
       const medals = ['🥇', '🥈', '🥉'];
       podium.hidden = false;
       podium.innerHTML = `<h2>הפודיום</h2><ol>${ranked.slice(0, 3).map((r, i) =>
-        `<li class="step${i + 1}">${face(r.p)}<span>${medals[i]} ${safe(r.p.name)}</span><b>${r.total}</b></li>`).join('')}</ol>`;
+        `<li class="step${i + 1}">${face(r.p)}<span>${medals[r.place - 1] || ''} ${safe(r.p.name)}</span><b>${num(r.total)}</b></li>`).join('')}</ol>`;
     }
-    screen.querySelector('.scroll').scrollTop = 0; // from the top: the podium, then the totals
+    if (!again) screen.querySelector('.scroll').scrollTop = 0; // from the top: the podium, then the totals
     next.hidden = !me.host;
     next.textContent = n === ROUNDS ? 'משחק חדש בחדר' : `לסיבוב ${n + 1}`;
     if (!me.host) state.textContent += n === ROUNDS ? ' · מחכים למארח' : ' · המארח יעביר לסיבוב הבא';
@@ -265,8 +301,14 @@
   const matchTotalsFrom = (upTo) => {
     const sum = {};
     for (let n = 1; n <= upTo; n += 1) {
+      const kept = data?.rounds?.[n];
+      // the host's phone wrote the totals when it moved on: a friend who left, or a late answer, does not change them
+      if (kept?.totals) {
+        Object.entries(kept.totals).forEach(([id, x]) => (sum[id] = (sum[id] || 0) + (Number(x) || 0)));
+        continue;
+      }
       const answers = data?.answers?.[n];
-      const cats = data?.rounds?.[n];
+      const cats = kept;
       if (!answers || !cats) continue;
       const all = Object.fromEntries(players().map(([id]) => [id, answers[id] || { rows: [] }]));
       Object.entries(scoreRound(cats, all, data?.stops?.[n])).forEach(([id, r]) => (sum[id] = (sum[id] || 0) + r.total));
@@ -283,21 +325,36 @@
       set('rounds', null);
       set('game', newRoundData(1));
     } else {
-      set(`rounds/${n}`, game().cats); // kept for the match total
+      const all = Object.fromEntries(players().map(([id]) => [id, data?.answers?.[n]?.[id] || { rows: [] }]));
+      const totalsNow = Object.fromEntries(Object.entries(scoreRound(game().cats, all, data?.stops?.[n])).map(([id, r]) => [id, r.total]));
+      set(`rounds/${n}`, { cats: game().cats, totals: totalsNow }); // kept for the match total
       set('game', newRoundData(n + 1));
     }
   });
-  screen.querySelector('.leave').addEventListener('click', async () => {
+  const quit = () => {
     stopGame();
-    await window.Rooms.leave();
+    window.Rooms.leave();
     show('open');
-  });
+  };
+  screen.querySelector('.leave').addEventListener('click', quit);
+  wheelScreen.querySelector('.quit')?.addEventListener('click', quit);
+
+  // the host closed the room: true when this phone is reading the final results, and stays there
+  function hostLeft() {
+    if (screen.hidden || shownResults !== ROUNDS) return false;
+    stopGame();
+    state.textContent = 'המארח יצא מהחדר';
+    return true;
+  }
 
   function stopGame() {
     window.RoomPlay.active = false;
     window.Wheel.locked = false;
-    wheelScreen.classList.remove('locked');
+    wheelScreen.classList.remove('locked', 'inroom');
     clearTimeout(waitTimer);
+    window.Round?.cancel?.();
+    seenSpin = drawn = '';
+    stopShown = writing = 0;
     me = null;
     data = null;
     seenRound = submitted = shownResults = 0;
@@ -316,14 +373,27 @@
     if (!g) return;
     if (g.n !== seenRound) {
       // the host started this round; the round before is over for everyone
+      // or this phone reloaded, or slept: it catches up from where the room is now
+      const back = !seenRound && room.answers?.[g.n]?.[who.id];
       startRound(g);
+      if (back) {
+        submitted = g.n;
+        showWaiting(g.n);
+        waitTimer = setTimeout(() => showResults(g.n, true), WAIT_FOR_ALL);
+        showResults(g.n);
+      } else if (g.spin === 'landed' && g.letter) {
+        seenSpin = 'landed';
+        window.Wheel.remoteLand(g.letter, 1);
+      } else followSpin(g);
       return;
     }
     followSpin(g);
     followStops();
     if (!document.querySelector('#round').hidden && window.RoomPlay.active) window.RoomPlay.drawRivals(document.querySelector('#roundLiam'));
     if (submitted === g.n && shownResults !== g.n) showResults(g.n);
+    // an answer that came after the wait: everyone's table shows it
+    else if (shownResults === g.n && drawn !== answered(g.n)) showResults(g.n, true, true);
   }
 
-  window.RoomGame = { update, begin, stop: stopGame, scoreRound };
+  window.RoomGame = { update, begin, stop: stopGame, hostLeft, scoreRound };
 })();

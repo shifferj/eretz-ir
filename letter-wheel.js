@@ -238,6 +238,8 @@
       } else if (mode === 'stop') {
         const s = stopping;
         s.t += dt;
+        // a given landing time is kept by the clock, also on a phone that draws slowly or was asleep
+        if (s.landAt) s.t = Math.max(s.t, s.time + SETTLE - (s.landAt - performance.now()) / 1000);
         const was = position;
         if (s.t < s.time) {
           // the same speed at the start of the braking, a little past the letter at its end
@@ -399,7 +401,7 @@
           while (Math.abs(to + n - position - speed * time / 3) < Math.abs(to - position - speed * time / 3)) to += n;
         }
         const way = to + 0.13 - position;
-        stopping = { from: position, to, way, t: 0, time };
+        stopping = { from: position, to, way, t: 0, time, landAt };
         mode = 'stop';
         options.onStop?.(index, time + SETTLE);
       },

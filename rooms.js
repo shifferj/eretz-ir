@@ -151,6 +151,12 @@
       const { base, db } = await load();
       return db.ref(base, path);
     };
+    // times come from the server: a phone's own clock may be fast (the rules refuse a time in the future) or slow
+    const timed = (db, path, value) => {
+      if (value === null) return value;
+      if (/^stops\//.test(path)) return db.serverTimestamp();
+      return value && typeof value === 'object' && 'created' in value ? { ...value, created: db.serverTimestamp() } : value;
+    };
     return {
       id: async () => (await load()).uid,
       get: async (code) => {
@@ -161,10 +167,10 @@
           return null;
         }
       },
-      create: async (code, room) => (await load()).db.set(await at(`rooms/${code}`), room),
+      create: async (code, room) => { const { db } = await load(); return db.set(await at(`rooms/${code}`), timed(db, '', room)); },
       setPlayer: async (code, id, player) => (await load()).db.set(await at(`rooms/${code}/players/${id}`), player || null),
       setState: async (code, state) => (await load()).db.set(await at(`rooms/${code}/state`), state),
-      set: async (code, path, value) => (await load()).db.set(await at(`rooms/${code}/${path}`), value),
+      set: async (code, path, value) => { const { db } = await load(); return db.set(await at(`rooms/${code}/${path}`), timed(db, path, value)); },
       remove: async (code) => (await load()).db.remove(await at(`rooms/${code}`)),
       watch: (code, fn) => {
         let stop = () => {};
@@ -186,7 +192,7 @@
           return null;
         }
       },
-      dbPut: async (path, value) => (await load()).db.set(await at(path), value),
+      dbPut: async (path, value) => { const { db } = await load(); return db.set(await at(path), timed(db, '', value)); },
       dbListen: (path, fn) => {
         let stop = () => {};
         let gone = false;
@@ -225,16 +231,24 @@
   function face(p) {
     const colors = window.Profile?.COLORS || ['#FFC400'];
     if (p.avatar === SHADOW) return '<span class="avatar md shadow"><img src="characters/avatars/shadow.svg" alt=""></span>';
-    if (p.photo) return `<span class="avatar md" style="--c:#fff"><img src="${p.photo}" alt=""></span>`;
-    const i = p.avatar >= 0 ? p.avatar : -1;
+    // it came from another player: only a real picture, and never as HTML
+    if (/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(p.photo || '')) return `<span class="avatar md" style="--c:#fff"><img src="${safe(p.photo)}" alt=""></span>`;
+    const i = Number.isInteger(p.avatar) && p.avatar >= 0 && p.avatar < colors.length ? p.avatar : -1;
     const img = i >= 0 ? `<img src="characters/avatars/avatar-${String(i + 1).padStart(2, '0')}.webp" alt="" onerror="this.remove()">` : '';
-    return `<span class="avatar md" style="--c:${colors[Math.max(i, 0) % colors.length]}">${img}<b>${(p.name || '?').charAt(0)}</b></span>`;
+    return `<span class="avatar md" style="--c:${colors[Math.max(i, 0) % colors.length]}">${img}<b>${safe(String(p.name || '?').charAt(0))}</b></span>`;
   }
   const safe = (text) => String(text || '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
   function drawLobby(data) {
     if (!room) return;
     if (!data) {
+      // the host left after the last round: the friends stay on the podium until they leave by themselves
+      if (!room.host && window.RoomGame?.hostLeft()) {
+        room.stop();
+        room = null;
+        cleanUrl();
+        return;
+      }
       const closed = !room.host;
       leave(closed ? 'המארח סגר את החדר' : '');
       if (closed) show('room');
@@ -332,7 +346,7 @@
       const id = await store.id();
       const data = await store.get(code);
       const count = Object.keys(data?.players || {}).length;
-      if (!data || Date.now() - data.created > HOUR) note.textContent = 'לא מצאנו חדר עם הקוד הזה. אולי הוא כבר נסגר?';
+      if (!data || (Date.now() - data.created > HOUR && !data.players?.[id])) note.textContent = 'לא מצאנו חדר עם הקוד הזה. אולי הוא כבר נסגר?';
       else if (data.state !== 'lobby' && !data.players?.[id]) note.textContent = 'המשחק בחדר הזה כבר התחיל';
       else if (count >= MAX && !data.players?.[id]) note.textContent = 'החדר מלא, יש בו כבר 6 שחקנים';
       else {
@@ -346,6 +360,12 @@
     }
   }
 
+  function cleanUrl() {
+    const url = new URL(location.href);
+    url.searchParams.delete('room');
+    history.replaceState(null, '', url);
+  }
+
   async function leave(why = '') {
     window.RoomGame?.stop();
     screen.classList.remove('invited');
@@ -353,14 +373,10 @@
       const { code, id, host, stop } = room;
       room = null;
       stop();
-      try {
-        if (host) await store.remove(code);
-        else await store.setPlayer(code, id, null);
-      } catch {}
+      // not waited for: with no connection the button would look dead
+      Promise.resolve(host ? store.remove(code) : store.setPlayer(code, id, null)).catch(() => {});
     }
-    const url = new URL(location.href);
-    url.searchParams.delete('room');
-    history.replaceState(null, '', url);
+    cleanUrl();
     lobby.hidden = true;
     startBox.hidden = false;
     note.textContent = why;
@@ -432,10 +448,16 @@
     const clean = cleanCode(codeBox.value);
     if (clean !== codeBox.value) codeBox.value = clean;
   });
+  let starting = false;
   go.addEventListener('click', async () => {
-    if (!room?.host) return;
-    await store.setState(room.code, 'started');
-    window.RoomGame?.begin();
+    if (!room?.host || starting) return;
+    starting = true; // a second tap would deal other categories
+    try {
+      await store.setState(room.code, 'started');
+      window.RoomGame?.begin();
+    } finally {
+      starting = false;
+    }
   });
   screen.querySelector('.share').addEventListener('click', async () => {
     if (!room) return;
