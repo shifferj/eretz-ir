@@ -11,7 +11,7 @@ function screenLogo(id) {
   try {
     stopScreenLogo = window.CityPlanet.mount(box);
   } catch {
-    box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=61" alt="">';
+    box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=62" alt="">';
   }
 }
 
@@ -184,13 +184,18 @@ const logoBox = document.getElementById('homeLogo');
 try {
   stopLogo = window.CityPlanet.mount(logoBox);
 } catch {
-  logoBox.innerHTML = '<img src="art/logo/logo-sticker.webp?v=61" alt="" width="100" height="100">';
+  logoBox.innerHTML = '<img src="art/logo/logo-sticker.webp?v=62" alt="" width="100" height="100">';
 }
 
 function startGame() {
   stopHome();
+  if (window.Match.resume()) return; // a match that was left between rounds (match.js)
   finish({});
 }
+document.querySelector('#homeBottom .newgame').addEventListener('click', () => {
+  stopHome();
+  finish({});
+});
 document.querySelector('#open .play').addEventListener('click', startGame);
 
 // a swipe up on the home screen starts the game too (only here: during a round there is no swipe)

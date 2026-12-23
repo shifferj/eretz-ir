@@ -766,7 +766,7 @@ body[data-rival="sheep"] .total .him::after { content: 'כבשת הרש'; }
 #me .missed { margin: 0; padding: 8px 12px; border-radius: 12px; background: #2F2D3B; text-align: center; font: 500 14px Rubik, Arial, sans-serif; color: #D6D0F5; }
 
 /* friends: the room screen */
-#homeBottom .friendsbtn[hidden] { display: none; }
+#homeBottom .friendsbtn[hidden], #homeBottom .newgame[hidden] { display: none; }
 #room { padding: 14px 16px 12px; gap: 10px; }
 #room h1 { margin: 6px 0 0; text-align: center; font: 400 28px 'Varela Round', Rubik, Arial, sans-serif; color: #fff; }
 #room .scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; padding-top: 10px; }

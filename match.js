@@ -7,6 +7,51 @@
   let round = 1;
   let total = { mine: 0, his: 0 };
 
+  // A match that was left between rounds is kept on this phone, and the green button of the home screen goes on from it (Guy, 23.12.2026).
+  // It is written when the score of round 1 or 2 is locked, and again after an appeal. A round that was left in the middle starts over.
+  const KEEP_KEY = 'eretz-ir-match';
+  const KEEP_DAYS = 7;
+  let ended = false; // the results of this round are on the screen: a late answer after "next" changes nothing here
+  function kept() {
+    try {
+      const m = JSON.parse(localStorage.getItem(KEEP_KEY));
+      const sum = m && m.total;
+      const good = m && m.v === 1 && (m.round === 2 || m.round === 3) && Number.isFinite(sum?.mine) && Number.isFinite(sum?.his)
+        && Array.isArray(m.stats) && Date.now() - m.at < KEEP_DAYS * 864e5 && window.Rivals.cards[m.rival] && window.Rivals.isOpen(m.rival);
+      return good ? m : null;
+    } catch {
+      return null;
+    }
+  }
+  function drop() {
+    if (window.DEV) return; // developer mode does not touch the player's match
+    try { localStorage.removeItem(KEEP_KEY); } catch {}
+    drawHome();
+  }
+  // the home screen: the green button goes on with the match, and a small one starts a new one
+  function drawHome() {
+    const line = document.querySelector('#open .play .small');
+    const fresh = document.querySelector('#homeBottom .newgame');
+    if (!line || !fresh) return;
+    const m = window.DEV ? null : kept();
+    line.dataset.first ??= line.textContent;
+    line.textContent = m ? `להמשיך מסיבוב ${m.round}` : line.dataset.first;
+    fresh.hidden = !m;
+  }
+  window.addEventListener('scoreLocked', ({ detail }) => {
+    if (detail.first) ended = true;
+    if (!ended || window.DEV) return;
+    if (round === ROUNDS) { drop(); return; }
+    const stats = [...(window.Profile?.pending?.() ?? []), window.Results.stats()].filter(Boolean);
+    try {
+      localStorage.setItem(KEEP_KEY, JSON.stringify({
+        v: 1, at: Date.now(), round: round + 1, rival: window.Rivals.current().id, stats,
+        total: { mine: total.mine + detail.mine, his: total.his + detail.his },
+      }));
+    } catch {}
+    drawHome();
+  });
+
   // the strips at the top: how many of the rounds are behind us, this one included
   function strips() {
     document.querySelectorAll('.strips').forEach((box) => {
@@ -70,16 +115,32 @@
     rounds: ROUNDS,
     total: () => total,
     start() {
+      ended = false;
+      drop();
       round = 1;
       total = { mine: 0, his: 0 };
       begin();
     },
+    // goes on with the match that was kept; false when there is none
+    resume() {
+      const m = window.DEV ? null : kept();
+      if (!m) return false;
+      ended = false;
+      window.Rivals.use(m.rival);
+      window.Profile?.restore?.(m.stats);
+      total = { mine: m.total.mine, his: m.total.his };
+      round = m.round;
+      begin();
+      return true;
+    },
     // called from the results, with the points of the round that just ended
     next(mine, his) {
       if (round === ROUNDS) return this.start();
+      ended = false;
       total = { mine: total.mine + mine, his: total.his + his };
       round += 1;
       begin();
     },
   };
+  drawHome();
 })();

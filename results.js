@@ -412,10 +412,10 @@
   delta.hidden = true;
   delta.style.cssText = 'margin:.2em 0;font-weight:700;text-align:center';
   total.after(delta);
-  function lockScore() {
+  function lockScore(first = false) {
     locked = true;
     window.scoreLocked = true;
-    window.dispatchEvent(new CustomEvent('scoreLocked', { detail: { ...scores, round: window.Match.round() } }));
+    window.dispatchEvent(new CustomEvent('scoreLocked', { detail: { ...scores, round: window.Match.round(), first } }));
   }
   // kind: 'appeal' when the player acted, 'check' when a late answer of the AI came by itself
   function rescore(kind = 'appeal') {
@@ -649,7 +649,8 @@
   }
   // a clip marked ready:false has no files yet (Uzi's): no layer, the match starts at once
   const hasClip = (clip) => Boolean(clip) && clip.ready !== false;
-  window.Results = { playSong, hasClip }; // for dev.js
+  window.Results = { playSong, hasClip, // for dev.js
+    stats: () => window.Profile?.roundStats(statRows(), scores.mine) }; // for the kept match (match.js)
   function playAgainst(card) {
     if (!card) return;
     if (hasClip(card.unlockClip) && !window.Rivals.isOpen(card.id)) {
@@ -954,7 +955,7 @@
     }
     draw(true);
     summary();
-    lockScore();
+    lockScore(true);
     show('results');
     scroll.scrollTop = 0;
     bar();
@@ -1081,18 +1082,19 @@
   // the player's profile counts each round once, as it ended, after every check and appeal
   let counted = false;
   let currentLetter = '';
+  const statRows = () => rows.map((row) => {
+    const valid = row.mine.points > 0 && worth(row) > 0;
+    return {
+      word: row.mine.word, valid, second: row.second, hinted: row.hinted, hintLetters: row.hintLetters,
+      typo: Boolean(row.mine.fixed || String(row.mine.why || '').includes('טעות כתיב')),
+      tier: !valid ? 0 : row.mine.mark === '⭐' ? 3 : row.mine.points >= 15 ? 2 : 1,
+    };
+  });
   function countRound() {
     if (counted) return;
     counted = true;
     // the player's profile counts the round as it ended, after every check and appeal
-    window.Profile?.addRound(rows.map((row) => {
-      const valid = row.mine.points > 0 && worth(row) > 0;
-      return {
-        word: row.mine.word, valid, second: row.second, hinted: row.hinted, hintLetters: row.hintLetters,
-        typo: Boolean(row.mine.fixed || String(row.mine.why || '').includes('טעות כתיב')),
-        tier: !valid ? 0 : row.mine.mark === '⭐' ? 3 : row.mine.points >= 15 ? 2 : 1,
-      };
-    }), scores.mine, currentLetter);
+    window.Profile?.addRound(statRows(), scores.mine, currentLetter);
     if (window.Match.round() === window.Match.rounds) {
       const sum = window.Match.total();
       const won = sum.mine + scores.mine > sum.his + scores.his;

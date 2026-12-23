@@ -468,6 +468,7 @@
     }
     // a player who has played: a new match, straight to the letter wheel
     editing = false;
+    if (window.Match.resume()) return; // a match that was left in the middle comes first
     window.Match.start();
     window.Match.toWheel();
   });
@@ -524,7 +525,10 @@
   new MutationObserver(drawShare).observe(photoPick, { childList: true });
   drawShare();
 
-  window.Profile = { addRound, endGame, helped, open, me: () => me, avatarHtml: () => avatarHtml(me.avatar), COLORS,
+  window.Profile = { addRound, endGame, helped, open,
+    // the rounds of a match that has not ended yet: kept and given back by match.js
+    pending: () => rounds, restore: (list) => { rounds = list; },
+    me: () => me, avatarHtml: () => avatarHtml(me.avatar), COLORS,
     // came in by a friend's link: a shadow until an avatar is picked
     setName: (name) => { me.name = name; me.shadow = true; save(); },
     setAvatar: (i) => { me.avatar = i; me.shadow = false; save(); },
