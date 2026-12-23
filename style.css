@@ -793,6 +793,15 @@ body[data-rival="sheep"] .total .him::after { content: 'כבשת הרש'; }
 #room .wait, #room .note { margin: 0; text-align: center; font: 500 15px Rubik, Arial, sans-serif; color: #D6D0F5; }
 #room .note { color: #FFC400; min-height: 20px; }
 #room .go:disabled { opacity: .45; box-shadow: none; }
+#room .ready, #room .without { flex: none; width: auto; min-width: 220px; height: 54px; padding: 0 30px; border-radius: 27px; font-size: 22px; }
+#room .ready:disabled { opacity: .45; box-shadow: none; }
+#room .without { background: #FFC400; color: #14131A; box-shadow: 0 6px 0 #B88C00; }
+#room .ready[hidden], #room .without[hidden], #room .go[hidden] { display: none; }
+#room .players .tag { flex: none; padding: 3px 10px; border-radius: 12px; font: 500 14px Rubik, Arial, sans-serif; }
+#room .players .tag.ok { background: #22E06B; color: #0B2E17; }
+#room .players .tag.soon { background: #3D3C48; color: #D6D0F5; }
+#room .gone .homebtn { height: 44px; padding: 0 26px; border: 0; border-radius: 22px; background: #2B2A34; color: #fff; font: 500 16px Rubik, Arial, sans-serif; box-shadow: 0 5px 0 #0B0A10; cursor: pointer; }
+#room .gone .homebtn[hidden] { display: none; }
 #room .leave { flex: none; align-self: center; height: 44px; padding: 0 26px; border: 0; border-radius: 22px; background: #2B2A34; color: #fff; font: 500 16px Rubik, Arial, sans-serif; box-shadow: 0 5px 0 #0B0A10; cursor: pointer; }
 #me .sharephoto { display: flex; gap: 8px; align-items: center; font: 500 14px Rubik, Arial, sans-serif; color: #D6D0F5; }
 #me .sharephoto[hidden] { display: none; }
@@ -851,7 +860,8 @@ body[data-rival="sheep"] .total .him::after { content: 'כבשת הרש'; }
 #roomres .next[hidden] { display: none; }
 #roomres .leave { height: 40px; padding: 0 22px; border: 0; border-radius: 20px; background: #2B2A34; color: #fff; font: 500 15px Rubik, Arial, sans-serif; box-shadow: 0 5px 0 #0B0A10; cursor: pointer; }
 #round.room #roundLiam { display: grid; place-items: center; width: 100%; height: 100%; }
-#round .stopsign { position: absolute; z-index: 20; inset: 38% 16px auto; margin: 0; padding: 18px 14px; border-radius: 22px; background: #FF4D5E; color: #fff; text-align: center; font: 400 26px/1.2 'Varela Round', Rubik, Arial, sans-serif; box-shadow: 0 8px 0 #A8202E; animation: stopsign .3s ease-out; pointer-events: none; }
+/* a thin strip at the very top: over the empty corners of the header only, never the rows, the clock or the buttons (also with the keyboard open) */
+#round .stopsign { position: absolute; z-index: 20; top: 3px; left: 96px; right: 14px; height: 22px; margin: 0; padding: 0 12px; border-radius: 11px; background: #FF4D5E; color: #fff; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 400 15px/22px 'Varela Round', Rubik, Arial, sans-serif; box-shadow: 0 2px 0 #A8202E; animation: stopsign .3s ease-out; pointer-events: none; }
 @keyframes stopsign { from { transform: scale(.6); opacity: 0; } }
 #room.invited .join label { display: none; }
 #room.invited .join button { height: 54px; padding: 0 34px; border-radius: 27px; background: #22E06B; color: #0B2E17; font: 400 22px 'Varela Round', Rubik, Arial, sans-serif; box-shadow: 0 6px 0 #13A24B; }
@@ -1068,17 +1078,35 @@ body[data-rival="sheep"] .total .him::after { content: 'כבשת הרש'; }
 .song-sound[hidden] { display: none; }
 
 /* ===== the speaker button (sound.js) and the drumroll before the results ===== */
-#soundBtn { position: fixed; left: 8px; top: 8px; z-index: 900; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: rgba(20,19,26,.75); color: #fff; font-size: 15px; line-height: 1; cursor: pointer; }
+/* the speaker and the home button: a white filled icon (svg) in a dark circle. Phone: circle 40, icon 22; computer: circle 48, icon 26.
+   The touch area is the whole box (44 on a phone), and the two boxes never overlap. In the middle of a round the circle is 36. */
+#soundBtn, #homeBtn { position: fixed; top: 0; z-index: 900; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; display: grid; place-items: center; }
+#soundBtn .ico, #homeBtn .ico { width: 40px; height: 40px; border-radius: 50%; background: rgba(20, 19, 26, .88); box-shadow: 0 0 0 1px rgba(255, 255, 255, .1); display: grid; place-items: center; }
+#soundBtn svg, #homeBtn svg { width: 22px; height: 22px; fill: currentColor; display: block; }
+body:has(#round:not([hidden])) :is(#soundBtn, #homeBtn) .ico { width: 36px; height: 36px; }
+body:has(#round:not([hidden])) :is(#soundBtn, #homeBtn) svg { width: 20px; height: 20px; }
+#soundBtn { left: 0; }
+#homeBtn { left: 44px; }
+#homeBtn[hidden] { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  #homeBtn:hover::after, #homeBtn:focus-visible::after { content: attr(data-tip); position: absolute; top: 2px; left: calc(100% + 4px); z-index: 2; padding: 3px 10px; line-height: 1.3; border-radius: 8px; background: #14131A; box-shadow: 0 0 0 1px rgba(255, 255, 255, .15); color: #fff; font: 500 13px Rubik, Arial, sans-serif; white-space: nowrap; pointer-events: none; }
+}
 @media (min-width: 700px) and (min-height: 560px) {
   /* the frame has round corners: 12px in, so the button is whole */
-  #soundBtn { left: calc(50% - 215px + 12px); top: calc(max(24px, (100dvh - var(--frame-h)) / 2) + 12px); }
+  #soundBtn, #homeBtn { width: 48px; height: 48px; top: calc(max(24px, (100dvh - var(--frame-h)) / 2) + 6px); }
+  #soundBtn { left: calc(50% - 215px + 6px); }
+  #homeBtn { left: calc(50% - 215px + 54px); }
+  #soundBtn .ico, #homeBtn .ico { width: 48px; height: 48px; }
+  #soundBtn svg, #homeBtn svg { width: 26px; height: 26px; }
+  body:has(#round:not([hidden])) :is(#soundBtn, #homeBtn) .ico { width: 36px; height: 36px; }
+  body:has(#round:not([hidden])) :is(#soundBtn, #homeBtn) svg { width: 20px; height: 20px; }
 }
 #results .total, #results .face, #results .says, #results .delta { transition: opacity .3s; }
 #results.suspense .total, #results.suspense .face, #results.suspense .says, #results.suspense .delta { opacity: 0; }
 /* the home screen has its skip button in that corner: the speaker button goes just under it */
-body:has(#open:not([hidden])) #soundBtn { top: 46px; }
+body:has(#open:not([hidden])) #soundBtn { top: 38px; }
 @media (min-width: 700px) and (min-height: 560px) {
-  body:has(#open:not([hidden])) #soundBtn { top: calc(max(24px, (100dvh - var(--frame-h)) / 2) + 46px); }
+  body:has(#open:not([hidden])) #soundBtn { top: calc(max(24px, (100dvh - var(--frame-h)) / 2) + 38px); }
 }
 
 /* the stats button: a chart in the same circle as the other buttons */
@@ -1352,3 +1380,30 @@ body:has(#open:not([hidden])) #soundBtn { top: 46px; }
 #me .keepme.on { cursor: pointer; }
 .keepbox .news { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 10px; text-align: start; font: 400 16px/1.35 Rubik, Arial, sans-serif; color: #fff; cursor: pointer; }
 .keepbox .news input { flex: none; width: 26px; height: 26px; margin: 0; accent-color: #22E06B; }
+
+/* the old "exit" buttons: the 🏠 button does what they did (nav.js clicks them) */
+#wheel .quit, #room .leave, #roomres .leave, #practice .leave, #practiceover .leave, #group .back { display: none !important; }
+/* the question before leaving a round or a room, and the message when the friend is alone */
+.navdlg { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgba(10, 9, 16, .78); }
+.navdlg .card { width: min(340px, 100%); padding: 22px 18px; border-radius: 26px; background: #23222B; color: #fff; text-align: center; box-shadow: 0 8px 0 #0B0A10; }
+.navdlg h2 { margin: 0 0 6px; font: 400 24px/1.25 'Varela Round', Rubik, Arial, sans-serif; }
+.navdlg p { margin: 0 0 16px; color: #B9B7C6; font: 500 16px/1.4 Rubik, Arial, sans-serif; }
+.navdlg .btns { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 16px; }
+.navdlg button { min-width: 220px; height: 48px; border: 0; border-radius: 24px; font: 500 18px Rubik, Arial, sans-serif; cursor: pointer; }
+.navdlg .stay { background: #22E06B; color: #0B2E17; box-shadow: 0 5px 0 #13A24B; }
+.navdlg .stop { background: #3D3C48; color: #fff; box-shadow: 0 5px 0 #0B0A10; height: 44px; font-size: 16px; }
+.navtoast { position: fixed; z-index: 960; top: 6px; left: 96px; right: 14px; margin: 0; padding: 0 12px; height: 30px; border-radius: 15px; background: #FFC400; color: #14131A; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 600 15px/30px Rubik, Arial, sans-serif; box-shadow: 0 2px 0 #B88C00; pointer-events: none; }
+@media (min-width: 700px) and (min-height: 560px) {
+  .navtoast { left: calc(50% - 215px + 108px); right: calc(50% - 215px + 14px); top: calc(max(24px, (100dvh - var(--frame-h)) / 2) + 6px); }
+}
+/* the home screen button when the player is signed in: a small picture, the name, and a tick */
+.mebtn.signed { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.mebtn.signed .avatar { width: 28px; height: 28px; flex: none; }
+.mebtn.signed .avatar b { font-size: 13px; }
+.mebtn.signed .nm { min-width: 0; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mebtn.signed .ck { flex: none; color: #22E06B; }
+/* the top corner belongs to the speaker and the home button (44px each): these screens start under it */
+#me, #pick, #intro, #results, #practiceover { padding-top: max(48px, env(safe-area-inset-top)); }
+#round .top { margin-top: 18px; } /* "סיימתי" starts under the two corner buttons */
+@media (min-width: 700px) and (min-height: 560px) { #round .top { margin-top: 30px; } } /* the wide frame: its corner buttons sit 4px lower */
+@media (min-width: 700px) and (min-height: 560px) { #me, #pick, #intro, #results, #practiceover { padding-top: 62px; } }

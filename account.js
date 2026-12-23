@@ -77,10 +77,26 @@
   const draw = () => {
     const account = read();
     button.classList.toggle('on', Boolean(account));
+    markHome?.();
     button.innerHTML = account ? `<b>✓ השחקן שלך שמור</b><small dir="ltr">${account.shown}</small>`
       : '<b>לשמור את השחקן שלי</b><small>כדי להמשיך בכל טלפון ומחשב</small>';
   };
   document.querySelector('#me .card').before(button); // at the top: a player on a new phone sees it at once
+  // the home screen: a player who is kept sees a small picture, the name and a tick on "השחקן שלי". Never the email.
+  const homeBtn = document.querySelector('#homeBottom .mebtn');
+  const markHome = () => {
+    if (!homeBtn) return;
+    if (!read()) {
+      if (homeBtn.classList.contains('signed')) { homeBtn.classList.remove('signed'); homeBtn.textContent = 'השחקן שלי'; homeBtn.removeAttribute('aria-label'); }
+      return;
+    }
+    const me = window.Profile.me();
+    homeBtn.classList.add('signed');
+    homeBtn.innerHTML = `${window.Profile.avatarHtml()}<span class="nm"></span><b class="ck" aria-hidden="true">✓</b>`;
+    homeBtn.querySelector('.nm').textContent = me.name || 'השחקן שלי';
+    homeBtn.setAttribute('aria-label', `השחקן שלי, ${me.name || ''}, השחקן שמור`);
+  };
+  new MutationObserver(markHome).observe(document.querySelector('#open'), { attributes: true, attributeFilter: ['hidden'] }); // back on the home screen: the name may have changed
   draw();
 
   // ---------- the card: email, code, done ----------

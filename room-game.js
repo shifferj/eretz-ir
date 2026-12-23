@@ -358,6 +358,23 @@
     me = null;
     data = null;
     seenRound = submitted = shownResults = 0;
+    known = {};
+    alone = false;
+  }
+
+  // a friend left in the middle of the game: the others carry on, with a short line. Alone in the room: a message and the way home
+  let known = {}; // who was in the room at the last change: id -> name
+  let alone = false;
+  function whoLeft(room, who) {
+    const now = Object.fromEntries(Object.entries(room.players || {}).map(([id, p]) => [id, p.name || 'שחקן']));
+    const gone = room.state === 'started' && room.game ? Object.entries(known).filter(([id]) => !(id in now) && id !== who.id).map(([, name]) => name) : [];
+    known = now;
+    if (!gone.length) return;
+    const line = `${gone.join(' ו')} כבר לא במשחק`;
+    if (Object.keys(now).length < 2 && !alone) {
+      alone = true;
+      window.Nav?.notice({ title: line, text: 'נשארת לבד בחדר', button: 'חזרה לדף הבית', onClick: quit });
+    } else window.Nav?.toast(line);
   }
 
   // every change in the room comes here (from rooms.js)
@@ -368,6 +385,7 @@
     }
     data = room;
     me = who;
+    whoLeft(room, who);
     if (room.state !== 'started') return;
     const g = room.game;
     if (!g) return;
@@ -395,5 +413,5 @@
     else if (shownResults === g.n && drawn !== answered(g.n)) showResults(g.n, true, true);
   }
 
-  window.RoomGame = { update, begin, stop: stopGame, hostLeft, scoreRound };
+  window.RoomGame = { update, begin, stop: stopGame, hostLeft, scoreRound, quit, finished: () => shownResults === ROUNDS };
 })();

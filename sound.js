@@ -23,8 +23,14 @@
   const button = document.createElement('button');
   button.id = 'soundBtn';
   button.type = 'button';
+  // white filled icons (not emoji), the same on every phone and computer
+  const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5v5h4l5.5 4.6V4.9L7 9.5H3z"/>';
+  const ICONS = {
+    on: `${SPEAKER}<path d="M15.6 8.6a4.6 4.6 0 0 1 0 6.8M18.2 5.9a8.4 8.4 0 0 1 0 12.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+    off: `${SPEAKER}<path d="M16 9.6l5 4.8M21 9.6l-5 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  };
   const draw = () => {
-    button.textContent = muted ? '🔇' : '🔊';
+    button.innerHTML = `<span class="ico">${muted ? ICONS.off : ICONS.on}</span>`;
     button.setAttribute('aria-label', muted ? 'להפעיל צלילים' : 'להשתיק את כל הצלילים');
     button.setAttribute('aria-pressed', String(muted));
   };
@@ -131,6 +137,15 @@
   };
   function refresh() {
     if (!Context) return;
+    if (muted && song) { // the speaker button: silence at once, no fade and no timer that a busy screen could keep pushing back
+      clearTimeout(stopTimer);
+      const gone = song;
+      song = null;
+      try { gone.gain.gain.cancelScheduledValues(0); gone.gain.gain.value = 0; } catch {}
+      try { gone.source.stop(); } catch {}
+      try { gone.gain.disconnect(); } catch {}
+      return;
+    }
     if (wanted()) {
       clearTimeout(stopTimer);
       if (song) { ramp(MUSIC.volume, MUSIC.fadeIn); return; }
@@ -150,14 +165,13 @@
         ramp(MUSIC.volume, MUSIC.fadeIn);
       });
     } else if (song) {
-      const quick = muted;
-      ramp(0, quick ? MUSIC.fadeMute : MUSIC.fadeOut);
+      ramp(0, MUSIC.fadeOut);
       const gone = song;
       clearTimeout(stopTimer);
       stopTimer = setTimeout(() => { // after the fade the source stops, and starts again from the beginning
         try { gone.source.stop(); } catch {}
         if (song === gone) song = null;
-      }, (quick ? MUSIC.fadeMute : MUSIC.fadeOut) * 1000 + 80);
+      }, MUSIC.fadeOut * 1000 + 80);
     }
   }
   window.Music = {

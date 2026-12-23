@@ -62,7 +62,8 @@
   // null when the AI could not answer (an old answer without a kind counts as another category)
   // the letter is already in the row, so typing the whole word doubles it ("לליאור רז"): both ways are asked, together,
   // and one yes is enough. A word that really starts with a double letter ("ממתק") is approved as it was written
-  const undouble = (word) => { const w = word.trim(); return w.length > 2 && w[0] === w[1] ? w.slice(1) : ''; };
+  // never in the bonus "דאבל": there the doubled letter is the point, the word is checked and shown exactly as written
+  const undouble = (word, category) => { const w = word.trim(); return category !== 'דאבל' && w.length > 2 && w[0] === w[1] ? w.slice(1) : ''; };
   const once = new Map(); // the words that were approved only without the doubled letter: the results show them that way
   window.typedOnce = (word, category) => once.get(`${category}|${word.trim()}`);
   const best = ([asTyped, single]) => (typeof asTyped === 'number' ? asTyped : typeof single === 'number' ? single
@@ -72,7 +73,7 @@
   window.aiCheck = (word, category) => {
     const id = `${category}|${word.trim()}`;
     if (!known.has(id)) {
-      const single = undouble(word);
+      const single = undouble(word, category);
       const answer = single ? Promise.all([ask(word, category), ask(single, category)]).then((both) => {
         if (typeof both[0] !== 'number' && typeof both[1] === 'number') once.set(id, single);
         return best(both);
@@ -98,7 +99,7 @@
   // a second look at a word the judge turned down: the AI thinks again (not from its memory), and Wikipedia is asked too.
   // One yes is enough. null when neither could answer
   window.checkAgain = async (word, category) => {
-    const single = undouble(word);
+    const single = undouble(word, category);
     return single ? best(await Promise.all([again(word, category), again(single, category)])) : again(word, category);
   };
   const again = async (word, category) => {

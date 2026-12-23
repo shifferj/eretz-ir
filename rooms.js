@@ -7,6 +7,8 @@
   const SHADOW = -2; // no avatar chosen yet
   const HOUR = 36e5;
   const NOT_NOW = -3; // the "avatar" of a friend who was invited and said "not now": never a player, only a line for the others
+  const OUT = -4; // the host started without this friend (not ready after the wait): not a player, and their phone says so
+  const WAIT_READY = 30000; // after this long the host may start without whoever is not ready yet
   // English capitals and digits, without the ones that look alike (0/O, 1/I/L)
   const local = new URLSearchParams(location.search).has('local');
   const cloudReady = Boolean(window.FIREBASE_CONFIG);
@@ -218,6 +220,8 @@
   const note = screen.querySelector('.note');
   const list = screen.querySelector('.players');
   const go = screen.querySelector('.go');
+  const readyBtn = screen.querySelector('.ready');
+  const skipBtn = screen.querySelector('.without');
   let room = null; // (until: when the lobby closes) { code, host, id, stop }
 
   const profile = () => window.Profile?.me?.() || {};
@@ -241,19 +245,26 @@
   const safe = (text) => String(text || '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
   // who said "not now" is taken out before anything else sees the room
-  const isIn = (p) => p?.avatar !== NOT_NOW;
+  const isIn = (p) => p?.avatar !== NOT_NOW && p?.avatar !== OUT;
   function onlyPlayers(data) {
     if (!data?.players) return data;
     const all = Object.entries(data.players);
-    return { ...data, players: Object.fromEntries(all.filter(([, p]) => isIn(p))), notNow: all.filter(([, p]) => !isIn(p)).map(([, p]) => p.name) };
+    return {
+      ...data,
+      players: Object.fromEntries(all.filter(([, p]) => isIn(p))),
+      notNow: all.filter(([, p]) => p?.avatar === NOT_NOW).map(([, p]) => p.name),
+      out: all.filter(([, p]) => p?.avatar === OUT).map(([id]) => id),
+    };
   }
 
   // an invitation waits for an hour. After that, or when the game began, the way in is the ordinary one: the home screen
   const gone = screen.querySelector('.gone');
-  function invitationOver(why) {
+  function invitationOver(why, leftOut = false) {
     leave();
     startBox.hidden = true;
     gone.hidden = false;
+    gone.classList.toggle('leftout', leftOut); // the game began without this player: "play now" and "back home"
+    gone.querySelector('.homebtn').hidden = !leftOut;
     gone.querySelector('p').textContent = why;
     heading.textContent = 'משחק עם חברים';
     show('room');
@@ -280,8 +291,15 @@
     lobbyEnd = setTimeout(() => { if (room) invitationOver('עברה שעה והחדר נסגר'); }, Math.max(0, room.until - Date.now()));
   }
 
+  let readyTimer = 0;
+  let lastRaw = null;
+  // not ready: a friend who is not the host and has not pressed "יאללה, מוכנים!"
+  const notReady = (data) => Object.entries(data.players || {}).filter(([id, p]) => id !== data.host && p.ready !== true);
+
   function drawLobby(raw) {
     if (!room) return;
+    lastRaw = raw;
+    clearTimeout(readyTimer);
     const data = onlyPlayers(raw);
     if (!data) {
       // the host left after the last round: the friends stay on the podium until they leave by themselves
@@ -297,35 +315,69 @@
       else leave();
       return;
     }
+    // the host started without this player
+    if (!room.host && data.out?.includes(room.id)) {
+      room.closed = true;
+      room.keepRecord = true; // the "out" mark stays in the room: a reload of this phone says the same, and nothing here writes over the host's game
+      invitationOver('המשחק התחיל בלעדיך', true);
+      return;
+    }
     const players = Object.entries(data.players || {}).sort((a, b) => a[1].at - b[1].at);
     if (!data.players?.[room.id] && !room.host) {
       leave('יצאת מהחדר');
       return;
     }
+    const missing = notReady(data);
+    const readyCount = players.length - missing.length;
+    const mine = data.players?.[room.id];
     lobby.querySelector('.code').textContent = room.code.split('').join(' ');
     list.innerHTML = players.map(([id, p]) =>
       `<li class="${id === room.id ? 'me' : ''}">${face(p)}<span>${safe(p.name)}${id === room.id ? ' (אתה)' : ''}</span>${id === data.host ? '<em>👑 מארח</em>' : ''}${
+        id === data.host || p.ready === true ? '<b class="tag ok" aria-label="מוכן">✓</b>' : '<b class="tag soon">עוד רגע...</b>'}${
         id === room.id && data.state !== 'started' ? `<button class="pickme" type="button">${p.avatar === SHADOW ? 'בחר דמות' : 'החלף'}</button>` : ''}</li>`).join('')
       + (players.length < MAX ? `<li class="empty"><span class="avatar md"></span><span>מחכים לחבר… (עד ${MAX} שחקנים)</span></li>` : '');
     if (data.notNow?.length && data.state === 'lobby') {
       list.insertAdjacentHTML('beforeend', data.notNow.map((name) => `<li class="notnow"><span>${safe(name)}: לא עכשיו</span></li>`).join(''));
     }
     closeInAnHour(data);
-    const enough = players.length >= 2;
-    go.hidden = !room.host;
-    go.disabled = !enough;
+
+    // the friend: choose an avatar, then "ready"
+    const iAmReady = room.host || mine?.ready === true;
+    readyBtn.hidden = iAmReady || data.state === 'started';
+    readyBtn.disabled = mine?.avatar === SHADOW;
+
+    // the host: starts when everybody is ready, or after the wait without whoever is not
+    room.seen ??= {};
+    Object.keys(room.seen).forEach((id) => { if (!missing.some(([m]) => m === id)) delete room.seen[id]; });
+    missing.forEach(([id]) => { room.seen[id] ??= Date.now(); });
+    const left = missing.length ? Math.min(...missing.map(([id]) => WAIT_READY - (Date.now() - room.seen[id]))) : 0;
+    const waited = missing.length > 0 && left <= 0;
+    const canSkip = room.host && waited && readyCount >= 2 && data.state === 'lobby';
+    go.hidden = !room.host || canSkip;
+    go.disabled = missing.length > 0 || players.length < 2;
+    skipBtn.hidden = !canSkip;
+    skipBtn.textContent = missing.length === 1 ? `להתחיל בלי ${missing[0][1].name}` : 'להתחיל בלי מי שחסר';
+    if (room.host && missing.length && !waited && data.state === 'lobby') readyTimer = setTimeout(() => room && drawLobby(lastRaw), left + 60);
+
+    const names = missing.map(([, p]) => p.name).join(', ');
     lobby.querySelector('.wait').textContent = data.state === 'started'
       ? 'יוצאים לדרך! 🎡'
       : room.host
-        ? (enough ? `${players.length} שחקנים. אפשר להתחיל!` : 'שלח את הקישור לחברים. אפשר להתחיל משני שחקנים.')
-        : 'מחכים שהמארח יתחיל…';
+        ? (players.length < 2
+          ? 'שלח את הקישור לחברים. אפשר להתחיל משני שחקנים.'
+          : missing.length
+            ? (waited && readyCount < 2 ? `מחכים ל${names}… צריך לפחות שני שחקנים מוכנים כדי להתחיל` : `מחכים ל${names}…`)
+            : `${players.length} שחקנים מוכנים. אפשר להתחיל!`)
+        : mine?.avatar === SHADOW
+          ? 'בוחרים דמות, ואז לוחצים על "יאללה, מוכנים!"'
+          : iAmReady ? 'מחכים שהמארח יתחיל…' : 'לוחצים על "יאללה, מוכנים!" כשמוכנים';
     if (data.state === 'started') started(data);
     window.RoomGame?.update(data, room);
   }
 
   async function enter(code, host) {
     const id = await store.id();
-    room = { code, host, id, stop: () => {} };
+    room = { code, host, id, stop: () => {}, seen: {} };
     heading.textContent = 'משחק עם חברים';
     startBox.hidden = true;
     lobby.hidden = false;
@@ -416,16 +468,17 @@
 
   async function leave(why = '') {
     clearTimeout(lobbyEnd);
+    clearTimeout(readyTimer);
     gone.hidden = true;
     window.RoomGame?.stop();
     screen.classList.remove('invited');
     if (room) {
-      const { code, id, host, stop, closed } = room;
+      const { code, id, host, stop, closed, keepRecord } = room;
       const inLobby = !closed && !lobby.hidden && !window.RoomPlay?.active && !screen.hidden; // left before the game began: the others see it
       room = null;
       stop();
       // not waited for: with no connection the button would look dead
-      Promise.resolve(host ? store.remove(code) : store.setPlayer(code, id, inLobby ? notNow() : null)).catch(() => {});
+      Promise.resolve(host ? store.remove(code) : keepRecord ? null : store.setPlayer(code, id, inLobby ? notNow() : null)).catch(() => {});
     }
     cleanUrl();
     lobby.hidden = true;
@@ -494,7 +547,7 @@
     faces.hidden = true;
     const { photo, ...player } = { ...meAsPlayer(), at: Date.now() };
     const mine = (await store.get(room.code))?.players?.[room.id];
-    await store.setPlayer(room.code, room.id, { ...player, at: mine?.at || player.at }); // keep the place in the list
+    await store.setPlayer(room.code, room.id, { ...player, at: mine?.at || player.at, ...(mine?.ready ? { ready: true } : {}) }); // keep the place in the list, and being ready
   });
   screen.querySelector('.open').addEventListener('click', openRoom);
   screen.querySelector('.join').addEventListener('submit', (event) => {
@@ -506,15 +559,32 @@
     if (clean !== codeBox.value) codeBox.value = clean;
   });
   let starting = false;
-  go.addEventListener('click', async () => {
+  // the host starts: with everyone ready, or (skipMissing, after the wait) without whoever is not
+  async function startGame(skipMissing) {
     if (!room?.host || starting) return;
     starting = true; // a second tap would deal other categories
     try {
+      const data = onlyPlayers(await store.get(room.code));
+      if (!data || data.state !== 'lobby') return;
+      const missing = notReady(data);
+      const readyCount = Object.keys(data.players || {}).length - missing.length;
+      if (readyCount < 2 || (missing.length && !skipMissing)) return; // a room game needs two ready players
+      // first they are marked "out", so their phones say so; only then does the game start
+      await Promise.all(missing.map(([id, p]) => store.setPlayer(room.code, id, { ...p, avatar: OUT })));
       await store.setState(room.code, 'started');
       window.RoomGame?.begin();
     } finally {
       starting = false;
     }
+  }
+  go.addEventListener('click', () => startGame(false));
+  skipBtn.addEventListener('click', () => startGame(true));
+  readyBtn.addEventListener('click', async () => {
+    if (!room || room.host) return;
+    const mine = (await store.get(room.code))?.players?.[room.id];
+    if (!mine || mine.avatar === SHADOW || mine.avatar === OUT) return;
+    readyBtn.hidden = true;
+    await store.setPlayer(room.code, room.id, { ...mine, ready: true });
   });
   screen.querySelector('.share').addEventListener('click', async () => {
     if (!room) return;
@@ -537,7 +607,13 @@
       note.textContent = linkOf(room.code);
     }
   });
-  gone.querySelector('button').addEventListener('click', () => { gone.hidden = true; show('open'); });
+  gone.querySelector('.big').addEventListener('click', () => {
+    const play = gone.classList.contains('leftout');
+    gone.hidden = true;
+    show('open');
+    if (play) setTimeout(() => document.querySelector('#homeBottom .play')?.click(), 0); // "play now": straight into a game
+  });
+  gone.querySelector('.homebtn').addEventListener('click', () => { gone.hidden = true; show('open'); });
   // "not now": the one who invited sees it, and does not wait
   screen.querySelector('.notnowbtn').addEventListener('click', () => {
     const code = cleanCode(codeBox.value);

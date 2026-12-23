@@ -87,26 +87,41 @@
     return audio.decodeAudioData(await response.arrayBuffer());
   }
 
+  // what the announcer is saying now: the speaker button cuts it at once
+  const voices = new Set();
+  window.Sound?.onChange((muted) => {
+    if (!muted) return;
+    [...voices].forEach((stop) => stop());
+    window.speechSynthesis?.cancel();
+  });
+
   function playFile(url) {
     if (window.Sound?.muted) return Promise.resolve(); // the speaker button: all sounds off
     const element = () => {
       const clip = new Audio(url);
-      return clip.play().then(() => new Promise((done) => (clip.onended = done)));
+      return clip.play().then(() => new Promise((done) => {
+        const stop = () => { voices.delete(stop); clip.pause(); done(); };
+        voices.add(stop);
+        clip.onended = () => { voices.delete(stop); done(); };
+      }));
     };
     if (location.protocol === 'file:' || !audio) return element();
     // if the file cannot be fetched or decoded, try a plain <audio> before giving up
     return load(url).catch(() => null).then((buffer) => (buffer ? new Promise((done) => {
+      if (window.Sound?.muted) { done(); return; } // muted while the file was loading
       const source = audio.createBufferSource();
+      const stop = () => { voices.delete(stop); try { source.stop(); } catch {} done(); };
       source.buffer = buffer;
       source.connect(audio.destination);
-      source.onended = done;
+      source.onended = () => { voices.delete(stop); done(); };
+      voices.add(stop);
       source.start();
     }) : element()));
   }
 
   // the phone's own voice, only when the recording cannot be played
   function say(text) {
-    if (!window.speechSynthesis) return;
+    if (!window.speechSynthesis || window.Sound?.muted) return;
     const words = new SpeechSynthesisUtterance(text);
     words.lang = 'he-IL';
     window.speechSynthesis.speak(words);
