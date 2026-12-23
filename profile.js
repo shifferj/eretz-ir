@@ -163,6 +163,7 @@
     try {
       localStorage.setItem(KEY, JSON.stringify(me));
     } catch {}
+    window.Account?.changed(); // the kept player follows (account.js)
   };
 
   let rounds = [];
@@ -528,6 +529,17 @@
   window.Profile = { addRound, endGame, helped, open,
     // the rounds of a match that has not ended yet: kept and given back by match.js
     pending: () => rounds, restore: (list) => { rounds = list; },
+    // the player that was kept by email comes to this phone (account.js). The photo of this phone stays
+    replace: (data) => {
+      const name = checkName(data.name || '');
+      const photo = me.photo;
+      me = { ...blank(), ...data, name: name.ok ? name.name : '' };
+      delete me.photo;
+      if (photo) me.photo = photo;
+      me.avatar = Number.isInteger(me.avatar) && me.avatar < AVATARS && (me.avatar >= 0 || (me.avatar === PHOTO && photo)) ? me.avatar : 0;
+      save();
+      if (!screen.hidden) { nameBox.value = me.name; draw(); }
+    },
     me: () => me, avatarHtml: () => avatarHtml(me.avatar), COLORS,
     // came in by a friend's link: a shadow until an avatar is picked
     setName: (name) => { me.name = name; me.shadow = true; save(); },

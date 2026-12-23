@@ -863,7 +863,7 @@ body[data-rival="sheep"] .total .him::after { content: 'כבשת הרש'; }
 #room .gone p { margin: 0; text-align: center; color: #fff; font: 400 26px 'Varela Round', Rubik, Arial, sans-serif; }
 #room .gone .big { flex: none; align-self: center; width: auto; min-width: 220px; height: 60px; margin: 0; padding: 0 30px; border-radius: 30px; font-size: 24px; }
 #room:has(.gone:not([hidden])) .leave { display: none; }
-#room .notnowbtn { display: none; height: 40px; padding: 0 20px; border: 0; background: none; color: #B9B7C6; font: 500 16px Rubik, Arial, sans-serif; text-decoration: underline; }
+#room .notnowbtn { display: none; height: 40px; padding: 0 20px; border: 0; background: none; color: #B9B7C6; font: 500 16px Rubik, Arial, sans-serif; color: #D6D0F5; text-decoration: underline; }
 #room.invited .notnowbtn { display: block; }
 #room.invited .leave { display: none; }
 #room .players li.notnow { justify-content: center; padding: 4px; background: none; color: #A9ACB9; font-size: 15px; }
@@ -1324,3 +1324,31 @@ body:has(#open:not([hidden])) #soundBtn { top: 46px; }
   .homelinks:has(.practicebtn) .rules { height: 40px; padding: 0 16px; font-size: 17px; }
   .homenote { margin-top: 6px; }
 }
+
+/* "keep my player" (account.js): a button in "my player", and the card with the email and the code */
+#me .keepme { flex: none; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 60px; padding: 8px 18px; border: 0; border-radius: 22px; background: #FFC400; color: #14131A; font-family: Rubik, Arial, sans-serif; cursor: pointer; box-shadow: 0 5px 0 #B97F00; margin-bottom: 5px; }
+#me .keepme b { font-weight: 700; font-size: 19px; }
+#me .keepme small { font-size: 15px; }
+#me .keepme.on { background: #23222B; color: #7BF0A6; box-shadow: none; cursor: default; }
+#me .keepme.on small { color: #B9B7C6; }
+#me .keepme:focus-visible { outline: 4px solid #fff; outline-offset: -4px; }
+.keepbox p { margin: 0 0 14px; font: 400 17px/1.45 Rubik, Arial, sans-serif; color: #D6D0F5; }
+.keepbox p b { color: #fff; font-weight: 500; overflow-wrap: anywhere; }
+.keepbox h2 { margin: 6px 34px 8px; }
+.keepbox input:not([type=checkbox]) { width: 100%; height: 56px; padding: 0 14px; border: 0; border-radius: 16px; background: #fff; color: #14131A; text-align: center; font: 500 20px Rubik, Arial, sans-serif; }
+.keepbox .code { font-size: 32px; letter-spacing: 10px; }
+.keepbox input:focus { outline: 4px solid #FFC400; }
+.keepbox .share-msg { margin: 8px 0; color: #FFE08A; }
+.keepbox .gotit { display: block; width: 100%; height: 56px; margin: 0 0 14px; border: 0; border-radius: 22px; background: #22E06B; color: #14131A; font: 700 20px Rubik, Arial, sans-serif; box-shadow: 0 5px 0 #0B8A3C; cursor: pointer; }
+.keepbox .gotit:disabled { opacity: .7; }
+.keepbox .small { margin: 0; font-size: 14px; color: #B9B7C6; }
+.keepbox a { color: #fff; }
+.sharebox.keepbox .share-card > button.other:not(.share-close) { height: auto; min-height: 44px; margin: 4px 0 0; background: none; box-shadow: none; font: 500 16px Rubik, Arial, sans-serif; color: #D6D0F5; text-decoration: underline; }
+.keepbox .tick { display: grid; place-items: center; width: 72px; height: 72px; margin: 4px auto 8px; border-radius: 50%; background: #22E06B; color: #14131A; font: 700 40px Rubik, Arial, sans-serif; }
+.keepbox .share-card > .who { height: auto !important; min-height: 64px; padding: 8px 12px; }
+.keepbox .who b { display: block; overflow-wrap: anywhere; }
+.keepbox .who small { font: 500 15px Rubik, Arial, sans-serif; }
+.keepbox .share-card > .here { background: #3D3C48; }
+#me .keepme.on { cursor: pointer; }
+.keepbox .news { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-top: 10px; text-align: start; font: 400 16px/1.35 Rubik, Arial, sans-serif; color: #fff; cursor: pointer; }
+.keepbox .news input { flex: none; width: 26px; height: 26px; margin: 0; accent-color: #22E06B; }
