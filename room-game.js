@@ -199,7 +199,7 @@
       try {
         const answer = await Promise.race([
           window.checkWord(word, window.CATEGORIES[category]),
-          new Promise((done) => setTimeout(() => done(null), 8000)),
+          new Promise((done) => setTimeout(() => done(null), 15000)), // the judge is asked, and once more by itself (learn.js)
         ]);
         if (typeof answer === 'number') points = C.tiers[answer] || C.tiers[C.approvedTier];
         else if (answer === true) points = C.tiers[C.approvedTier];

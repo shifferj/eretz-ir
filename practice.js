@@ -225,7 +225,7 @@
     if (!found.unknown) return { ok: false, points: 0, why: found.why || 'לא מתאים', word };
     let answer = null;
     try {
-      answer = await Promise.race([window.checkWord(word, names()[row.category]), new Promise((stop) => setTimeout(() => stop(null), 8000))]);
+      answer = await Promise.race([window.checkWord(word, names()[row.category]), new Promise((stop) => setTimeout(() => stop(null), 15000))]);
     } catch {}
     if (typeof answer === 'number') return good(C.tiers[answer] || C.tiers[C.approvedTier], '', window.typedOnce?.(word, names()[row.category]) || word);
     if (answer === true) return good(C.tiers[C.approvedTier], '');
@@ -264,7 +264,7 @@
   async function appeal(result, category) {
     let answer = null;
     try {
-      answer = await Promise.race([window.checkAgain(result.word, names()[category]), new Promise((stop) => setTimeout(() => stop(null), 9000))]);
+      answer = await Promise.race([window.checkAgain(result.word, names()[category]), new Promise((stop) => setTimeout(() => stop(null), 16000))]);
     } catch {}
     if (answer === null || answer === undefined) return { ...result, why: 'לא הצלחנו לבדוק, נסו שוב' };
     if (typeof answer === 'number' || answer === true) {

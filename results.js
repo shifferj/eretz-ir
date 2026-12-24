@@ -239,7 +239,7 @@
   }
 
   // One objection per answer, checked on Wikipedia. When Wikipedia cannot be asked, the player decides.
-  const options = { wait: 8000, lockWait: 900, lockWaitLast: 3000 }; // longest a check may take, and longest the results wait for the AI before they show (more in the last round, which decides who won), in ms
+  const options = { wait: 15000, lockWait: 900, lockWaitLast: 3000 }; // longest a check may take (the judge is asked, and once more by itself, see learn.js), and longest the results wait for the AI before they show (more in the last round, which decides who won), in ms
   let generation = 0; // changes with every new results screen, so a late answer never touches a newer round
   let onChange = () => {};
 
@@ -259,9 +259,10 @@
   function settle(row, found) {
     const bonus = window.Bonus?.isBonus(row.category);
     if (found === null) {
-      // nobody could judge it: it counts as a wrong category, and the player may still confirm it by hand
-      row.state = 'confirm';
-      row.mine.points = bonus ? C.bonusRejected : penaltyOf('wrong');
+      // nobody could judge it (the judge and Wikipedia both stayed silent, or Wikipedia only found no article): not the player's fault.
+      // 0 points, no penalty, no way to approve it by hand; the player may try again, and learn.js sends the word to the judge again later
+      row.state = 'unchecked';
+      Object.assign(row.mine, { mark: '?', points: 0, why: 'לא הצלחנו לבדוק', unknown: true });
       note(row, 'לא נבדק');
       return;
     }
@@ -277,14 +278,11 @@
     note(row, found === 'none' ? 'לא קיימת' : found ? 'אושר' : 'נדחה');
   }
 
-  // the player's own yes or no, after "could not check"
-  function confirmRow(row, yes) {
-    if (row.state !== 'confirm' || !row.mine.unknown) return;
-    row.state = 'done';
-    Object.assign(row.mine, yes
-      ? { mark: '✓', points: POINTS[C.approvedTier], why: 'לא נבדק, אושר על ידכם, רגיל', unknown: false }
-      : { mark: '✗', why: 'לא אושר', unknown: false }); // the points stay as they were: a wrong category
-    note(row, yes ? 'לא נבדק, אושר ידנית' : 'לא נבדק, לא אושר');
+  // "could not check": the player may ask again. Nobody approves a word by hand (it would never reach the judge)
+  function retryRow(row) {
+    if (row.state !== 'unchecked') return;
+    row.state = undefined;
+    objectRow(row);
   }
 
   // the round is over: the words the list does not know go to the judge at once, while the player still looks at the round
@@ -307,6 +305,8 @@
     } catch {}
     // the game moved on, or the word was fixed meanwhile: this answer no longer counts for anything
     if (round !== generation || row.mine !== mine) return;
+    // without the AI only Wikipedia can answer, and no article is not a verdict
+    if (found === false && !window.aiCheck?.on) found = null;
     if (typeof found === 'number') mine.word = window.typedOnce?.(mine.word, row.name) || mine.word;
     settle(row, found);
     onChange(row);
@@ -369,7 +369,7 @@
     onChange(row);
   }
 
-  window.Scoring = { cityNote, norm, startsRight, judge, penaltyOf, clean, play, speedBonus, hint, settle, confirmRow, objectRow, precheck, recheckRow, challengeLiam, options, newRound: () => generation++, onChange: (fn) => (onChange = fn) };
+  window.Scoring = { cityNote, norm, startsRight, judge, penaltyOf, clean, play, speedBonus, hint, settle, retryRow, objectRow, precheck, recheckRow, challengeLiam, options, newRound: () => generation++, onChange: (fn) => (onChange = fn) };
   if (typeof document === 'undefined') return;
 
   const screen = document.querySelector('#results');
@@ -448,7 +448,7 @@
     const checking = row.group.some((r) => r.state === 'checking');
     // a word the judge turned down is worth 0, never a penalty (as before); the penalty is for a bonus with nothing valid and
     // nothing judged: no answer, or only words that break the game's own rule.
-    const judged = row.group.some((r) => r.state === 'done' || r.state === 'confirm');
+    const judged = row.group.some((r) => r.state === 'done' || r.state === 'unchecked');
     const top = valid[0] || null;
     const penalty = !valid.length && !checking && !judged && row === row.group[0];
     return { valid, top, penalty, checking };
@@ -790,7 +790,7 @@
       const hisTools = hisCell.querySelector('.tools');
       // typed text goes in as text, never as markup
       const words = item.querySelectorAll('b');
-      words[0].textContent = row.group ? `${row.mine.points > 0 ? '✓' : row.mine.unknown && row.state !== 'done' ? '…' : '✗'} ${row.mine.word || 'ריק'}` : row.mine.word || 'ריק';
+      words[0].textContent = row.group ? `${row.mine.points > 0 ? '✓' : row.mine.unknown && row.state === 'unchecked' ? '?' : row.mine.unknown && row.state !== 'done' ? '…' : '✗'} ${row.mine.word || 'ריק'}` : row.mine.word || 'ריק';
       words[1].textContent = row.his.word || 'ריק';
       // a city that is also a country: a star after the word, a tap opens the note
       const starFor = (word, key, anchor, host) => {
@@ -810,15 +810,9 @@
       if (row.mine.fixed) mineCell.querySelector('.why').append(textLine(`תוקן ל${row.mine.fixed}`, 'fixed'));
 
       // an objection for each answer the list does not know, one at a time
-      if (row.mine.unknown && row.state === 'confirm') {
-        mineCell.querySelector('.why').append(textLine('לא הצלחנו לבדוק. לאשר בכל זאת?', 'ask-line'));
-        for (const [label, yes] of [['כן', true], ['לא', false]]) {
-          mineTools.append(tool(label, () => {
-            confirmRow(row, yes);
-            draw(false);
-            rescore();
-          }, 'object'));
-        }
+      if (row.mine.unknown && row.state === 'unchecked') {
+        mineCell.querySelector('.why').append(textLine('אין קנס. אפשר לנסות שוב.', 'ask-line'));
+        mineTools.append(tool('לנסות שוב', () => retryRow(row), 'object'));
       } else if (row.mine.unknown) {
         mineTools.append(tool(row.state === 'checking' ? 'בבדיקה...' : 'מתנגד!', () => objectRow(row), 'object', Boolean(row.state)));
       }

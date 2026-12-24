@@ -41,6 +41,12 @@
     })
     .catch(() => {});
 
+  // the answer may be slow (a cold start of the sheet's script, the AI): the server goes on and saves it even after we stopped waiting,
+  // so a second try a moment later is usually answered at once from the sheet
+  const TRY = 6500; // longest one request is waited for, in ms
+  const RETRY_AFTER = 400; // a pause before the one more try, in ms
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
   // the words of one results screen go together, in one request
   let waiting = [];
   let timer = 0;
@@ -51,7 +57,7 @@
     fetch(ENDPOINT, {
       method: 'POST',
       body: JSON.stringify({ type: 'judge', words: batch.map(({ letter, category, word }) => ({ letter, category, word })) }),
-      signal: AbortSignal.timeout(7500),
+      signal: AbortSignal.timeout(TRY),
     })
       .then((response) => response.json())
       .then(({ answers }) => batch.forEach((ask, i) => ask.done(answers?.[i] ?? null)))
@@ -70,7 +76,8 @@
     : asTyped === null || single === null ? null : asTyped === false || single === false ? false : 'none');
   // one question for each word: the round asks as soon as it ends, and the results get the same answer without waiting again
   const known = new Map();
-  window.aiCheck = (word, category) => {
+  // queue: a word nobody could check is kept (and later sent again) only when the player's own game asked, not when the later pass does
+  const check = (word, category, queue) => {
     const id = `${category}|${word.trim()}`;
     if (!known.has(id)) {
       const single = undouble(word, category);
@@ -79,21 +86,59 @@
         return best(both);
       }) : ask(word, category);
       known.set(id, answer);
-      answer.then((found) => { if (found === null) known.delete(id); }); // no answer: may be asked again
+      answer.then((found) => {
+        if (found === null) { known.delete(id); if (queue) keep(word, category); } // no answer: may be asked again
+        else if (kept().length) setTimeout(drain, 4000); // the judge is awake: the kept words may go now
+      });
     }
     return known.get(id);
   };
-  const ask = (word, category) => new Promise((resolve) => {
+  window.aiCheck = (word, category) => check(word, category, true);
+  // one more try by itself when there is no answer; null only when there still is none
+  const ask1 = (word, category) => new Promise((resolve) => {
     waiting.push({ letter: word.trim().charAt(0), category, word: word.trim(), done: (answer) => resolve(answer ? (answer.ok ? answer.rarity : answer.kind === 'none' ? 'none' : false) : null) });
     timer ||= setTimeout(send, 60);
   });
+  const ask = async (word, category) => (await ask1(word, category)) ?? (await pause(RETRY_AFTER), ask1(word, category));
   window.aiCheck.on = true;
+
+  // ---- a word nobody could check is not lost: it is sent to the judge again later, and the sheet keeps the answer for everyone ----
+  const LATER = 'eretz-ir-unchecked'; // [category, word, tries]
+  const MAX_KEPT = 30;
+  const MAX_TRIES = 3;
+  const kept = () => { try { const list = JSON.parse(localStorage.getItem(LATER)); return Array.isArray(list) ? list : []; } catch { return []; } };
+  const store = (list) => { try { localStorage.setItem(LATER, JSON.stringify(list.slice(-MAX_KEPT))); } catch {} };
+  const keep = (word, category) => {
+    const list = kept();
+    if (!list.some(([c, w]) => c === category && w === word.trim())) store([...list, [category, word.trim(), 0]]);
+  };
+  let draining = false;
+  async function drain() {
+    if (draining) return;
+    draining = true;
+    try {
+      const list = kept();
+      const now = list.slice(0, 6);
+      const left = [];
+      for (const [category, word, tries] of now) {
+        if (typeof word !== 'string' || await check(word, category, false) !== null) continue; // answered: the sheet has it now
+        if (tries + 1 < MAX_TRIES) left.push([category, word, tries + 1]);
+      }
+      store([...left, ...list.slice(6)]);
+    } finally {
+      draining = false;
+    }
+  }
+  window.aiCheck.drain = drain;
+  setTimeout(drain, 6000);
 
   // an objection asks the AI first, and Wikipedia only when the AI could not answer
   const wiki = window.checkWord;
+  // Wikipedia not finding an article proves nothing (the article may simply not exist): that is "could not check", never a rejection
   window.checkWord = async (word, category) => {
     const answer = await window.aiCheck(word, category);
-    return answer === null && wiki ? wiki(word, category) : answer;
+    if (answer !== null || !wiki) return answer;
+    return (await wiki(word, category)) === true ? true : null;
   };
 
   // a second look at a word the judge turned down: the AI thinks again (not from its memory), and Wikipedia is asked too.
@@ -103,15 +148,16 @@
     return single ? best(await Promise.all([again(word, category), again(single, category)])) : again(word, category);
   };
   const again = async (word, category) => {
-    const ai = fetch(ENDPOINT, {
+    const once = () => fetch(ENDPOINT, {
       method: 'POST',
       body: JSON.stringify({ type: 'judge', again: true, words: [{ letter: word.trim().charAt(0), category, word: word.trim() }] }),
-      signal: AbortSignal.timeout(7500),
+      signal: AbortSignal.timeout(TRY),
     })
       .then((response) => response.json())
       .then(({ answers }) => { const a = answers?.[0]; return a ? (a.ok ? a.rarity : a.kind === 'none' ? 'none' : false) : null; })
       .catch(() => null);
+    const ai = once().then((found) => found ?? pause(RETRY_AFTER).then(once)); // one more try by itself
     const [judge, page] = await Promise.all([ai, wiki ? Promise.resolve(wiki(word, category)).catch(() => null) : null]);
-    return typeof judge === 'number' ? judge : page === true ? true : judge ?? page;
+    return typeof judge === 'number' ? judge : page === true ? true : judge ?? null; // Wikipedia finding nothing is not an answer
   };
 })();
