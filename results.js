@@ -26,7 +26,7 @@
   const tiers = (letter, category) => window.WORDS[letter][category].map((list) => list.split(','));
 
   // in 'מקום בטבע' the generic first word does not count: הר, ים, בקעת and the like
-  const placeName = (word) => word.trim().replace(/^(ה?אוקיינוס|ה?אגם|ה?מדבר|ה?נהר|ה?נחל|ה?עמק|בקעת|ה?בקעה|ה?ים|ה?הר|הרי|מפרץ|מפל|מצר|האי|אי)\s+/, '');
+  const placeName = (word) => word.trim().replace(/^(ה?אוקיינוס|ה?אגם|ה?מדבר|ה?נהר|ה?נחל|ה?עמק|בקעת|ה?בקעה|ה?ים|ה?הר|הרי|ה?מפרץ|ה?מפל|מפלי|ה?מצר|מצרי|האי|אי|איי)\s+/, '');
 
   // A hint opens one more letter of an easy word; rarer words only if there is no easy one.
   // Never the last letter, so it is not the whole answer. The whole word is kept, to show it when the hint did not help.
@@ -141,6 +141,8 @@
   function keyOf(word, letter, category) {
     let key = clean(word);
     if (window.CATEGORIES[category] === 'מקום בטבע') {
+      // a name whose first word is part of it, and is listed that way, stays whole: "ים המלח" is right under י (Guy, 25.12.2026)
+      if (key.startsWith(norm(letter)) && shelf(letter, category).has(key)) return key;
       // the letter comes from the name itself: הר, ים, בקעת and the like do not count
       const name = placeName(word);
       key = clean(name);

@@ -128,7 +128,7 @@
     return { level, into: left, need: Math.round(need) };
   }
 
-  // categories that open with the status (and stay open)
+  // categories that were meant to open with the status. Nothing locks a category, and the screen no longer says so (Guy, 25.12.2026)
   const UNLOCKS = [[35, 'צבע'], [50, 'משקה'], [60, 'ענף ספורט'], [70, 'מקום בטבע'], [80, 'סרט או סדרה']];
 
   // a name of one's own: up to 12 characters, no digits, no links
@@ -256,12 +256,10 @@
   function ladder(value, mine) {
     const at = STATUSES.findIndex(([from]) => from === mine);
     const next = STATUSES[at - 1];
-    const opens = next && UNLOCKS.find(([from]) => from === next[0]);
     const steps = STATUSES.map(([from, icon, name], i) => {
       const kind = i === at ? 'now' : i === at - 1 ? 'next' : i > at ? 'done' : '';
       const tail = kind === 'now' ? ' · אתה כאן' : '';
-      const extra = kind === 'next' && opens ? ` · פותח ${opens[1]}` : '';
-      return `<li class="${kind}"><em>${icon}</em><span>${name}${tail}</span><small>${from}${extra}</small></li>`;
+      return `<li class="${kind}"><em>${icon}</em><span>${name}${tail}</span><small>${from}</small></li>`;
     }).join('');
     const togo = !next
       ? '<p class="togo">הגעת לפסגה 👑</p>'
