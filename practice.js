@@ -218,9 +218,9 @@
     const good = (points, why, shown = word) => ({ ok: true, points, why, word: shown });
     const once = found.same && window.Scoring.clean(word) === letter + found.same ? word.slice(1) : word; // the letter was typed twice
     if (found.points > 0) return good(found.points, '', once);
-    if (found.suggest && !found.unknown) { // a spelling slip counts, a point less
+    if (found.suggest && !found.unknown) { // a spelling slip counts, 5 points less
       const meant = window.Scoring.judge(found.suggest, letter, row.category);
-      if (meant.points > 0) return good(meant.points + C.typo, `כתיב נכון: ${found.suggest}`);
+      if (meant.points > 0) return good(C.spell(meant.points), `כתיב נכון: ${found.suggest}`);
     }
     if (!found.unknown) return { ok: false, points: 0, why: found.why || 'לא מתאים', word };
     let answer = null;

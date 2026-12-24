@@ -2,6 +2,8 @@
 // with its own short clock. Each time a different kind, one only. Right adds 10 to 20 points; wrong or no answer costs 10 (Guy, 19.12).
 // The kinds are hidden categories: the results judge them like any row (rules here, the AI for the rest), and objections work.
 // Only kinds that can be checked by a clear rule stay (decided 21.12.2026): the song line and the three-word sentence were taken out.
+// Two kinds have a word list inside the game (bonus-words.js): "מתחילה ונגמרת באות" and "דאבל". A word on the list scores 15 at once
+// (10 with a spelling mistake, see results.js); a word that is not on it goes to the AI, as every other kind. Guy, 24.12.2026.
 // Loaded after basics.js.
 (() => {
   const KINDS = [
@@ -10,6 +12,38 @@
     { name: 'רגש או תחושה', icon: '💗', seconds: 20, ask: (l) => `רגש או תחושה שמתחילים ב־${l}`, help: 'למשל: א → אהבה (רגיל), אופוריה (נדיר)' },
     { name: 'מותג', icon: '🏷️', seconds: 20, ask: (l) => `מותגים שמתחילים ב־${l}`, help: 'למשל: נייקי, נטפליקס', best: 'המותג הכי נדיר', more: 'כל מותג נוסף' },
   ];
+  // the kinds with a word list: every right word is worth the same (scoring-config.js, bonusWord)
+  const LISTED = { 'מתחילה ונגמרת באות': 'ends', 'דאבל': 'double' };
+  // the letters that have enough known words (15 or more) to offer "מתחילה ונגמרת"; bonus-words.js says the same, this is for when it did not load
+  const ENDS_OFFERED = 'אהטימנספקרשת';
+  // the word lists load when the first bonus is offered (a few dozen KB), not with the page
+  function load() {
+    if (window.BONUS_WORDS || typeof document === 'undefined' || document.querySelector('script[data-bonus-words]')) return;
+    const mine = [...document.scripts].find((el) => /bonus\.js/.test(el.src));
+    const tag = document.createElement('script');
+    tag.dataset.bonusWords = '1';
+    tag.src = `bonus-words.js${/\?.*/.exec(mine?.src ?? '')?.[0] ?? ''}`;
+    document.head.append(tag);
+  }
+  // the listed words of one letter in one kind, as a Map(cleaned word -> { word }); null when the kind has no list or the list did not load
+  const shelves = {};
+  function words(category, letter) {
+    const group = LISTED[kindOf(category)?.name];
+    const text = group && window.BONUS_WORDS?.[group]?.[letter];
+    if (!text) return null;
+    const name = group + letter;
+    if (!shelves[name]) {
+      shelves[name] = new Map();
+      for (const word of text.split(',')) {
+        const key = window.Scoring.clean(word);
+        if (!shelves[name].has(key)) shelves[name].set(key, { word });
+      }
+    }
+    return shelves[name];
+  }
+  const listed = (category) => Boolean(LISTED[kindOf(category)?.name]);
+  const offered = (kind, letter) => kind.name !== 'מתחילה ונגמרת באות' || (window.BONUS_WORDS?.endsOffered ?? ENDS_OFFERED).includes(letter);
+
   // a word that starts and ends with the letter: common (10), then regular (15); anything else right is checked by the AI
   const BOTH_WORDS = {
     'א': ['אבא,אמא', 'אלפא'], 'ב': ['בקבוק', 'בוב'], 'ג': ['גג', ''], 'ד': ['דוד', 'דד'],
@@ -99,8 +133,8 @@
     if (name === 'דאבל' && (words.length > 1 || key.split(letter).length - 1 < 2)) return `צריך מילה אחת עם ${letter} לפחות פעמיים`;
     return '';
   }
-  // kinds with no list at all go straight to the AI
-  const askOnly = (category) => kindOf(category)?.name === 'דאבל';
+  // a word of these kinds that is not on the list (or when the list did not load) goes straight to the AI
+  const askOnly = (category) => listed(category);
 
   // ---------- the offer, the question and its clock, on the round screen ----------
   const screen = document.querySelector('#round');
@@ -111,12 +145,12 @@
   let pending = null; // { category, words: [...] } for the results
   let timer = 0;
 
-  function pickKind() {
+  function pickKind(letter) {
     let last = '';
     try {
       last = localStorage.getItem('eretz-ir-last-bonus') || '';
     } catch {}
-    const choices = KINDS.filter((k) => k.name !== last);
+    const choices = KINDS.filter((k) => k.name !== last && offered(k, letter));
     const kind = choices[Math.floor(Math.random() * choices.length)];
     try {
       localStorage.setItem('eretz-ir-last-bonus', kind.name);
@@ -128,6 +162,7 @@
   function offer(letter, done) {
     pending = null;
     box.hidden = false;
+    load();
     box.innerHTML = `<div class="card"><p class="gift">🎁</p><h2>שאלת בונוס?</h2><p>אפשר להרוויח עד ${window.SCORING_CONFIG.tiers[3] + window.SCORING_CONFIG.bonusExtraCap * window.SCORING_CONFIG.bonusExtraWord} נקודות. בלי אף תשובה: ${-window.SCORING_CONFIG.bonusMiss} פחות.</p>
       <div class="row"><button type="button" class="yes">כן, תביא!</button><button type="button" class="no">לא, לתוצאות</button></div></div>`;
     box.querySelector('.no').addEventListener('click', () => close(done));
@@ -138,11 +173,12 @@
   function helpOf(kind) {
     const C = window.SCORING_CONFIG;
     const extra = C.bonusExtraWord === 1 ? 'עוד נקודה' : `עוד ${C.bonusExtraWord} נקודות`;
+    if (LISTED[kind.name]) return `כתבו כמה שיותר! מילה נכונה: ${C.bonusWord} נקודות (עם שגיאת כתיב: ${C.bonusSpelling}). כל מילה נוספת: ${extra} (עד ${C.bonusExtraCap}).`;
     return `כתבו כמה שיותר! ${kind.best ?? 'המילה הכי נדירה'}: ${C.tiers[1]} עד ${C.tiers[3]} נקודות. ${kind.more ?? 'כל מילה נוספת'}: ${extra} (עד ${C.bonusExtraCap}).`;
   }
 
   function ask(letter, done) {
-    const kind = pickKind();
+    const kind = pickKind(letter);
     const many = MULTI.includes(kind.name);
     let left = kind.seconds;
     box.innerHTML = `<div class="card ask"><div class="top"><h2>${kind.icon} ${kind.ask(letter)}</h2><p class="clock">${left}</p></div>
@@ -250,5 +286,5 @@
   }
 
   window.Bonus = { MISS: window.SCORING_CONFIG.bonusMiss, // the number lives in scoring-config.js
-     offer, take, isBonus, multi, playable, rule, askOnly, kindOf, KINDS, index, cancel: () => close() };
+     offer, take, isBonus, multi, playable, rule, askOnly, listed, words, load, offered, kindOf, KINDS, index, cancel: () => close() };
 })();

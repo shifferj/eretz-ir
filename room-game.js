@@ -190,9 +190,9 @@
     let why = found.why || '';
     let fail = found.fail || (points > 0 ? '' : 'wrong'); // how a row that earns nothing failed
     if (found.suggest && !found.unknown) {
-      // a spelling slip ("התכוונת ל...?") counts, a point less: there is no time to ask in a room
+      // a spelling slip ("התכוונת ל...?") counts, 5 points less: there is no time to ask in a room
       const meant = window.Scoring.judge(found.suggest, letter, category);
-      points = Math.max(0, (meant.points || 0) + C.typo);
+      points = meant.points > 0 ? C.spell(meant.points) : 0;
       why = points ? `טעות כתיב, ${C.typo}` : found.why;
     } else if (found.unknown) {
       // a word the game does not know: the AI decides, as in a game against Liam

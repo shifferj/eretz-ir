@@ -106,19 +106,35 @@
     return bases.find((base) => base.length >= 3 && map.get(base)?.tier) ?? '';
   }
 
-  // Written fast: a yod or a vav too many or too few, or one wrong letter in a word of five letters or more.
-  // Accepted only when exactly one listed word fits, and never for first names, which are too close to each other.
+  // Written fast. Three kinds of slip, all with the right first letter, and only when exactly one listed word fits:
+  //  - a yod or a vav too many or too few: not a mistake at all, full points ('full')
+  //  - a letter that sounds like the right one (ט/ת, כ/ק, ח/כ, א/ע/ה, ס/ש), in a word of four letters or more: a spelling mistake, points less 5 ('sound')
+  //  - one wrong letter in a word of five letters or more: the player is asked first ("התכוונת ל...?"), see slip
+  // Never for first names, which are too close to each other. Anything else goes to the judge (Guy, 24.12.2026).
   const bones = (key) => key[0] + key.slice(1).replace(/[יו]/g, '');
-  function slip(key, map, name) {
-    if (/^שם של/.test(name)) return null;
+  const SOUNDS = { ט: 'ת', ק: 'כ', ח: 'כ', ע: 'א', ה: 'א', ס: 'ש' };
+  const sounds = (key) => [...key.slice(1)].filter((c) => c !== 'י' && c !== 'ו').map((c) => SOUNDS[c] ?? c).join('');
+  // map: cleaned word -> { word, ... }; returns { how: 'full' | 'sound', key, entry } or null
+  // minFull: how many letters (without yod and vav) a word needs before a missing or extra yod/vav is forgiven: 3 for the categories;
+  // 4 for the bonus lists, which hold many short words that invented words would otherwise land on (measured: under 1% invented words accepted).
+  // minSound: the same for a letter that sounds alike, 4 for the categories and 5 for the bonus lists
+  function close(key, map, name, minFull = 3, minSound = 4) {
+    if (/^שם של/.test(name) || key.length < 3) return null;
     const only = (test) => {
-      const hits = [...map].filter(([other]) => test(other));
-      return hits.length === 1 ? hits[0][1] : null;
+      const hits = [...map].filter(([other]) => other[0] === key[0] && Math.abs(other.length - key.length) <= 1 && test(other));
+      return hits.length === 1 ? { key: hits[0][0], entry: hits[0][1] } : null;
     };
-    const full = key.length >= 4 && bones(key).length >= 3 ? only((other) => bones(other) === bones(key)) : null;
-    if (full) return { ...full, typo: false };
-    const wrong = key.length >= 5 ? only((other) => near(key, other)) : null;
-    return wrong && { ...wrong, typo: true };
+    const full = only((other) => bones(other).length >= minFull && bones(other) === bones(key));
+    if (full) return { how: 'full', ...full };
+    const sound = key.length >= minSound ? only((other) => bones(other).length >= minSound && sounds(other) === sounds(key)) : null;
+    return sound && { how: 'sound', ...sound };
+  }
+  function slip(key, map, name) {
+    const near1 = close(key, map, name);
+    if (near1) return { ...near1.entry, typo: false, sound: near1.how === 'sound' };
+    if (/^שם של/.test(name) || key.length < 5) return null;
+    const hits = [...map].filter(([other]) => near(key, other));
+    return hits.length === 1 ? { ...hits[0][1], typo: true } : null;
   }
 
   // the cleaned word the letter is checked on
@@ -145,6 +161,16 @@
     if (!key.startsWith(norm(letter))) return { mark: '✗', points: 0, fail: 'wrong', why: `לא מתחילה ב־${letter}` };
     // a bonus question: its own rule first; most kinds have no list, so the AI decides
     if (window.Bonus?.isBonus(category)) {
+      // a word on the bonus's own list scores at once: 15 (10 with a spelling mistake). The corrected word is on the list, so it meets the rule
+      const own = window.Bonus.words(category, letter);
+      if (own) {
+        const exact = own.get(key);
+        const hit = exact ? { how: 'exact', key, entry: exact } : close(key, own, '', 4, 5);
+        if (hit) {
+          const spell = hit.how === 'sound';
+          return { mark: '✓', points: spell ? C.bonusSpelling : C.bonusWord, why: 'נכון', fixed: hit.how === 'exact' ? '' : hit.entry.word, same: hit.key, spell };
+        }
+      }
       const broken = window.Bonus.rule(category, word, key, letter);
       if (broken) return { mark: '✗', points: window.Bonus.MISS, why: broken };
       if (window.Bonus.askOnly(category)) return { mark: '?', points: 0, why: 'לא במאגר', unknown: true };
@@ -174,6 +200,7 @@
       tier = find(base);
     }
     let fixed = '';
+    let spell = false; // a spelling mistake that costs points: a letter that sounds alike
     if (!tier) {
       const meant = slip(key, map, name);
       // a wrong letter is the player's mistake: ask first, and it costs a point
@@ -182,10 +209,11 @@
         tier = meant.tier;
         fixed = meant.word;
         same = clean(fixed);
+        spell = Boolean(meant.sound);
       }
     }
     if (!tier) return { mark: '?', points: 0, why: 'לא במאגר', unknown: true, suggest: closest(key, letter, category) };
-    return { mark: tier === 3 ? '⭐' : '✓', points: POINTS[tier], why: TIER_NAMES[tier], fixed, same };
+    return { mark: tier === 3 ? '⭐' : '✓', points: spell ? C.spell(POINTS[tier]) : POINTS[tier], why: spell ? `${TIER_NAMES[tier]}, שגיאת כתיב` : TIER_NAMES[tier], fixed, same, spell };
   }
 
   // picked: indexes into CATEGORIES, in the order of the table
@@ -268,10 +296,13 @@
     }
     row.state = 'done';
     const tier = found === true ? C.approvedTier : found;
+    const flat = window.Bonus?.listed?.(row.category); // the two bonuses with a list: a right word is 15, whatever its rarity
     if (found === 'none') {
       Object.assign(row.mine, { mark: '✗', points: bonus ? C.bonusRejected : penaltyOf('none'), why: 'המילה לא קיימת', unknown: false });
     } else if (found) {
-      Object.assign(row.mine, { mark: '✓', points: POINTS[tier], why: `אושר בבדיקה, ${TIER_NAMES[tier]}`, unknown: false });
+      Object.assign(row.mine, flat
+        ? { mark: '✓', points: C.bonusWord, why: 'נכון, אושר בבדיקה', unknown: false }
+        : { mark: '✓', points: POINTS[tier], why: `אושר בבדיקה, ${TIER_NAMES[tier]}`, unknown: false });
     } else {
       Object.assign(row.mine, { mark: '✗', points: bonus ? C.bonusRejected : penaltyOf('wrong'), why: `לא זוהה כ${row.name}`, unknown: false });
     }
@@ -807,7 +838,7 @@
       words.forEach((word) => word.classList.toggle('long', word.textContent.split(/[\s-]/).some((part) => part.length > 7)));
       [...mineLines, ...hisLines].forEach(([text], k) => { item.querySelectorAll('.why span')[k].textContent = text; });
 
-      if (row.mine.fixed) mineCell.querySelector('.why').append(textLine(`תוקן ל${row.mine.fixed}`, 'fixed'));
+      if (row.mine.fixed) mineCell.querySelector('.why').append(textLine(`תוקן ל${row.mine.fixed}${row.mine.spell && !(row.group && row !== groupParts(row).top) ? ` (כתיב ${-C.typo}-)` : ''}`, 'fixed'));
 
       // an objection for each answer the list does not know, one at a time
       if (row.mine.unknown && row.state === 'unchecked') {
@@ -839,8 +870,8 @@
           row.state = 'done';
           // the listed word's score, less the price of a spelling mistake; the typed word stays on screen
           const right = judge(wanted, row.letter, row.category);
-          const points = Math.max(0, right.points + C.typo);
-          row.mine = { ...right, word: row.mine.word, fixed: wanted, points, why: `${right.why}, ${C.typo} על טעות כתיב` };
+          const points = right.points > 0 ? C.spell(right.points) : 0;
+          row.mine = { ...right, word: row.mine.word, fixed: wanted, points, spell: true, why: `${right.why}, שגיאת כתיב` };
           draw(false);
           rescore();
         }, 'suggest'));

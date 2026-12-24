@@ -9,8 +9,10 @@
     approvedTier: 2,
     // both sides wrote the same word
     same: 5,
-    // a spelling slip that the player confirmed ("התכוונת ל...?"): added to the points of the listed word
-    typo: -1,
+    // a spelling mistake (the word was understood, but written wrong): points off the listed word's points, never below typoFloor.
+    // Used for a letter that sounds alike (automatic) and for a slip the player confirmed ("התכוונת ל...?").
+    typo: -5,
+    typoFloor: 5,
     // a hint: points off for every letter it opened; when it did not help, the row costs this much
     hint: { perLetter: 3, fail: -10 },
     // the speed bonus of the player: the first matching row wins, 'upTo' is the second of the round
@@ -23,7 +25,11 @@
     bonusRejected: 0,
     bonusExtraWord: 1, // a bonus of a category kind takes many words: each valid word after the best one is worth this
     bonusExtraCap: 5, // ... and at most this many extra words count
-    // a bonus answer that is right is worth its rarity, see tiers
+    // the two bonuses with a word list ("מתחילה ונגמרת באות" and "דאבל"): every right word is worth the same, whatever its rarity;
+    // a right word with a spelling mistake is worth less (the results say "נכון")
+    bonusWord: 15,
+    bonusSpelling: 10,
+    // a bonus of the other kinds (feeling, brand) that is right is worth its rarity, see tiers
     // the player who stops the round first (presses "סיימתי" before the rival did and before the clock ran out) gets this
     // for every valid field; no bonus when the time ends by itself. Not for the bonus question, and not for a rival.
     stopBonus: 1,
@@ -45,6 +51,8 @@
       stopWrong: -5, // the first "סטופ!" with a wrong or empty row
     },
   };
+  // the points of a word that was written with a spelling mistake: the listed word's points less 5, never less than 5
+  config.spell = (points) => Math.max(config.typoFloor, points + config.typo);
   if (typeof window !== 'undefined') window.SCORING_CONFIG = config;
   if (typeof module !== 'undefined') module.exports = config;
 })();
