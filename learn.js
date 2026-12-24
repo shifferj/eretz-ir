@@ -43,7 +43,11 @@
 
   // the answer may be slow (a cold start of the sheet's script, the AI): the server goes on and saves it even after we stopped waiting,
   // so a second try a moment later is usually answered at once from the sheet
-  const TRY = 6500; // longest one request is waited for, in ms
+  // The judge thinks before it answers (measured 24.12.2026, on the live sheet): one new word takes about 3 seconds, two about 5, ten together 13.6.
+  // So one request waits longer than before (it was 6.5 seconds, which a slow answer missed), and the words of one screen go in small
+  // requests side by side, so many new words take about as long as four.
+  const TRY = 12000; // longest one request is waited for, in ms
+  const PER_REQUEST = 4; // words in one request at most
   const RETRY_AFTER = 400; // a pause before the one more try, in ms
   const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -51,9 +55,12 @@
   let waiting = [];
   let timer = 0;
   function send() {
-    const batch = waiting;
+    const all = waiting;
     waiting = [];
     timer = 0;
+    for (let i = 0; i < all.length; i += PER_REQUEST) post(all.slice(i, i + PER_REQUEST));
+  }
+  function post(batch) {
     fetch(ENDPOINT, {
       method: 'POST',
       body: JSON.stringify({ type: 'judge', words: batch.map(({ letter, category, word }) => ({ letter, category, word })) }),
