@@ -95,6 +95,58 @@
     'ש': ["שטראוס,שופרסל,שיאומי,שילב,שיין", "שאנל,שברולט,שארפ,שוופס,שוורצקופף,שוקולד השחר,שסטוביץ,שקם אלקטריק", "שופארד,שיבאס ריגל,של"],
     'ת': ["תנובה,תמי 4,תדיראן,תלמה,תפוצ'יפס", "תה ויסוצקי,תפוגן", "תומאס סאבו,תומאס קוק,תומסון רויטרס"],
   };
+  // more feelings and brands (25.12.2026), so the game itself decides most answers and fewer go to the AI, which errs (Guy: "הכול מדויק").
+  // Feelings include bodily sensations (רעב, קור). Words players typed and were approved are here too (חשק, אקסטזה, אוקלי, דיאדורה).
+  const MORE_FEELINGS = {
+    'א': ['אשמה,אמון', 'אימה,אמפתיה,אי שקט,אי נוחות,אופטימיות,אהדה,אומללות,אכפתיות', 'אקסטזה'],
+    'ב': ['', 'בעתה,בחילה,ביטחון עצמי,ביישנות', ''], 'ג': ['געגועים', 'גירוד', 'גיל'],
+    'ד': ['דכאון', 'דריכות,דגדוג', 'דחק,דחיפות'],
+    'ה': ['התאהבות', 'התפעלות,השפלה,הלם,הזדהות,היסוס,הערצה,הערכה', 'התרוממות רוח,התעלות,התמרמרות'],
+    'ו': ['', 'ודאות', ''], 'ז': ['', 'זרות,זוועה', 'זעף'],
+    'ח': ['חום,חולשה', 'חוסר אונים,חוסר ביטחון,חשדנות,חשק,חמימות,חוסר שקט', 'חרון,חלחלה,חנק'],
+    'ט': ['', 'טראומה', 'טרדה'], 'י': ['', 'ייסורים,ידידות', 'ייסורי מצפון'],
+    'כ': ['כיף', 'כבוד', 'כיסופים,כלימה'], 'ל': ['', 'לב שבור', 'להיטות,לגלוג'],
+    'מ': ['', 'מצוקה,מרירות,מוטיבציה,משיכה,מיאוס,מרץ', 'מורא,מחנק'],
+    'נ': ['נוחות', 'נועם,נינוחות,נחמה,נחישות,נקיפות מצפון', 'נרגנות'],
+    'ס': ['', 'סערת רגשות,סחרחורת,סבלנות,סימפטיה,ספק', ''],
+    'ע': ['', 'עונג,עוינות,עצבות,עליצות,ערנות', 'ערגה,עקצוץ'],
+    'פ': ['', 'פרפרים בבטן,פגיעות,פסימיות', 'פיוס,פורקן'],
+    'צ': ['צמא', 'צמרמורת,ציפיה', 'צביטה בלב,צהלה'],
+    'ק': ['קור', 'קרבה,קוצר רוח', 'קדרות,קהות חושים'],
+    'ר': ['רעב', 'רוך,רגיעה,ריגוש,רתיעה,רעד,ריקנות,רצון', ''],
+    'ש': ['שקט', 'ששון,שייכות,שובע', 'שכול,שיממון,שאננות,שפלות'],
+    'ת': ['', 'תענוג,תשישות,תמיהה', 'תאווה,תימהון,תלות,תרעומת'],
+  };
+  const MORE_BRANDS = {
+    'א': ['', 'אמדוקס,אלביט,אובר,אמריקן איגל,אנדר ארמור,אלקטרה,אורבניקה,אוקלי,אסתי לאודר,איביי,אירבנב,אלי אקספרס,אחלה', ''],
+    'ב': ['', 'בנק לאומי,בנק דיסקונט,בייגל בייגל,ביטוח ישיר', 'בריטיש איירווייז'],
+    'ג': ['גולדסטאר', 'גט,גלי', 'ג\'ורג\'יו ארמני'],
+    'ד': ['', 'דואר ישראל,דקה 90,דורקס', 'דיאדורה,די אייץ\' אל,דרופבוקס,דודג\''],
+    'ה': ['', 'הראל,הפניקס,הוואי,המשביר לצרכן,הולמס פלייס', ''],
+    'ו': ['ויסוצקי', 'וואלה,וויקס,ורדינון,ואנס', ''],
+    'ז': ['', 'זר פור יו,זאפה', ''],
+    'ט': ['', 'טרמינל איקס', ''],
+    'י': ['יד 2,יופלה', 'יוניברסל,ישראייר', ''],
+    'כ': ['כיף כף', 'כלל,כתר פלסטיק,כרמית,כאן,כביש 6', ''],
+    'ל': ['', 'לייף,לילית,לקוסט', 'ליימן שליסל,לי'],
+    'מ': ['מכבי,מי עדן,מנטוס,מילקה', 'מגה,מאוחדת,מעדנות,מאמא עוף,מנורה מבטחים,מגדל,מזרחי טפחות,מרס', ''],
+    'נ': ['', 'נטוויז\'ן,נשר,נקה 7,ניקול', ''],
+    'ס': ['', 'סנפרוסט,ספרינג', 'סאקס,סופר יודה'],
+    'ע': ['', 'עץ הזית', 'עמישב'],
+    'פ': ['פז', 'פנגו,פייפאל,פתאל,פרי גליל,פנטן,פיניש,פרסיל,פלמוליב', 'פרוקטר אנד גמבל'],
+    'צ': ['צ\'ופה צ\'ופס', '', ''],
+    'ק': ['קליק', 'קרולינה למקה,קנור,קרביץ,קפולסקי,קשת', 'קל גב'],
+    'ר': ['', 'רשת 13,רב חן,רכבת ישראל,ריטר ספורט', 'רויאל קנין'],
+    'ש': ['', 'שלמה סיקסט,שקם,שוקובו', ''],
+    'ת': ['תפוזינה', 'תמנון,תדהר,תעשייה אווירית', ''],
+  };
+  for (const [own, more] of [[FEELINGS, MORE_FEELINGS], [BRANDS, MORE_BRANDS]]) {
+    for (const [letter, tiers] of Object.entries(more)) {
+      const lists = (own[letter] ??= ['', '', '']);
+      const have = new Set(lists.join(',').split(','));
+      tiers.forEach((text, tier) => { lists[tier] = [lists[tier], ...text.split(',').filter((word) => word && !have.has(word))].filter(Boolean).join(','); });
+    }
+  }
   // two spellings of one brand are one answer
   window.ALIASES = Object.assign(window.ALIASES ?? {}, {
     'נייק': 'נייקי', 'זרה': 'זארה', 'היינז': 'היינץ', 'וולבו': 'וולוו', 'מאזדה': 'מזדה', 'שאומי': 'שיאומי', 'קאטרפילר': 'קטרפילר', 'תמי ארבע': 'תמי 4',
@@ -163,7 +215,7 @@
     pending = null;
     box.hidden = false;
     load();
-    box.innerHTML = `<div class="card"><p class="gift">🎁</p><h2>שאלת בונוס?</h2><p>אפשר להרוויח עד ${window.SCORING_CONFIG.tiers[3] + window.SCORING_CONFIG.bonusExtraCap * window.SCORING_CONFIG.bonusExtraWord} נקודות. בלי אף תשובה: ${-window.SCORING_CONFIG.bonusMiss} פחות.</p>
+    box.innerHTML = `<div class="card"><p class="gift">🎁</p><h2>שאלת בונוס?</h2><p>אפשר להרוויח עד ${window.SCORING_CONFIG.tiers[3] + window.SCORING_CONFIG.bonusExtraCap * window.SCORING_CONFIG.bonusExtraWord} נקודות. בלי אף תשובה: ${-window.SCORING_CONFIG.bonusMiss} פחות.</p><p class="many">כותבים כמה שיותר מילים: כל מילה נכונה מוסיפה נקודות.</p>
       <div class="row"><button type="button" class="yes">כן, תביא!</button><button type="button" class="no">לא, לתוצאות</button></div></div>`;
     box.querySelector('.no').addEventListener('click', () => close(done));
     box.querySelector('.yes').addEventListener('click', () => ask(letter, done));
@@ -173,8 +225,8 @@
   function helpOf(kind) {
     const C = window.SCORING_CONFIG;
     const extra = C.bonusExtraWord === 1 ? 'עוד נקודה' : `עוד ${C.bonusExtraWord} נקודות`;
-    if (LISTED[kind.name]) return `כתבו כמה שיותר! מילה נכונה: ${C.bonusWord} נקודות (עם שגיאת כתיב: ${C.bonusSpelling}). כל מילה נוספת: ${extra} (עד ${C.bonusExtraCap}).`;
-    return `כתבו כמה שיותר! ${kind.best ?? 'המילה הכי נדירה'}: ${C.tiers[1]} עד ${C.tiers[3]} נקודות. ${kind.more ?? 'כל מילה נוספת'}: ${extra} (עד ${C.bonusExtraCap}).`;
+    if (LISTED[kind.name]) return `<strong>כתבו כמה שיותר מילים!</strong> מילה נכונה: ${C.bonusWord} נקודות (עם שגיאת כתיב: ${C.bonusSpelling}). כל מילה נוספת: ${extra} (עד ${C.bonusExtraCap}).`;
+    return `<strong>כתבו כמה שיותר מילים!</strong> ${kind.best ?? 'המילה הכי נדירה'}: ${C.tiers[1]} עד ${C.tiers[3]} נקודות. ${kind.more ?? 'כל מילה נוספת'}: ${extra} (עד ${C.bonusExtraCap}).`;
   }
 
   function ask(letter, done) {
@@ -225,9 +277,13 @@
       const msg = box.querySelector('.msg');
       if (text.length < 2) return false;
       const why = refuse(text);
+      msg.classList.remove('good');
       msg.textContent = why;
       if (why) return false;
       words.push(text);
+      // said after every word, so it is clear that more words are welcome (Guy, 25.12.2026)
+      msg.textContent = words.length === 1 ? 'יש אחת. עוד מילה?' : `יש ${words.length}. עוד מילה?`;
+      msg.classList.add('good');
       input.value = letter;
       input.setSelectionRange(1, 1);
       drawWords();

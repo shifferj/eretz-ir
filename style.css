@@ -1115,6 +1115,9 @@ body:has(#open:not([hidden])) #soundBtn { top: 38px; }
 
 /* ===== bonus of a category kind: many words ===== */
 #round .bonus .msg { min-height: 20px; margin: 8px 0 0; color: #FF8A8A; font: 500 15px Rubik, Arial, sans-serif; }
+#round .bonus .msg.good { color: #7CE38B; }
+#round .bonus .help strong { display: block; margin-bottom: 4px; color: #FFD34D; font-size: 18px; font-weight: 700; }
+#round .bonus .many { margin-top: 6px; color: #FFD34D; font-weight: 600; }
 #round .bonus .words { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 6px 0 0; padding: 0; list-style: none; max-height: 112px; overflow-y: auto; }
 #round .bonus .words li { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; border-radius: 16px; background: #22E06B; color: #14131A; font: 600 17px Rubik, Arial, sans-serif; }
 #round .bonus .words li button { width: 26px; height: 26px; padding: 0; border-radius: 50%; background: rgba(20,19,26,.15); color: #14131A; font-size: 14px; box-shadow: none; }
