@@ -3,7 +3,7 @@
 // what he says, and his "brain" (how fast he writes, how much he fills, which words he knows).
 // round.js, results.js, match.js and mood.js read the card of the rival in play; none of them names a rival.
 (() => {
-  const V = '?v=73';
+  const V = '?v=74';
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const between = (low, high) => low + Math.random() * (high - low);
 
@@ -289,7 +289,100 @@
     },
   };
 
-  const CARDS = { liam: LIAM, uzi: UZI, sheep: SHEEP };
+  // The monk (nazir-character.html; lines chosen with Guy 25.12): twenty years in a cave, calm outside and dying to win inside.
+  // He takes a New Age saying and bends it his way. Opens after the sheep, and is stronger and smarter than her:
+  // fills the whole table, starts at once, knows more rare words, never writes a wrong word, and stops the round early.
+  const NAZIR = {
+    id: 'nazir',
+    // a gong when he wins, an "om" when he loses, a singing bowl for a tie
+    sounds: { win: `sounds/sfx/nazir-gong.mp3${V}`, lose: `sounds/sfx/nazir-om.mp3${V}`, even: `sounds/sfx/nazir-bowl.mp3${V}` },
+    name: 'הנזיר',
+    emoji: '🧘',
+    cta: 'שחקו מול הנזיר',
+    unlockAfter: 'sheep', // opens after a whole match won against the sheep
+    unlockText: 'לנצח כבשה זה לא רוחני בכלל. בואו נראה אתכם מולי.',
+    unlockClip: { label: 'השיר של הנזיר', say: 'תקשיבו לשיר שלי. אולי תלמדו משהו.', video: `characters/nazir/unlock/nazir-song.mp4${V}`, poster: `characters/nazir/unlock/nazir-song-poster.jpg${V}` },
+    media: {
+      play: { still: `characters/nazir/play/nazir-phone-cut.webp${V}`, video: `characters/nazir/play/nazir-phone.mp4${V}`, label: 'הנזיר משחק מולך' },
+      // the last 10 seconds: he closes his eyes, breathes, and peeks with one eye
+      panic: [`characters/nazir/play/nazir-wait.webp${V}`],
+      panicVideo: `characters/nazir/play/nazir-wait.mp4${V}`,
+      picks: { still: `characters/nazir/picks/nazir-picks.webp${V}`, video: `characters/nazir/picks/nazir-picks.mp4${V}`, label: 'הנזיר בחר את הקטגוריות' },
+      win: { still: `characters/nazir/results/nazir-win-face.webp${V}`, video: `characters/nazir/results/nazir-win.mp4${V}`, label: 'הנזיר מרוצה מעצמו' },
+      sulk: { still: `characters/nazir/results/nazir-sulk-face.webp${V}`, video: `characters/nazir/results/nazir-sulk.mp4${V}`, label: 'הנזיר מנסה להישאר רגוע' },
+    },
+    picks: ['צומח', 'חי', 'מקום בטבע', 'מקצוע', 'אישיות מפורסמת'], // twenty years in nature, and he still follows the famous
+    lines: {
+      start: 'נשימה עמוקה. עוד אחת. יופי. עכשיו תפסידו לי ברוגע.',
+      timeUp: 'הזמן הוא אשליה. השעון, לצערכם, לא.',
+      early: 'אצלנו אומרים שאין אחרון ואין ראשון. יש רק אחד.',
+      progress(done) {
+        if (done === 1) return 'אחת. תודה ליקום. ולי.';
+        return '';
+      },
+    },
+    // he stops the round too, and sooner than the sheep
+    stopLine: 'הנזיר עצר! נשארו 10 שניות. חיו את הרגע, הוא קצר 🧘',
+    plan({ picked, seconds, say, fill, stop }) {
+      // the whole table, always; the first word after 3 to 4 seconds, the last by 55% of the round
+      const answers = picked.length;
+      const end = Math.max(10, Math.min(seconds * 0.55, seconds - 12));
+      const first = Math.min(between(3, 4), end);
+      const gap = Math.max(1.5, (end - first) / Math.max(1, answers - 1));
+      let at = 0;
+      const plan = Array.from({ length: answers }, (_, i) => {
+        at = i === 0 ? first : Math.min(end, at + gap * between(0.85, 1.15));
+        return [at, () => {
+          fill(i + 1);
+          const line = this.lines.progress(i + 1, answers);
+          if (line) say(line);
+          if (i === answers - 1) stop?.(10, this.stopLine);
+        }];
+      });
+      if (seconds > 30) plan.push([first + between(7, 10), () => say('החיפזון מהשטן. קחו את הזמן. גם ככה הוא לא קיים.')]);
+      return plan.sort((a, b) => a[0] - b[0]);
+    },
+    // he knows the most: 15% easy, 40% regular, 45% rare, and he never writes a word that is wrong
+    word(letter, category, { tiers, judge }) {
+      const all = tiers(letter, category);
+      const easy = (window.EASY?.[letter]?.[category] ?? '').split(',').filter(Boolean);
+      const shelves = [easy.length ? easy : all[0], all[1], all[2]].map((list) => (list || []).filter(Boolean));
+      const roll = Math.random();
+      const wanted = roll < 0.15 ? 0 : roll < 0.55 ? 1 : 2;
+      // the shelf he wanted, then the rarer ones, then the easier ones
+      const order = [wanted, ...[2, 1, 0].filter((i) => i !== wanted)];
+      for (const shelf of order) {
+        const good = shelves[shelf].filter((word) => judge(word, letter, category).points > 0);
+        if (good.length) return { word: pick(good) };
+      }
+      return { word: '' };
+    },
+    missed: 'לא הספיק',
+    says: {
+      win: ['זו הקארמה שלי, להיות אלוף המשחק הזה!',
+        'אני מקבל הכול באהבה. העיקר שאני מנצח.',
+        'היקום רוצה שאני אהיה אלוף במשחק הזה.',
+        'כולנו אחד. והעיקר שהאחד הזה, שהוא אני, ינצח.'],
+      lose: ['ניצחתם נזיר. כמה לא רוחני. כמה חומרני.',
+        'עשרים שנה חיפשתי הארה במערה. לא בשביל להפסיד פה. זה ממש לא רוחני.',
+        'אני נושם לתוך צ\'אקרת הלב שלי. אין "אני". אז אני לא באמת הפסדתי.',
+        'אין הפסדים, יש רק שיעורים. רק שהשיעור הזה לא משהו.',
+        'אני שמח בשמחתכם. מבפנים. אבל עמוק מאוד בפנים.'],
+      even: ['כולנו אחד. לכן גם התוצאה אחת. זה לא מוצא חן בעיניי.'],
+    },
+    verdict: {
+      won: 'ניצחתם את הנזיר! הוא אומר שהכול לטובה. הטלפון שלו כבר מחפש משחק חוזר.',
+      lost: 'הנזיר ניצח! הוא אומר שאין מקריות. עשרים שנה במערה, ובשביל זה הוא יצא.',
+      even: 'תיקו במשחק! הנזיר אומר שאין מנצחים ואין מפסידים. הוא לא מאמין בזה.',
+    },
+    share: {
+      won: 'שיחקתי ארץ עיר מול הנזיר וניצחתי 🧘 הוא אומר שהכול לטובה',
+      lost: 'שיחקתי ארץ עיר מול הנזיר, והוא ניצח אותי 🧘 נראה אותך',
+      even: 'שיחקתי ארץ עיר מול הנזיר 🧘',
+    },
+  };
+
+  const CARDS = { liam: LIAM, uzi: UZI, sheep: SHEEP, nazir: NAZIR };
   const KEY = 'eretz-ir-rival';
   const OPEN_KEY = 'eretz-ir-unlocked';
 
