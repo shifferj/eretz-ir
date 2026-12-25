@@ -96,7 +96,11 @@
   function begin() {
     strips();
     window.Wheel.prepare();
-    if (round === 1) {
+    const dare = window.Challenge?.round?.(round); // a friend's challenge (challenge.js): round 1 is his round
+    screen.classList.toggle('dare', Boolean(dare)); // his time too, so the clock is not chosen here
+    if (dare) {
+      intro(dare.name ? `הקטגוריות של האתגר מ${dare.name}` : 'הקטגוריות של האתגר', dare.cats);
+    } else if (round === 1) {
       const all = (window.Bonus?.playable() ?? window.CATEGORIES.map((name, i) => i)).sort(() => Math.random() - 0.5);
       intro('ואלה הקטגוריות שהמחשב בחר', all.slice(0, 5).sort((a, b) => a - b));
     } else if (round === 2) {

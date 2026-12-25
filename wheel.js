@@ -196,6 +196,8 @@
 
   // a letter that has words, and never the one of the previous round
   function choices() {
+    const dare = LETTERS.findIndex(([letter]) => letter === window.Challenge?.letter?.()); // a friend's challenge: his letter
+    if (dare >= 0) return [dare];
     const all = LETTERS.map((_, i) => i).filter((i) => LETTERS[i][0] !== previous);
     const only = window.Wheel.only; // "משחקי אימון": the letters that fit its categories
     if (only?.length) return LETTERS.map((_, i) => i).filter((i) => only.includes(LETTERS[i][0]));

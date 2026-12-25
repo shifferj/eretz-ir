@@ -1415,3 +1415,39 @@ body:has(#open:not([hidden])) #soundBtn { top: 38px; }
 #round .top { margin-top: 18px; } /* "סיימתי" starts under the two corner buttons */
 @media (min-width: 700px) and (min-height: 560px) { #round .top { margin-top: 30px; } } /* the wide frame: its corner buttons sit 4px lower */
 @media (min-width: 700px) and (min-height: 560px) { #me, #pick, #intro, #results, #practiceover { padding-top: 62px; } }
+
+/* ---------- a challenge to a friend (challenge.js) ---------- */
+/* the friend opens the link: who invited, the words he wrote, the letter and the score to pass */
+#invite { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: max(56px, env(safe-area-inset-top)) 18px 0; text-align: center; }
+#invite[hidden] { display: none; }
+#invite .face { flex: none; width: 96px; height: 96px; border-radius: 50%; overflow: hidden; background: #5B4FCF; box-shadow: 0 0 0 4px #14131A, 0 0 0 7px #FFC400; }
+#invite .face:empty { display: none; }
+#invite .face img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#invite h1 { flex: none; font-size: clamp(30px, 9vw, 40px); }
+#invite .say { position: relative; flex: none; max-width: 100%; margin: 4px 0 0; padding: 14px 20px; border-radius: 22px; background: #fff; color: #14131A; font: 700 22px/1.35 var(--body); overflow-wrap: anywhere; }
+#invite .say::before { content: ''; position: absolute; top: -11px; left: 50%; margin-left: -10px; border: 10px solid transparent; border-top: 0; border-bottom: 12px solid #fff; }
+#invite .letter { flex: none; display: grid; place-items: center; width: 96px; height: 96px; margin-top: 6px; border-radius: 50%; background: #FFC400; color: #14131A; font: 700 58px/1 var(--body); box-shadow: 0 7px 0 #B88A00; }
+#invite .score { flex: none; display: flex; flex-direction: column; margin: 0; font: 500 19px/1.3 var(--body); color: #D6D0F5; }
+#invite .score .num { color: #fff; font: 700 56px/1.05 var(--body); font-variant-numeric: tabular-nums; }
+#invite .big { margin-top: 10px; font-size: clamp(26px, 8vw, 34px); }
+/* round 1 of a challenge: the friend's time, so there is no clock to choose */
+#intro.dare .timepick { visibility: hidden; }
+/* after that round: who won, and a way to answer */
+#results .dare { margin: 0 0 14px; padding: 16px 14px 14px; border-radius: 22px; background: #fff; color: #14131A; text-align: center; }
+#results .dare[hidden] { display: none; }
+#results .dare-title { margin: 0 0 10px; font: 700 24px/1.2 Rubik, Arial, sans-serif; }
+#results .dare-vs { display: flex; gap: 10px; margin: 0 0 12px; }
+#results .dare-vs span { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; padding: 8px 6px; border-radius: 16px; background: #EFEDF7; }
+#results .dare-vs small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 16px/1.3 Rubik, Arial, sans-serif; }
+#results .dare-vs b { font: 700 36px/1.1 Rubik, Arial, sans-serif; font-variant-numeric: tabular-nums; }
+#results .dare[data-won="true"] .me, #results .dare[data-won="false"] .him { background: #22E06B; }
+#results .dare button { display: block; width: 100%; min-height: 50px; margin: 8px 0 0; border: 0; border-radius: 16px; font: 700 18px Rubik, Arial, sans-serif; cursor: pointer; }
+#results .dare-reply { background: #25D366; color: #0B2A17; box-shadow: 0 5px 0 #128C4A, inset 0 3px 0 #5FE896; }
+#results .dare-more { background: #EFEDF7; color: #14131A; }
+#results .dare button:active { transform: translateY(3px); }
+/* the green button at the end of a match, and one line that says what it does */
+#results .dare-hint { order: -1; margin: -4px 0 2px; color: #6B6A78; font: 500 15px/1.35 Rubik, Arial, sans-serif; text-align: center; }
+#results .sharegame[hidden] + .dare-hint { display: none; }
+/* a few words of the sender's own, before WhatsApp */
+.darebox .dare-note { display: block; width: 100%; box-sizing: border-box; margin: 0 0 8px; padding: 12px; border: 3px solid #FFC400; border-radius: 16px; background: #fff; color: #14131A; font: 500 19px/1.4 Rubik, Arial, sans-serif; resize: none; }
+.darebox .dare-auto { margin: 0 0 14px; color: #B9B7C6; font: 500 15px/1.35 Rubik, Arial, sans-serif; }

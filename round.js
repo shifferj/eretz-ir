@@ -84,7 +84,7 @@
       stopLogo = window.CityPlanet.mount(box);
     } catch {
       stopLogo = null;
-      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=74" alt="">';
+      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=75" alt="">';
     }
   }
   function hideLogo() {
@@ -161,7 +161,7 @@
   // the table and Liam's dots are rebuilt for every round
   function build() {
     picked = window.Picked.list();
-    seconds = inRoom() ? window.RoomPlay.seconds : window.DEV?.seconds || window.Picked.seconds(); // DEV: dev.js, a short clock
+    seconds = inRoom() ? window.RoomPlay.seconds : window.DEV?.seconds || window.Challenge?.seconds?.() || window.Picked.seconds(); // DEV: dev.js, a short clock
     list.replaceChildren(...picked.map((category, i) => {
       const row = document.createElement('label');
       row.innerHTML = `<span${window.CATEGORIES[category].length > 10 ? ' class="long"' : ''}>${window.CATEGORIES[category]}</span>

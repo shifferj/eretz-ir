@@ -1062,6 +1062,7 @@
   });
   // share the game: the phone's own share sheet, or WhatsApp where there is none
   screen.querySelector('.sharegame').addEventListener('click', () => {
+    if (window.Challenge?.offer?.()) return; // a challenge with the best round of this match (challenge.js); without one, the plain share
     const url = 'https://eretzir.app/?ref=wa'; // ref: so the count shows who came from a share
     const card = window.Rivals.current();
     const she = Boolean(card.she);
