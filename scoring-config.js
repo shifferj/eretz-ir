@@ -23,7 +23,7 @@
     bonusMiss: -10,
     // a bonus answer the judge rejected, or could not judge: no penalty
     bonusRejected: 0,
-    bonusExtraWord: 1, // a bonus of a category kind takes many words: each valid word after the best one is worth this
+    bonusExtraWord: 3, // a bonus of a category kind takes many words: each valid word after the best one is worth this
     bonusExtraCap: 5, // ... and at most this many extra words count
     // the two bonuses with a word list ("מתחילה ונגמרת באות" and "דאבל"): every right word is worth the same, whatever its rarity;
     // a right word with a spelling mistake is worth less (the results say "נכון")
