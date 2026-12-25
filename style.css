@@ -1430,8 +1430,6 @@ body:has(#open:not([hidden])) #soundBtn { top: 38px; }
 #invite .score { flex: none; display: flex; flex-direction: column; margin: 0; font: 500 19px/1.3 var(--body); color: #D6D0F5; }
 #invite .score .num { color: #fff; font: 700 56px/1.05 var(--body); font-variant-numeric: tabular-nums; }
 #invite .big { margin-top: 10px; font-size: clamp(26px, 8vw, 34px); }
-/* round 1 of a challenge: the friend's time, so there is no clock to choose */
-#intro.dare .timepick { visibility: hidden; }
 /* after that round: who won, and a way to answer */
 #results .dare { margin: 0 0 14px; padding: 16px 14px 14px; border-radius: 22px; background: #fff; color: #14131A; text-align: center; }
 #results .dare[hidden] { display: none; }
