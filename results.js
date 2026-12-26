@@ -562,7 +562,9 @@
   function saying(outcome) {
     const rival = window.Rivals.current();
     if (said && said.round === generation && said.outcome === outcome && said.rival === rival.id) return said.text;
-    const list = rival.says[outcome];
+    // a line may be tied to what happened ({ text, when }): "they turned my word down" only when a word of his got no points
+    const rejected = rows.some((row) => row.his.word && !(row.his.points > 0));
+    const list = rival.says[outcome].filter((line) => !line.when || (line.when === 'rejected' && rejected)).map((line) => line.text ?? line);
     const key = `eretz-ir-${rival.id}-said-${outcome}`;
     let lastText = '';
     try { lastText = localStorage.getItem(key) || ''; } catch {}

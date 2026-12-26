@@ -3,7 +3,7 @@
 // what he says, and his "brain" (how fast he writes, how much he fills, which words he knows).
 // round.js, results.js, match.js and mood.js read the card of the rival in play; none of them names a rival.
 (() => {
-  const V = '?v=79';
+  const V = '?v=80';
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const between = (low, high) => low + Math.random() * (high - low);
 
@@ -69,7 +69,8 @@
         'תגיד לאמא שלך שהיא יכולה לבוא לאסוף אותך.', 'וואו, איזה ניצחון קל. אפילו לא הורדתי את האוזניות.', 'נו, לפחות ניסית. בערך.'],
       lose: ['מה זה?! בטח העתקת מגוגל, יא נוכל.', 'סתם, נתתי לך לנצח. רחמתי עליך.', 'הלאג! היה לי לאג! זה לא נחשב.',
         'אמא קראה לי לאכול, לא הייתי מרוכז.', 'בסדר, בסדר... מזל של מתחילים.', 'וואי, אתה רציני? טוב, עוד סיבוב ואני מפרק אותך.',
-        'השיפוט פה מכור! אין לי אמון בהחלטות של המחשב הזה.', 'התוכנה הזאת נגדי. מישהו פה קנה את השופט.', 'איך הוא פסל לי את המילה?! אני דורש ועדת חקירה!'],
+        'השיפוט פה מכור! אין לי אמון בהחלטות של המחשב הזה.', 'התוכנה הזאת נגדי. מישהו פה קנה את השופט.',
+        { text: 'איך הוא פסל לי את המילה?! אני דורש ועדת חקירה!', when: 'rejected' }], // only in a round where a word of his really was turned down (results.js, saying)
       even: ['תיקו? וואלה, הייתי עם יד אחת על השניצל.'],
     },
     // the line over the score at the end of a match: the player won, lost, or it was even

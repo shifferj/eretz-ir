@@ -21,6 +21,7 @@
   // The rival behind the table: the short video if it exists, otherwise the picture. Never blocks the game.
   const liamBox = screen.querySelector('#roundLiam');
   const rivalCard = () => window.Rivals.current();
+  const warmed = new Map(); // a rival's last-seconds clip, fetched ahead once: its address -> the video that holds it
   // the last seconds: a rival with close-ups shows them by turns, every 2 seconds
   function panic(left) {
     const { panic: list, panicVideo } = rivalCard().media;
@@ -53,10 +54,11 @@
     delete liamBox.dataset.panic;
     delete liamBox.dataset.panicFailed;
     (rivalCard().media.panic || []).forEach((src) => { new Image().src = src; }); // ready before the last seconds
-    if (rivalCard().media.panicVideo && !document.querySelector(`link[href="${rivalCard().media.panicVideo}"]`)) { // the clip too, once
-      const early = document.createElement('link');
-      early.rel = 'preload'; early.as = 'video'; early.href = rivalCard().media.panicVideo;
-      document.head.append(early);
+    const panicClip = rivalCard().media.panicVideo;
+    if (panicClip && !warmed.has(panicClip)) { // the clip too, once: a video kept off the page (browsers do not preload a video from a <link>)
+      const early = document.createElement('video');
+      early.muted = true; early.preload = 'auto'; early.src = panicClip;
+      warmed.set(panicClip, early);
     }
     const { still, video: clip, label } = rivalCard().media.play;
     liamBox.innerHTML = `<img src="${still}" alt="${label}">`;
@@ -84,7 +86,7 @@
       stopLogo = window.CityPlanet.mount(box);
     } catch {
       stopLogo = null;
-      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=79" alt="">';
+      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=80" alt="">';
     }
   }
   function hideLogo() {

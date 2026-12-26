@@ -77,8 +77,8 @@
   const tick = () => beep(900, 0, 0.04, 0.2);
   const jingle = () => [523, 659, 784, 1047].forEach((f, i) => beep(f, i * 0.09, 0.25, 0.18));
 
-  // The announcer (sounds/01 is alef): your own recording (.wav, from record.html) wins
-  // over the temporary one (.mp3). Resolves when the call is over.
+  // The announcer (sounds/01 is alef): one .mp3 for each letter. Resolves when the call is over.
+  // (A recording from record.html is a .wav: turn it into .mp3 before it goes into the folder.)
   // Online it plays through the AudioContext opened by the first tap, because iPhones
   // block a new <audio> that starts on its own. A page opened from disk cannot fetch.
   async function load(url) {
@@ -129,8 +129,8 @@
 
   function announce(index) {
     const base = `sounds/${String(index + 1).padStart(2, '0')}`;
-    const spoken = playFile(`${base}.wav`)
-      .catch(() => playFile(`${base}.mp3`))
+    // only the .mp3 is in the folder: asking for a .wav first cost two failed requests on every spin (26.12.2026)
+    const spoken = playFile(`${base}.mp3`)
       .catch(() => {
         say(LETTERS[index][1]);
         return new Promise((done) => setTimeout(done, 800));
