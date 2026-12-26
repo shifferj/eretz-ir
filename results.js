@@ -1037,6 +1037,7 @@
     rate.querySelector('.rate-q').textContent = 'איך היה המשחק?';
     rate.querySelector('.rate-btns').hidden = false;
     screen.querySelector('.sharegame').hidden = !lastRound;
+    fetchDare(lastRound);
     window.report?.({
       type: 'round', round: window.Match.round(), letter, mine: scores.mine, his: scores.his,
       rows: rows.map((row, i) => ({
@@ -1060,8 +1061,36 @@
     feedback.hidden = false;
     feedback.querySelector('textarea').focus({ preventScroll: true });
   });
+  // the rival's video to a friend (Guy, 26.12.2026): one button, "challenge a friend". Where the rival has a video and the device can share a file (a phone),
+  // it sends the video: the rival dances or sings in a card and dares whoever gets it, and the words next to it name the sender. Anywhere else: the challenge in words.
+  // The file is fetched when the match ends, so the tap itself opens the share sheet at once; a file that is not ready yet means the challenge in words
+  let dareFile = null; // { src, file }: the video of this rival, ready to share
+  const canSendVideo = () => {
+    try { return Boolean(navigator.canShare?.({ files: [new File([''], 'eretz-ir.mp4', { type: 'video/mp4' })] })); } catch { return false; }
+  };
+  function fetchDare(lastRound) {
+    const src = lastRound && !window.RoomPlay?.active && canSendVideo() ? window.Rivals.current()?.dareVideo : '';
+    if (!src) { dareFile = null; return; }
+    if (dareFile?.src === src) return;
+    const mine = dareFile = { src, file: null };
+    fetch(src).then((answer) => (answer.ok ? answer.blob() : Promise.reject())).then((blob) => {
+      mine.file = new File([blob], 'eretz-ir.mp4', { type: 'video/mp4' });
+    }).catch(() => { if (dareFile === mine) dareFile = null; });
+  }
+  function sendDare() {
+    if (!dareFile?.file) return false;
+    const card = window.Rivals.current();
+    const text = window.Challenge.videoText(
+      { rival: card.name, she: Boolean(card.she), name: window.Profile?.me?.().name, outcome: matchSum ? matchOutcome : '' },
+      window.Challenge.url?.() || 'https://eretzir.app/?ref=vid',
+    );
+    navigator.share({ files: [dareFile.file], text }).catch(() => {});
+    return true;
+  }
+
   // share the game: the phone's own share sheet, or WhatsApp where there is none
   screen.querySelector('.sharegame').addEventListener('click', () => {
+    if (sendDare()) return; // the rival's video, where there is one
     if (window.Challenge?.offer?.()) return; // a challenge with the best round of this match (challenge.js); without one, the plain share
     const url = 'https://eretzir.app/?ref=wa'; // ref: so the count shows who came from a share
     const card = window.Rivals.current();

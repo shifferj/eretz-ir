@@ -60,7 +60,18 @@
     return { title: `תיקו עם ${who}!`, reply: 'תיקו! 😄 עוד סיבוב?' };
   }
 
-  window.Challenge = { pack, unpack, link, message, best, verdict };
+  // the words that go with the rival's video (Guy, 26.12.2026): the rival names the sender, and dares the one who gets it.
+  // "I lost to Mia" fits a boy and a girl. outcome: the sender's match against this rival: won, lost, or anything else
+  function videoText({ rival, she, name, outcome }, url) {
+    const who = clean(name, NAME_MAX);
+    const sure = she ? 'בטוחה מנצחת' : 'בטוח מנצח';
+    const body = outcome === 'won' ? `${who ? `הפסדתי ל${who}` : 'הפעם הפסדתי'}. אבל אותך אני ${sure}.`
+      : outcome === 'lost' ? `${who ? `ניצחתי את ${who}` : 'שוב ניצחתי'}. גם אותך אנצח.`
+        : `אותך אני ${sure}. יש לך אומץ?`;
+    return `${rival}: ${body}\n${url}`;
+  }
+
+  window.Challenge = { pack, unpack, link, message, best, verdict, videoText };
   if (typeof document === 'undefined' || !document.getElementById?.('invite')) return; // the tests stop here
 
   // ---------- the game ----------
@@ -203,5 +214,11 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', invite);
   else invite();
 
-  Object.assign(window.Challenge, { round, offer, letter: () => live()?.letter || '', seconds: () => live()?.seconds || 0 });
+  // the link that goes with the rival's video: the best round of this match as a challenge, or nothing when there is none
+  function url() {
+    const round = best(rounds);
+    return round && LETTERS.includes(round.letter) ? link({ ...round, name: myName(), avatar: myAvatar(), note: DEFAULT_NOTE }) : '';
+  }
+
+  Object.assign(window.Challenge, { round, offer, url, letter: () => live()?.letter || '', seconds: () => live()?.seconds || 0 });
 })();

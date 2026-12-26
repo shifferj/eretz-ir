@@ -3,7 +3,7 @@
 // what he says, and his "brain" (how fast he writes, how much he fills, which words he knows).
 // round.js, results.js, match.js and mood.js read the card of the rival in play; none of them names a rival.
 (() => {
-  const V = '?v=76';
+  const V = '?v=77';
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const between = (low, high) => low + Math.random() * (high - low);
 
@@ -96,6 +96,7 @@
     unlockAfter: 'liam', // opens after a whole match won against Liam
     unlockText: 'ניצחתם את ליאם! אבל עוזי יותר חכם... וגם עצבני. יש לכם אומץ?!!',
     // the song that plays once, when he opens (results.js, playAgainst). The files are in characters/dog/unlock. A card with `ready: false` has no clip yet: no layer, the match starts at once
+    dareVideo: `characters/dog/unlock/uzi-dare.mp4${V}`, // the video a player sends to a friend at the end of a match (results.js)
     unlockClip: { label: 'השיר של עוזי', say: 'ניצחתם את ליאם? יופי. עכשיו אתם שלי! בואו, אראה לכם מי אני!!', video: `characters/dog/unlock/uzi-song.mp4${V}`, poster: `characters/dog/unlock/uzi-song-poster.jpg${V}` },
     media: {
       play: { still: `characters/dog/play/uzi-phone-cut.webp${V}`, video: `characters/dog/play/uzi-phone.mp4${V}`, label: 'עוזי משחק מולך' },
@@ -199,6 +200,7 @@
     unlockAfter: 'uzi', // opens after a whole match won against Uzi
     unlockText: 'ניצחתם את עוזי! בואו נראה אתכם מולי, מול כבשת הרש!',
     // the song that plays once, when she opens (results.js, playAgainst)
+    dareVideo: `characters/sheep/unlock/sheep-dare.mp4${V}`, // the video a player sends to a friend at the end of a match (results.js)
     unlockClip: { label: 'השיר של כבשת הרש', say: 'אבל קודם אתם חייבים לשמוע אותי שרה!', video: `characters/sheep/unlock/sheep-song.mp4${V}`, poster: `characters/sheep/unlock/sheep-song-poster.jpg${V}` },
     media: {
       play: { still: `characters/sheep/play/sheep-phone-cut.webp${V}`, video: `characters/sheep/play/sheep-phone.mp4${V}`, label: 'כבשת הרש משחקת מולך' },
@@ -301,6 +303,7 @@
     cta: 'שחקו מול הנזיר',
     unlockAfter: 'sheep', // opens after a whole match won against the sheep
     unlockText: 'לנצח כבשה זה לא רוחני בכלל. בואו נראה אתכם מולי.',
+    dareVideo: `characters/nazir/unlock/nazir-dare.mp4${V}`, // the video a player sends to a friend at the end of a match (results.js)
     unlockClip: { label: 'השיר של הנזיר', say: 'תקשיבו לשיר שלי. אולי תלמדו משהו.', video: `characters/nazir/unlock/nazir-song.mp4${V}`, poster: `characters/nazir/unlock/nazir-song-poster.jpg${V}` },
     media: {
       play: { still: `characters/nazir/play/nazir-phone-cut.webp${V}`, video: `characters/nazir/play/nazir-phone.mp4${V}`, label: 'הנזיר משחק מולך' },
