@@ -65,9 +65,9 @@
   function videoText({ rival, she, name, outcome }, url) {
     const who = clean(name, NAME_MAX);
     const sure = she ? 'בטוחה מנצחת' : 'בטוח מנצח';
-    const body = outcome === 'won' ? `${who ? `הפסדתי ל${who}` : 'הפעם הפסדתי'}. אבל אותך אני ${sure}.`
+    const body = outcome === 'won' ? `${who ? `הפסדתי ל${who}` : 'הפעם הפסדתי'}. אבל אותך אני ${sure}!`
       : outcome === 'lost' ? `${who ? `ניצחתי את ${who}` : 'שוב ניצחתי'}. גם אותך אנצח.`
-        : `אותך אני ${sure}. יש לך אומץ?`;
+        : `אותך אני ${sure}! יש לך אומץ?`;
     return `${rival}: ${body}\n${url}`;
   }
 
