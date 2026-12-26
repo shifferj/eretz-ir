@@ -548,6 +548,15 @@ body.sliding { position: relative; height: 100dvh; overflow: hidden; }
   --face: #fff; --side: #A9ACB9; --light: #fff; color: #14131A; }
 #pick .chips input:checked + span { --face: #22E06B; --side: #0B8A3C; --light: #A8FBC7; color: #14131A; }
 #pick .chips input:checked + span { background: var(--face); border: 0; }
+/* אחת עשרה קטגוריות: במסך נמוך הלוחות קטנים יותר, כדי שלא ייכנסו מתחת לכפתור */
+@media (max-height: 800px) {
+  #pick .chips { gap: 14px 8px; padding-top: 8px; }
+  #pick .chips span { height: 48px; padding: 0 15px; font-size: 22px; }
+}
+@media (max-height: 640px) {
+  #pick .chips { gap: 10px 8px; padding-top: 4px; }
+  #pick .chips span { height: 40px; padding: 0 13px; font-size: 20px; box-shadow: 0 6px 0 var(--side), inset 0 3px 0 var(--light), inset 0 -3px 0 rgba(0,0,0,.1); }
+}
 
 /* הטבלה: שחורה. כל שורה לוח צהוב, ואחרי שממלאים הוא נהיה ירוק */
 body:has(#round:not([hidden])) { background: #14131A; }
