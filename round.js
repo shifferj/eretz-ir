@@ -86,7 +86,7 @@
       stopLogo = window.CityPlanet.mount(box);
     } catch {
       stopLogo = null;
-      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=83" alt="">';
+      box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=84" alt="">';
     }
   }
   function hideLogo() {
@@ -120,6 +120,9 @@
   const filled = (input) => input.value.trim().length > (hintLen[inputs.indexOf(input)] || 1);
   const caretToEnd = (input) => input.setSelectionRange(input.value.length, input.value.length);
 
+  // the price is on the button, before the tap (scoring-config.js)
+  const hintButton = (name) => `<button type="button">${name} <bdi dir="ltr">-${window.SCORING_CONFIG.hint.perLetter}</bdi></button>`;
+
   // open the second letter of an easy word, right in the row
   function takeHint(tap) {
     const row = tap.closest('label');
@@ -137,7 +140,7 @@
     hinted[i] = opened.word; // a word, so the results can show it if the hint did not help
     hintLen[i] = length;
     // one more letter is possible while the word still has a letter left to keep hidden
-    box.innerHTML = length + 1 < opened.word.length ? '<button type="button">עוד אות</button>' : '';
+    box.innerHTML = length + 1 < opened.word.length ? hintButton('עוד אות') : '';
     if (!inputs[i].value.startsWith(prefix)) inputs[i].value = prefix;
     inputs[i].focus();
     caretToEnd(inputs[i]);
@@ -169,7 +172,7 @@
       row.innerHTML = `<span${window.CATEGORIES[category].length > 10 ? ' class="long"' : ''}>${window.CATEGORIES[category]}</span>
         <input type="text" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false"
                enterkeyhint="${i === picked.length - 1 ? 'done' : 'next'}">
-        <i class="hint">${inRoom() ? '' : '<button type="button">רמז</button>'}</i>`;
+        <i class="hint">${inRoom() ? '' : hintButton('רמז')}</i>`;
       return row;
     }));
     inputs = [...list.querySelectorAll('input')];
@@ -298,6 +301,7 @@
     crop(true);
     screen.classList.toggle('room', inRoom());
     done.textContent = inRoom() ? 'סטופ!' : 'סיימתי';
+    delete done.dataset.sure;
     if (inRoom()) {
       plan = [];
       say('');
@@ -331,6 +335,10 @@
 
   list.addEventListener('input', (event) => {
     written[inputs.indexOf(event.target)] = seconds - (end - Date.now()) / 1000;
+    if (done.dataset.sure) {
+      delete done.dataset.sure;
+      done.textContent = 'סיימתי';
+    }
     checkFull();
     if (inRoom()) window.RoomPlay.progress(inputs.filter(filled).length);
   });
@@ -376,7 +384,14 @@
       finish('סטופ!');
       return;
     }
+    // an empty table goes only on a second tap: a slip of the finger costs a whole round
+    if (!screen.classList.contains('over') && !inputs.some(filled) && !done.dataset.sure) {
+      done.dataset.sure = '1';
+      done.textContent = 'ריק. לשלוח?';
+      return;
+    }
     stoppedFirst = !hurried && !screen.classList.contains('over');
+    if (stoppedFirst && rivalCard().catchesUp) plan.splice(0).forEach(([, run, answer]) => answer && run());
     finish(rivalCard().lines.early);
     // finished before the clock: one bonus question, if the player wants it
     if (window.Bonus) window.Bonus.offer(screen.querySelector('.badge').textContent, () => again.click());

@@ -3,7 +3,7 @@
 // what he says, and his "brain" (how fast he writes, how much he fills, which words he knows).
 // round.js, results.js, match.js and mood.js read the card of the rival in play; none of them names a rival.
 (() => {
-  const V = '?v=83';
+  const V = '?v=84';
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const between = (low, high) => low + Math.random() * (high - low);
 
@@ -32,13 +32,15 @@
         return '';
       },
     },
-    // Liam is the easy rival: slow, never fills the whole table and never stops the round.
+    // Liam is the easy rival: slow, never fills the whole table and never stops the round. A little stronger since
+    // 27.12.2026 (Guy): 4 of 5, and when the player stops early he still hands in what he meant to write.
+    catchesUp: true,
     plan({ picked, seconds, round, fill, say }) {
-      // he fills 60% to 80% of the table, spread over most of the round
+      // he fills 80% of the table (rounded down), spread over most of the round
       // in his own round he misses only one
       const answers = round === 3
         ? picked.length - 1
-        : Math.floor(picked.length * (0.6 + Math.random() * 0.2));
+        : Math.floor(picked.length * 0.8);
       // the first answer comes after 6 to 10 seconds, the rest within the first 55% of the round
       const first = 6 + Math.random() * 4;
       const gap = Math.max(2, (seconds * 0.55 - first) / Math.max(1, answers - 1));
@@ -49,7 +51,7 @@
           fill(i + 1);
           const line = this.lines.progress(i + 1, answers);
           if (line) say(line);
-        }];
+        }, true]; // true: an answer, not just talk (round.js runs the ones still waiting when the player stops early)
       });
       plan.push([plan[1][0] + 3, () => say('רגע... עיר זה כמו מדינה, רק קטנה?')]);
       plan.push([20 + Math.random() * 20, () => say('ביפ ביפ! אני כזה טוב שזה מביך.')]);

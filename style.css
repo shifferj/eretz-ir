@@ -570,6 +570,8 @@ body:has(#round:not([hidden])) { background: #14131A; }
 #round .answers label.empty { --face: #FFC400; --side: #B97F00; --light: #FFE995; }
 /* the word does not start with the letter of the round: orange, different from the green of a filled row */
 #round .answers label.wrongstart { --face: #FF8A1F; --side: #B85A00; --light: #FFC48A; }
+/* green means written, not right: the row says so */
+#round .answers label:not(.empty):not(.wrongstart)::after { content: 'ייבדק בסוף'; flex: none; font: 500 12px Rubik, Arial, sans-serif; color: rgba(20,19,26,.65); }
 #round .answers label:focus-within { flex-grow: 1.3; background: var(--face); box-shadow: 0 8px 0 var(--side), inset 0 4px 0 var(--light), 0 0 0 4px #14131A, 0 0 0 7px #fff; }
 #round .answers span { font-weight: 600; opacity: .72; }
 #round .answers input { color: #14131A; font-weight: 700; }
@@ -937,6 +939,12 @@ body[data-rival="danit"] .total .him::after { content: 'דנית'; }
 #round .bonus .row { display: flex; gap: 10px; justify-content: center; margin-top: 18px; }
 #round .bonus button { height: 46px; padding: 0 18px; border: 0; border-radius: 23px; font: 500 17px Rubik, Arial, sans-serif; cursor: pointer; }
 #round .bonus .yes, #round .bonus form button { background: #FFC400; color: #14131A; box-shadow: 0 5px 0 #B88C00; }
+#round .bonus .card { position: relative; }
+#round .bonus .never { position: absolute; top: 8px; left: 8px; width: 36px; height: 36px; padding: 0; border-radius: 50%; background: #3D3C48; color: #B9B7C6; }
+#round .bonus .off { background: #3D3C48; color: #fff; box-shadow: 0 5px 0 #0B0A10; }
+#round .bonus .keep { background: #FFC400; color: #14131A; box-shadow: 0 5px 0 #B88C00; }
+#me .bonuson { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0; padding: 14px 18px; border-radius: 22px; background: #23222B; color: #fff; font: 500 17px Rubik, Arial, sans-serif; cursor: pointer; }
+#me .bonuson input { width: 24px; height: 24px; accent-color: #22E06B; cursor: pointer; }
 #round .bonus .no { background: #3D3C48; color: #fff; box-shadow: 0 5px 0 #0B0A10; }
 #round .bonus .clock { margin: 12px 0 10px; color: #22E06B; font: 400 44px/1 'Varela Round', Rubik, Arial, sans-serif; }
 #round .bonus .clock.hurry { color: #FF4D5E; }

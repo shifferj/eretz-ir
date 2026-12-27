@@ -252,16 +252,54 @@
     return kind;
   }
 
+  // a player who does not want bonus questions at all: the X on the offer, or the switch in "my player"
+  const OFF = 'eretz-ir-bonus-off';
+  const toggle = document.querySelector('#me .bonuson input');
+  const isOff = () => {
+    try { return localStorage.getItem(OFF) === '1'; } catch { return false; }
+  };
+  const setOff = (off) => {
+    try { off ? localStorage.setItem(OFF, '1') : localStorage.removeItem(OFF); } catch {}
+    if (toggle) toggle.checked = !off;
+  };
+  if (toggle) {
+    toggle.checked = !isOff();
+    toggle.addEventListener('change', () => setOff(!toggle.checked));
+  }
+
   // done: called with no arguments when the player says no, answers, or the clock runs out
   function offer(letter, done) {
     pending = null;
+    if (isOff()) return;
     box.hidden = false;
     load();
-    box.innerHTML = `<div class="card"><p class="gift">🎁</p><h2>שאלת בונוס?</h2><p>אפשר להרוויח עד ${window.SCORING_CONFIG.tiers[3] + window.SCORING_CONFIG.bonusExtraCap * window.SCORING_CONFIG.bonusExtraWord} נקודות. בלי אף תשובה: ${-window.SCORING_CONFIG.bonusMiss} פחות.</p><p class="many">כותבים כמה שיותר מילים: כל מילה נכונה מוסיפה נקודות.</p>
+    const kind = pickKind(letter); // picked now, so the offer can say how much this question is worth
+    showOffer(kind, letter, done);
+  }
+
+  function showOffer(kind, letter, done) {
+    box.innerHTML = `<div class="card"><button type="button" class="never" aria-label="בלי שאלות בונוס בכלל">✕</button><p class="gift">🎁</p><h2>שאלת בונוס?</h2><p>אפשר להרוויח עד ${mostOf(kind)} נקודות. בלי אף תשובה: ${-window.SCORING_CONFIG.bonusMiss} פחות.</p><p class="many">כותבים כמה שיותר מילים: כל מילה נכונה מוסיפה נקודות.</p>
       <div class="row"><button type="button" class="yes">כן, תביא!</button><button type="button" class="no">לא, לתוצאות</button></div></div>`;
     box.querySelector('.no').addEventListener('click', () => close(done));
-    box.querySelector('.yes').addEventListener('click', () => ask(letter, done));
+    box.querySelector('.yes').addEventListener('click', () => ask(kind, letter, done));
+    box.querySelector('.never').addEventListener('click', () => confirmOff(kind, letter, done));
   }
+
+  function confirmOff(kind, letter, done) {
+    box.innerHTML = `<div class="card"><h2>בטוח שלא תרצה שאלות בונוס בכלל?</h2><p>אפשר להחזיר אותן בדף השחקן שלי.</p>
+      <div class="row"><button type="button" class="off">כן, בלי בונוס</button><button type="button" class="keep">לא, להשאיר</button></div></div>`;
+    box.querySelector('.off').addEventListener('click', () => {
+      setOff(true);
+      close(done);
+    });
+    box.querySelector('.keep').addEventListener('click', () => showOffer(kind, letter, done));
+  }
+
+  // the best a question can give: the first word at its highest, and every extra word up to the cap
+  const mostOf = (kind) => {
+    const C = window.SCORING_CONFIG;
+    return (LISTED[kind.name] ? C.bonusWord : C.tiers[3]) + C.bonusExtraCap * C.bonusExtraWord;
+  };
 
   // the line under the question: how the words score (all numbers from scoring-config.js)
   function helpOf(kind) {
@@ -271,8 +309,7 @@
     return `<strong>כתבו כמה שיותר מילים!</strong> ${kind.best ?? 'המילה הכי נדירה'}: ${C.tiers[1]} עד ${C.tiers[3]} נקודות. ${kind.more ?? 'כל מילה נוספת'}: ${extra} (עד ${C.bonusExtraCap}).`;
   }
 
-  function ask(letter, done) {
-    const kind = pickKind(letter);
+  function ask(kind, letter, done) {
     const many = MULTI.includes(kind.name);
     let left = kind.seconds;
     box.innerHTML = `<div class="card ask"><div class="top"><h2>${kind.icon} ${kind.ask(letter)}</h2><p class="clock">${left}</p></div>
