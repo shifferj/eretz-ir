@@ -386,7 +386,99 @@
     },
   };
 
-  const CARDS = { liam: LIAM, uzi: UZI, sheep: SHEEP, nazir: NAZIR };
+  // Danit the conspiracist (characters/danit/danit-character.html): everything is a plot, the clock, the judge, the player.
+  // Opens after the monk and is the hardest: she starts at once, knows the rarest words and stops the round early.
+  // Her funny weak spot: in every round she refuses one row ("that is exactly what they want me to write").
+  const DANIT = {
+    id: 'danit',
+    sounds: { win: null, lose: null, even: null }, // no sounds yet
+    name: 'דנית',
+    she: true,
+    emoji: '🛸',
+    cta: 'שחקו מול דנית',
+    unlockAfter: 'nazir', // opens after a whole match won against the monk
+    unlockText: 'ניצחתם את הנזיר? צירוף מקרים? אין צירופי מקרים. בואו, אני אספר לכם את האמת.',
+    dareVideo: `characters/danit/unlock/danit-dare.mp4${V}`,
+    unlockClip: { label: 'השיר של דנית', say: 'נתנו לכם להגיע עד אליי. תשאלו את עצמכם למה. אבל קודם תשמעו את השיר שלי, לפני שימחקו אותו!', video: `characters/danit/unlock/danit-song.mp4${V}`, poster: `characters/danit/unlock/danit-song-poster.jpg${V}` },
+    media: {
+      play: { still: `characters/danit/play/danit-phone-cut.webp${V}`, video: `characters/danit/play/danit-phone.mp4${V}`, label: 'דנית משחקת מולך' },
+      // the last 10 seconds: she studies the player through her binoculars
+      panic: [`characters/danit/play/danit-wait.webp${V}`],
+      panicVideo: `characters/danit/play/danit-wait.mp4${V}`,
+      picks: { still: `characters/danit/picks/danit-picks.webp${V}`, video: `characters/danit/picks/danit-picks.mp4${V}`, label: 'דנית בחרה את הקטגוריות' },
+      win: { still: `characters/danit/results/danit-win-face.webp${V}`, video: `characters/danit/results/danit-win.mp4${V}`, label: 'דנית ניצחה, וזה חשוד' },
+      sulk: { still: `characters/danit/results/danit-sulk-face.webp${V}`, video: `characters/danit/results/danit-sulk.mp4${V}`, label: 'דנית בטוחה שזה מכור' },
+    },
+    picks: ['ארץ', 'עיר', 'חי', 'מקצוע', 'אישיות מפורסמת'], // she suspects all of them
+    lines: {
+      get start() {
+        return pick(['מי בחר את האות הזאת? מי?! תחשבו על זה.',
+          'הגלגל הזה מכור. ראיתי על זה סרטון.',
+          'אני יודעת שמקליטים אותי. שלום לכם שם.']);
+      },
+      timeUp: 'נגמר הזמן? מי קבע? השעון עובד בשבילם.',
+      early: 'סיימתם כל כך מהר? מישהו לחש לכם את התשובות.',
+      progress(done) {
+        if (done === 1) return 'אחת. הם לא רצו שאדע אותה.';
+        return '';
+      },
+    },
+    stopLine: 'דנית עצרה! נשארו 10 שניות. ככה הם רוצים שתחשבו 🛸',
+    plan({ picked, seconds, say, fill, stop }) {
+      // all rows but one; the first word after 3 to 4 seconds, the last by half of the round
+      const answers = Math.max(1, picked.length - 1);
+      const end = Math.max(10, Math.min(seconds * 0.5, seconds - 12));
+      const first = Math.min(between(3, 4), end);
+      const gap = Math.max(1.5, (end - first) / Math.max(1, answers - 1));
+      let at = 0;
+      const plan = Array.from({ length: answers }, (_, i) => {
+        at = i === 0 ? first : Math.min(end, at + gap * between(0.85, 1.15));
+        return [at, () => {
+          fill(i + 1);
+          const line = this.lines.progress(i + 1, answers);
+          if (line) say(line);
+          if (i === answers - 1) stop?.(10, this.stopLine);
+        }];
+      });
+      if (seconds > 30) plan.push([first + between(7, 10), () => say(pick(['תסתכלו למעלה. רואים פסים בשמיים? בדיוק.',
+        'היונה בחלון שלכם? מצלמה. תנופפו לה.', 'שום דבר הוא לא כמו שהוא נראה. גם האות הזאת.']))]);
+      return plan.sort((a, b) => a[0] - b[0]);
+    },
+    // she did her research: 10% easy, 35% regular, 55% rare, and she never writes a word that is wrong
+    word(letter, category, { tiers, judge }) {
+      const all = tiers(letter, category);
+      const easy = (window.EASY?.[letter]?.[category] ?? '').split(',').filter(Boolean);
+      const shelves = [easy.length ? easy : all[0], all[1], all[2]].map((list) => (list || []).filter(Boolean));
+      const roll = Math.random();
+      const wanted = roll < 0.1 ? 0 : roll < 0.45 ? 1 : 2;
+      const order = [wanted, ...[2, 1, 0].filter((i) => i !== wanted)];
+      for (const shelf of order) {
+        const good = shelves[shelf].filter((word) => judge(word, letter, category).points > 0);
+        if (good.length) return { word: pick(good) };
+      }
+      return { word: '' };
+    },
+    missed: 'לא כתבה. עוקבים אחריה',
+    says: {
+      win: ['ניצחתי. והם ניסו להסתיר את זה.', 'ניצחתי! תעשו צילום מסך, לפני שימחקו.',
+        'ידעתי שאנצח. קראתי על זה בקבוצה.', 'ניצחתי. חשוד. למה נתנו לי לנצח?'],
+      lose: ['הפסדתי? בדיוק מה שהם תכננו.', 'השופט הזה? מחשב. הוא עובד בשבילם.', 'זה לא הפסד. זו הסחת דעת.',
+        'הפסדתי, כמו שנחתו על הירח. כלומר, לא באמת.', 'תעשו מחקר. אחר כך נדבר.'],
+      even: ['תיקו? אין דבר כזה תיקו. מישהו סידר את זה.'],
+    },
+    verdict: {
+      won: 'ניצחתם את דנית! היא כבר פותחת על זה קבוצה.',
+      lost: 'דנית ניצחה! היא אומרת שניסו למנוע את זה, ולא הצליחו.',
+      even: 'תיקו במשחק! דנית דורשת ספירה חוזרת. ביד.',
+    },
+    share: {
+      won: 'שיחקתי ארץ עיר מול דנית וניצחתי 🛸 היא אומרת שזה מכור',
+      lost: 'שיחקתי ארץ עיר מול דנית, והיא ניצחה אותי 🛸 נראה אותך',
+      even: 'שיחקתי ארץ עיר מול דנית 🛸',
+    },
+  };
+
+  const CARDS = { liam: LIAM, uzi: UZI, sheep: SHEEP, nazir: NAZIR, danit: DANIT };
   const KEY = 'eretz-ir-rival';
   const OPEN_KEY = 'eretz-ir-unlocked';
 
