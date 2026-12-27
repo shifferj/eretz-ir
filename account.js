@@ -78,7 +78,7 @@
     const account = read();
     button.classList.toggle('on', Boolean(account));
     markHome?.();
-    button.innerHTML = account ? `<b>✓ השחקן שלך שמור</b><small dir="ltr">${account.shown}</small>`
+    button.innerHTML = account ? `<b>✓ השחקן שלכם שמור</b><small dir="ltr">${account.shown}</small>`
       : '<b>לשמור את השחקן שלי</b><small>כדי להמשיך בכל טלפון ומחשב</small>';
   };
   document.querySelector('#me .card').before(button); // at the top: a player on a new phone sees it at once
@@ -192,7 +192,7 @@
       b.addEventListener('click', () => keep(false));
     }
     function kept() {
-      page(`<h2>השחקן שלך שמור</h2><p><b dir="ltr"></b></p><button class="gotit" type="button">סגירה</button>
+      page(`<h2>השחקן שלכם שמור</h2><p><b dir="ltr"></b></p><button class="gotit" type="button">סגירה</button>
         ${read().news ? '<button class="other quiet" type="button">להפסיק לקבל עדכונים במייל</button>' : ''}<button class="other out" type="button">להתנתק במכשיר הזה</button><button class="other del" type="button">למחוק את השמירה</button><p class="share-msg" role="status"></p>`);
       card.querySelector('p b').textContent = read().shown;
       card.querySelector('.gotit').addEventListener('click', close);
@@ -216,8 +216,8 @@
       });
     }
     function done(back) {
-      page(`<div class="tick" aria-hidden="true">✓</div><h2>${back ? 'השחקן שלך חזר!' : 'השחקן שלך שמור!'}</h2>
-        <p>${back ? 'הרמה, הניצחונות והיריבים שלך כאן.' : 'בטלפון אחר? היכנסו ל"השחקן שלי" עם אותו אימייל, והכול יחכה שם.'}</p><button class="gotit" type="button">יאללה, לשחק</button>`);
+      page(`<div class="tick" aria-hidden="true">✓</div><h2>${back ? 'השחקן שלכם חזר!' : 'השחקן שלכם שמור!'}</h2>
+        <p>${back ? 'הרמה, הניצחונות והיריבים שלכם כאן.' : 'בטלפון אחר? היכנסו ל"השחקן שלי" עם אותו אימייל, והכול יחכה שם.'}</p><button class="gotit" type="button">יאללה, לשחק</button>`);
       card.querySelector('.gotit').addEventListener('click', close);
     }
     box.addEventListener('pointerdown', (event) => { if (event.target === box) close(); });

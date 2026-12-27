@@ -34,7 +34,7 @@
         unlockSound();
         state = 'dragging';
         screen.classList.add('moving');
-        button.textContent = 'עצור!';
+        button.textContent = 'עצרו!';
         button.disabled = true;
       },
       onRelease: () => {
@@ -191,7 +191,7 @@
     result.textContent = '';
     canvas.setAttribute('aria-label', 'גלגל אותיות');
     button.disabled = false;
-    button.textContent = 'סובב';
+    button.textContent = 'סובבו';
   }
 
   // a letter that has words, and never the one of the previous round
@@ -214,7 +214,7 @@
       // the announcer calls alef, and only then the drum runs
       state = 'starting';
       screen.classList.add('moving');
-      button.textContent = 'עצור!';
+      button.textContent = 'עצרו!';
       button.disabled = true;
       reel.charge();
       (window.Wheel.quiet ? new Promise((done) => setTimeout(done, 500)) : opening()).then(() => {

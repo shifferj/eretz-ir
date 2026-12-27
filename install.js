@@ -70,7 +70,7 @@
       <h2>${title}</h2>
       <ol>${steps.map((step) => `<li><span>${step}</span></li>`).join('')}</ol>
       ${note ? `<p class="savenote">${note}</p>` : ''}
-      ${copy ? '<button class="share-copy" type="button">העתק קישור</button><p class="share-msg" role="status"></p>' : ''}
+      ${copy ? '<button class="share-copy" type="button">העתיקו קישור</button><p class="share-msg" role="status"></p>' : ''}
       <button class="gotit" type="button">הבנתי</button></div>`;
     const inside = box.querySelector('.share-card');
     const opener = document.activeElement;

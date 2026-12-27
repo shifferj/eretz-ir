@@ -434,7 +434,7 @@
   const button = document.createElement('button');
   button.className = 'rules practicebtn';
   button.type = 'button';
-  button.textContent = 'שחק סולו';
+  button.textContent = 'שחקו סולו';
   button.addEventListener('click', open);
   document.querySelector('#homeBottom .homelinks').append(button);
 

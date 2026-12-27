@@ -76,11 +76,11 @@
     fill: ['📋', 'מילוי'], independence: ['🧠', 'עצמאות'], experience: ['🗓️', 'ניסיון'],
   };
   const TIPS = {
-    accuracy: 'בדוק שהמילה באמת מתאימה לקטגוריה לפני שאתה ממשיך.',
-    speed: 'תתחיל מהקטגוריה הכי קלה לך, ותחזור לקשות בסוף.',
-    rarity: 'מילה נדירה שווה 20 במקום 10. נסה מילה שפחות אנשים יחשבו עליה.',
-    fill: 'נסה לא להשאיר משבצות ריקות, גם מילה שכיחה עדיפה על ריק.',
-    independence: 'כל רמז מוריד מהמדד. נסה עוד כמה שניות לבד לפני שאתה לוקח רמז.',
+    accuracy: 'בדקו שהמילה באמת מתאימה לקטגוריה לפני שאתם ממשיכים.',
+    speed: 'תתחילו מהקטגוריה הכי קלה לכם, ותחזרו לקשות בסוף.',
+    rarity: 'מילה נדירה שווה 20 במקום 10. נסו מילה שפחות אנשים יחשבו עליה.',
+    fill: 'נסו לא להשאיר משבצות ריקות, גם מילה שכיחה עדיפה על ריק.',
+    independence: 'כל רמז מוריד מהמדד. נסו עוד כמה שניות לבד לפני שאתם לוקחים רמז.',
     experience: 'עוד משחקים, והמדד יתייצב.',
   };
 
@@ -134,7 +134,7 @@
   // a name of one's own: up to 12 characters, no digits, no links
   function checkName(name) {
     const clean = String(name || '').trim().replace(/\s+/g, ' ');
-    if (!clean) return { ok: false, why: 'כתוב שם' };
+    if (!clean) return { ok: false, why: 'כתבו שם' };
     if (clean.length > 12) return { ok: false, why: 'עד 12 תווים' };
     if (/[0-9٠-٩]/.test(clean)) return { ok: false, why: 'בלי מספרים' };
     if (/https?:|www\.|\.(com|co|il|net|org)\b|@/i.test(clean)) return { ok: false, why: 'בלי קישורים' };
@@ -250,7 +250,7 @@
     played.sort((a, b) => b[1] - a[1]);
     const best = played[0][0];
     const worst = played[played.length - 1][0];
-    return `<h3>🔤 אותיות</h3><ul class="tiles letters"><li><b>${best}</b><span>האות הכי חזקה שלך</span></li><li><b>${worst}</b><span>האות הכי חלשה שלך</span></li></ul>`;
+    return `<h3>🔤 אותיות</h3><ul class="tiles letters"><li><b>${best}</b><span>האות הכי חזקה שלכם</span></li><li><b>${worst}</b><span>האות הכי חלשה שלכם</span></li></ul>`;
   }
   // the ladder of statuses: what you passed, where you are, and what is next
   function ladder(value, mine) {
@@ -258,15 +258,15 @@
     const next = STATUSES[at - 1];
     const steps = STATUSES.map(([from, icon, name], i) => {
       const kind = i === at ? 'now' : i === at - 1 ? 'next' : i > at ? 'done' : '';
-      const tail = kind === 'now' ? ' · אתה כאן' : '';
+      const tail = kind === 'now' ? ' · אתם כאן' : '';
       return `<li class="${kind}"><em>${icon}</em><span>${name}${tail}</span><small>${from}</small></li>`;
     }).join('');
     const togo = !next
       ? '<p class="togo">הגעת לפסגה 👑</p>'
       : value >= next[0]
-        ? `<p class="togo">המדד שלך כבר מספיק! עוד משחק אחד ואתה ${next[2]} ${next[1]}</p>`
-        : `<p class="togo">עוד ${next[0] - value} נקודות במדד ואתה ${next[2]} ${next[1]}</p>`;
-    return `<h3>🏆 הדירוג שלך</h3><div class="box"><ol class="ladder">${steps}</ol>${togo}</div>`;
+        ? `<p class="togo">המדד שלכם כבר מספיק! עוד משחק אחד ואתם ${next[2]} ${next[1]}</p>`
+        : `<p class="togo">עוד ${next[0] - value} נקודות במדד ואתם ${next[2]} ${next[1]}</p>`;
+    return `<h3>🏆 הדירוג שלכם</h3><div class="box"><ol class="ladder">${steps}</ol>${togo}</div>`;
   }
   const clock = (sec) => { const s = Math.round(sec || 0); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   let editing = false;
@@ -288,7 +288,7 @@
     // before the first game: just you, and an invitation. No numbers yet.
     if (!me.played) {
       card.hidden = true;
-      screen.querySelector('.play-now').textContent = after ? 'המשך להזמנה' : 'בוא נשחק כבר!!';
+      screen.querySelector('.play-now').textContent = after ? 'המשך להזמנה' : 'בואו נשחק כבר!!';
       screen.querySelector('.editme').hidden = true;
       screen.querySelector('.edit').hidden = false;
       drawChosen();
@@ -322,12 +322,12 @@
       const open = window.Rivals.isOpen(card.id);
       const before = window.Rivals.cards[card.unlockAfter];
       return `<li><button type="button" class="rival-row${open ? '' : ' locked'}" data-rival="${card.id}"${open ? '' : ' disabled'}
-          aria-label="${open ? `לשחק מול ${card.name}. ניצחת ${v.won}, ${card.name} ${window.Rivals.g(card, 'ניצח', 'ניצחה')} ${v.lost}` : `${card.name} ${window.Rivals.g(card, 'נעול', 'נעולה')}`}">
+          aria-label="${open ? `לשחק מול ${card.name}. ניצחתם ${v.won}, ${card.name} ${window.Rivals.g(card, 'ניצח', 'ניצחה')} ${v.lost}` : `${card.name} ${window.Rivals.g(card, 'נעול', 'נעולה')}`}">
         <span class="avatar sm liam rival-${card.id}"><img src="${card.media.play.still}" alt=""></span>
         <span class="rname">${card.name}${open ? '' : `<small>${window.Rivals.g(card, 'נפתח', 'נפתחת')} אחרי ניצחון על ${before?.name || ''}</small>`}</span>
         ${open ? `<span class="rscore"><b class="w">${v.won}</b><i>:</i><b>${v.lost}</b></span><span class="rplay">▶</span>` : '<span class="rplay">🔒</span>'}
       </button></li>`;
-    }).join('')}</ul><p class="versus-note">הניצחונות שלך : שלו. לחיצה על יריב פותחת משחק חדש מולו.</p>`;
+    }).join('')}</ul><p class="versus-note">הניצחונות שלכם : שלו. לחיצה על יריב פותחת משחק חדש מולו.</p>`;
     // just climbed: a big line at the top, once
     const up = me.news?.up ? statusOf(me.news.up) : null;
     if (me.news) {
@@ -415,7 +415,7 @@
       save();
       drawPhotoPick();
       form.querySelector('input[name=avatar][value="-1"]').checked = true;
-      note.textContent = 'התמונה נשמרה. היא נשמרת רק בטלפון שלך.';
+      note.textContent = 'התמונה נשמרה. היא נשמרת רק בטלפון שלכם.';
       draw();
     };
     img.onerror = () => {
@@ -447,7 +447,7 @@
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     if (after && !nameBox.value.trim()) {
-      note.textContent = 'כתוב איך יקראו לך';
+      note.textContent = 'כתבו איך יקראו לכם';
       nameBox.focus();
       return;
     }
@@ -496,7 +496,7 @@
       form.prepend(first);
     }
     first.hidden = !after;
-    first.textContent = 'קודם בוא ניצור לך שחקן 🙂';
+    first.textContent = 'קודם בואו ניצור לכם שחקן 🙂';
     if (after) screen.querySelector('.play-now').textContent = 'המשך להזמנה';
     show('me');
     screen.querySelector('.scroll').scrollTop = 0;

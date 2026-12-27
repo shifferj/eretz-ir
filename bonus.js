@@ -278,7 +278,7 @@
   }
 
   function showOffer(kind, letter, done) {
-    box.innerHTML = `<div class="card"><button type="button" class="never" aria-label="בלי שאלות בונוס בכלל">✕</button><p class="gift">🎁</p><h2>שאלת בונוס?</h2><p>אפשר להרוויח עד ${mostOf(kind)} נקודות. בלי אף תשובה: ${-window.SCORING_CONFIG.bonusMiss} פחות.</p><p class="many">כותבים כמה שיותר מילים: כל מילה נכונה מוסיפה נקודות.</p>
+    box.innerHTML = `<div class="card"><button type="button" class="never" aria-label="בלי שאלות בונוס בכלל">✕</button><p class="gift">🎁</p><h2>שאלת בונוס?</h2><p>אפשר להרוויח עד ${mostOf(kind)} נקודות. שימו לב: בלי אף תשובה נכונה יורדות ${-window.SCORING_CONFIG.bonusMiss} נקודות.</p><p class="many">כותבים כמה שיותר מילים: כל מילה נכונה מוסיפה נקודות.</p>
       <div class="row"><button type="button" class="yes">כן, תביא!</button><button type="button" class="no">לא, לתוצאות</button></div></div>`;
     box.querySelector('.no').addEventListener('click', () => close(done));
     box.querySelector('.yes').addEventListener('click', () => ask(kind, letter, done));
@@ -286,7 +286,7 @@
   }
 
   function confirmOff(kind, letter, done) {
-    box.innerHTML = `<div class="card"><h2>בטוח שלא תרצה שאלות בונוס בכלל?</h2><p>אפשר להחזיר אותן בדף השחקן שלי.</p>
+    box.innerHTML = `<div class="card"><h2>בטוחים שלא תרצו שאלות בונוס בכלל?</h2><p>אפשר להחזיר אותן בדף השחקן שלי.</p>
       <div class="row"><button type="button" class="off">כן, בלי בונוס</button><button type="button" class="keep">לא, להשאיר</button></div></div>`;
     box.querySelector('.off').addEventListener('click', () => {
       setOff(true);
@@ -315,8 +315,8 @@
     box.innerHTML = `<div class="card ask"><div class="top"><h2>${kind.icon} ${kind.ask(letter)}</h2><p class="clock">${left}</p></div>
       <p class="help">${many ? helpOf(kind) : kind.help}</p>
       <form><input type="text" maxlength="70" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="${many ? 'enter' : 'send'}" value="${letter}">
-      <button type="submit">${many ? 'הוסף' : 'שלח'}</button></form>
-      ${many ? '<p class="msg" role="status"></p><ul class="words" aria-label="המילים שלך"></ul><button type="button" class="finish">סיימתי</button>' : ''}</div>`;
+      <button type="submit">${many ? 'הוסיפו' : 'שלחו'}</button></form>
+      ${many ? '<p class="msg" role="status"></p><ul class="words" aria-label="המילים שלכם"></ul><button type="button" class="finish">סיימתי</button>' : ''}</div>`;
     const input = box.querySelector('input');
     const clock = box.querySelector('.clock');
     const words = []; // the words of a category kind, in the order they were added
@@ -330,9 +330,9 @@
       if (!key.startsWith(S.norm(letter))) return `לא מתחילה ב־${letter}`;
       const broken = rule(index[kind.name], text, key, letter);
       if (broken) return broken;
-      if (words.some((w) => S.clean(w) === key)) return 'כבר הוספת את זה';
+      if (words.some((w) => S.clean(w) === key)) return 'כבר הוספתם את זה';
       const used = [...document.querySelectorAll('#round .answers input')].map((el) => S.clean(el.value)).filter((k) => k.length > 1);
-      if (used.includes(key)) return 'כבר כתבת את זה בסיבוב';
+      if (used.includes(key)) return 'כבר כתבתם את זה בסיבוב';
       return '';
     };
     const drawWords = () => {

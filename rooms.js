@@ -319,7 +319,7 @@
     if (!room.host && data.out?.includes(room.id)) {
       room.closed = true;
       room.keepRecord = true; // the "out" mark stays in the room: a reload of this phone says the same, and nothing here writes over the host's game
-      invitationOver('המשחק התחיל בלעדיך', true);
+      invitationOver('המשחק התחיל בלעדיכם', true);
       return;
     }
     const players = Object.entries(data.players || {}).sort((a, b) => a[1].at - b[1].at);
@@ -332,9 +332,9 @@
     const mine = data.players?.[room.id];
     lobby.querySelector('.code').textContent = room.code.split('').join(' ');
     list.innerHTML = players.map(([id, p]) =>
-      `<li class="${id === room.id ? 'me' : ''}">${face(p)}<span>${safe(p.name)}${id === room.id ? ' (אתה)' : ''}</span>${id === data.host ? '<em>👑 מארח</em>' : ''}${
+      `<li class="${id === room.id ? 'me' : ''}">${face(p)}<span>${safe(p.name)}${id === room.id ? ' (אני)' : ''}</span>${id === data.host ? '<em>👑 מארח</em>' : ''}${
         id === data.host || p.ready === true ? '<b class="tag ok" aria-label="מוכן">✓</b>' : '<b class="tag soon">עוד רגע...</b>'}${
-        id === room.id && data.state !== 'started' ? `<button class="pickme" type="button">${p.avatar === SHADOW ? 'בחר דמות' : 'החלף'}</button>` : ''}</li>`).join('')
+        id === room.id && data.state !== 'started' ? `<button class="pickme" type="button">${p.avatar === SHADOW ? 'בחרו דמות' : 'החליפו'}</button>` : ''}</li>`).join('')
       + (players.length < MAX ? `<li class="empty"><span class="avatar md"></span><span>מחכים לחבר… (עד ${MAX} שחקנים)</span></li>` : '');
     if (data.notNow?.length && data.state === 'lobby') {
       list.insertAdjacentHTML('beforeend', data.notNow.map((name) => `<li class="notnow"><span>${safe(name)}: לא עכשיו</span></li>`).join(''));
@@ -364,7 +364,7 @@
       ? 'יוצאים לדרך! 🎡'
       : room.host
         ? (players.length < 2
-          ? 'שלח את הקישור לחברים. אפשר להתחיל משני שחקנים.'
+          ? 'שלחו את הקישור לחברים. אפשר להתחיל משני שחקנים.'
           : missing.length
             ? (waited && readyCount < 2 ? `מחכים ל${names}… צריך לפחות שני שחקנים מוכנים כדי להתחיל` : `מחכים ל${names}…`)
             : `${players.length} שחקנים מוכנים. אפשר להתחיל!`)
@@ -412,7 +412,7 @@
       return code;
     } catch (error) {
       console.log('room', error);
-      note.textContent = 'לא הצלחנו לפתוח חדר. בדוק שיש אינטרנט ונסה שוב.';
+      note.textContent = 'לא הצלחנו לפתוח חדר. בדקו שיש אינטרנט ונסו שוב.';
     }
   }
 
@@ -421,9 +421,9 @@
   const needName = () => !profile().name;
   function takeName() {
     if (!needName()) return true;
-    const checked = window.Profile?.checkName?.(nameRow.querySelector('input').value) || { ok: false, why: 'כתוב שם' };
+    const checked = window.Profile?.checkName?.(nameRow.querySelector('input').value) || { ok: false, why: 'כתבו שם' };
     if (!checked.ok) {
-      note.textContent = checked.why === 'כתוב שם' ? 'כתוב איך יקראו לך' : checked.why;
+      note.textContent = checked.why === 'כתבו שם' ? 'כתבו איך יקראו לכם' : checked.why;
       nameRow.querySelector('input').focus();
       return false;
     }
@@ -455,7 +455,7 @@
       }
     } catch (error) {
       console.log('room', error);
-      note.textContent = 'לא הצלחנו להיכנס. בדוק שיש אינטרנט ונסה שוב.';
+      note.textContent = 'לא הצלחנו להיכנס. בדקו שיש אינטרנט ונסו שוב.';
     }
   }
 
@@ -509,7 +509,7 @@
     const invited = Boolean(code && !room && needName());
     screen.classList.toggle('invited', invited);
     heading.textContent = invited ? 'הוזמנת לשחק ארץ עיר!' : 'משחק עם חברים';
-    joinButton.textContent = invited ? 'יאללה, נכנסים!' : 'היכנס';
+    joinButton.textContent = invited ? 'יאללה, נכנסים!' : 'היכנסו';
     show('room');
     if (code && !room && !needName()) joinRoom(code);
     else if (invited) {
@@ -518,7 +518,7 @@
         const why = whyClosed(data, await store.id());
         if (why && screen.classList.contains('invited')) { linkOver(why); return; } // before asking for a name
         const host = data?.players?.[data.host]?.name;
-        if (host && screen.classList.contains('invited')) heading.textContent = `${host} מזמין אותך לשחק איתו ארץ עיר!`;
+        if (host && screen.classList.contains('invited')) heading.textContent = `${host} מזמין אתכם לשחק איתו ארץ עיר!`;
       }).catch(() => {});
     }
   }

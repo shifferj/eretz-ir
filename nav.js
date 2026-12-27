@@ -76,7 +76,7 @@
       const lobby = id === 'room';
       open({
         title: 'לצאת מהחדר?',
-        text: mine.host ? 'אם תצא, החדר ייסגר לכולם' : lobby ? 'תוכל להיכנס שוב עם הקישור' : 'החברים ימשיכו לשחק בלעדיך',
+        text: mine.host ? 'אם תצאו, החדר ייסגר לכולם' : lobby ? 'תוכלו להיכנס שוב עם הקישור' : 'החברים ימשיכו לשחק בלעדיכם',
         buttons: [{ text: lobby ? 'להישאר בחדר' : 'להמשיך לשחק', kind: 'stay' }, { text: 'לצאת מהחדר', kind: 'stop', run: leaveRoom }],
       });
       return;

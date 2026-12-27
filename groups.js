@@ -53,7 +53,7 @@
     const list = mine();
     myList.innerHTML = `${list.length ? '<p class="label">הקבוצות שלי</p>' : ''}${list.map((g) =>
       `<button class="groupbtn" type="button" data-id="${g.id}">👥 ${R.safe(g.name)}</button>`).join('')}
-      <button class="newgroup" type="button">＋ צור קבוצה קבועה</button>`;
+      <button class="newgroup" type="button">＋ צרו קבוצה קבועה</button>`;
   }
   myList?.addEventListener('click', (event) => {
     const tap = event.target.closest('button');
@@ -81,7 +81,7 @@
       openGroup(id);
     } catch (error) {
       console.log('group', error);
-      roomNote.textContent = 'לא הצלחנו ליצור קבוצה. בדוק שיש אינטרנט ונסה שוב.';
+      roomNote.textContent = 'לא הצלחנו ליצרו קבוצה. בדקו שיש אינטרנט ונסו שוב.';
     }
   }
 
@@ -99,7 +99,7 @@
     try {
       myId = await R.store.id();
     } catch {
-      status.textContent = 'אין חיבור לאינטרנט. נסה שוב.';
+      status.textContent = 'אין חיבור לאינטרנט. נסו שוב.';
       return;
     }
     group = { id, data: null, stop: () => {} };
@@ -124,7 +124,7 @@
     if (member) remember(id, data.name);
     const list = Object.entries(data.members || {}).sort((a, b) => a[1].at - b[1].at);
     members.innerHTML = list.map(([uid, p]) =>
-      `<li class="${uid === myId ? 'me' : ''}">${R.face(p)}<span>${R.safe(p.name)}${uid === myId ? ' (אתה)' : ''}</span>${
+      `<li class="${uid === myId ? 'me' : ''}">${R.face(p)}<span>${R.safe(p.name)}${uid === myId ? ' (אני)' : ''}</span>${
         uid === data.admin ? '<em>⭐ מנהל</em>' : admin ? `<button class="out" type="button" data-uid="${R.safe(uid)}" aria-label="הוצא את ${R.safe(p.name)}">✕</button>` : ''}</li>`).join('');
     adminBox.hidden = !admin;
     joinBox.hidden = member;
@@ -141,13 +141,13 @@
     if (check !== roomCheck) return;
     enterBtn.hidden = !(open && member && !admin);
     startBtn.hidden = !admin;
-    startBtn.textContent = open ? 'חזרה לחדר הפתוח' : 'פתח משחק לקבוצה';
+    startBtn.textContent = open ? 'חזרה לחדר הפתוח' : 'פתחו משחק לקבוצה';
     const boss = data.members?.[data.admin]?.name || 'המנהל';
     status.textContent = !member
-      ? `${boss} מזמין אותך להצטרף לקבוצה`
+      ? `${boss} מזמין אתכם להצטרף לקבוצה`
       : open
         ? (admin ? 'החדר פתוח. החברים יכולים להיכנס מהקישור של הקבוצה.' : `${boss} פתח משחק! 🎉`)
-        : (admin ? 'שלח לחברים את הקישור פעם אחת. בכל פעם שתפתח משחק, הם ייכנסו מאותו קישור.' : `אין משחק פתוח עכשיו. כש${boss} יפתח, תוכל להיכנס מכאן.`);
+        : (admin ? 'שלחו לחברים את הקישור פעם אחת. בכל פעם שתפתחו משחק, הם ייכנסו מאותו קישור.' : `אין משחק פתוח עכשיו. כש${boss} יפתח, תוכלו להיכנס מכאן.`);
   }
 
   // join the group (by its link)
@@ -157,7 +157,7 @@
     if (!R.profile().name) {
       const checked = window.Profile.checkName(joinBox.querySelector('.myname input').value);
       if (!checked.ok) {
-        note.textContent = checked.why === 'כתוב שם' ? 'כתוב איך יקראו לך' : checked.why;
+        note.textContent = checked.why === 'כתבו שם' ? 'כתבו איך יקראו לכם' : checked.why;
         return;
       }
       window.Profile.setName(checked.name);
@@ -166,7 +166,7 @@
       await R.store.dbPut(`groups/${group.id}/members/${myId}`, meAsMember());
       note.textContent = '';
     } catch {
-      note.textContent = 'לא הצלחנו להצטרף. נסה שוב.';
+      note.textContent = 'לא הצלחנו להצטרף. נסו שוב.';
     }
   });
 

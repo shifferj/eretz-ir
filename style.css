@@ -1211,6 +1211,10 @@ body:has(#open:not([hidden])) #soundBtn { top: 38px; }
 #results .total .match { display: block; color: #A3A5B2; font: 500 clamp(13px, 4.5vw, 18px)/clamp(26px, 8.9vw, 36px) Rubik, Arial, sans-serif; letter-spacing: 0; white-space: nowrap; }
 #results .total .match:empty { display: none; }
 #results .total:has(.match:empty) { gap: 34px; }
+/* the end of a match: the last round, on its own line under the big numbers */
+#results .head .total { flex-wrap: wrap; row-gap: 2px; }
+#results .total .lastround { flex: 0 0 100%; text-align: center; color: #A3A5B2; font: 500 14px/1.3 Rubik, Arial, sans-serif; }
+#results .total .lastround:empty { display: none; }
 #results .head .delta { grid-column: 1; grid-row: 2; font-size: 14px; }
 #results .head .face, #results .head.small .face { grid-column: 2; grid-row: 1 / 4; order: 0; width: 100px; height: 100px; justify-self: start; align-self: start; }
 #results .head .face img, #results .head .face video { border-radius: 20px; }

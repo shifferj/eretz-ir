@@ -136,7 +136,7 @@
     document.querySelector('.sharebox')?.remove();
     const box = document.createElement('div');
     box.className = 'sharebox darebox';
-    box.innerHTML = `<div class="share-card" role="dialog" aria-modal="true" aria-label="אתגר חבר">
+    box.innerHTML = `<div class="share-card" role="dialog" aria-modal="true" aria-label="אתגרו חבר">
       <button class="share-close" type="button" aria-label="סגירה">✕</button>
       <h2>מה לכתוב לחבר?</h2>
       <textarea class="dare-note" rows="2" maxlength="${NOTE_MAX}" aria-label="כמה מילים לחבר"></textarea>

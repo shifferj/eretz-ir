@@ -160,7 +160,12 @@
     // a bonus taken and not answered costs like a wrong answer
     if (!key && window.Bonus?.isBonus(category)) return { mark: '✗', points: window.Bonus.MISS, why: 'בונוס בלי תשובה' };
     if (!key) return { mark: '✗', points: 0, fail: 'empty', why: 'לא מולא' };
-    if (!key.startsWith(norm(letter))) return { mark: '✗', points: 0, fail: 'wrong', why: `לא מתחילה ב־${letter}` };
+    if (!key.startsWith(norm(letter))) {
+      // a place is checked on its name, without הר, נהר and the like: the player who sees his letter first is told why
+      const dropped = window.CATEGORIES[category] === 'מקום בטבע' && clean(word).startsWith(norm(letter)) && placeName(word) !== word.trim();
+      const why = dropped ? `האות נבדקת לפי השם, בלי המילה "${word.trim().split(/\s+/)[0]}"` : `לא מתחילה ב־${letter}`;
+      return { mark: '✗', points: 0, fail: 'wrong', why };
+    }
     // a bonus question: its own rule first; most kinds have no list, so the AI decides
     if (window.Bonus?.isBonus(category)) {
       // a word on the bonus's own list scores at once: 15 (10 with a spelling mistake). The corrected word is on the list, so it meets the rule
@@ -203,7 +208,9 @@
     }
     let fixed = '';
     let spell = false; // a spelling mistake that costs points: a letter that sounds alike
-    if (!tier) {
+    // a word the game knows in another category is that word, not a spelling slip: פרגוואי is not the city פרוג'ה
+    const known = !tier && window.CATEGORIES.some((_, other) => other !== category && window.WORDS[letter]?.[other] && shelf(letter, other).has(key));
+    if (!tier && !known) {
       const meant = slip(key, map, name);
       // a wrong letter is the player's mistake: ask first, and it costs a point
       if (meant?.typo) return { mark: '?', points: 0, why: 'טעות כתיב?', unknown: false, suggest: meant.word };
@@ -214,7 +221,7 @@
         spell = Boolean(meant.sound);
       }
     }
-    if (!tier) return { mark: '?', points: 0, why: 'לא במאגר', unknown: true, suggest: closest(key, letter, category) };
+    if (!tier) return { mark: '?', points: 0, why: 'לא במאגר', unknown: true, suggest: known ? null : closest(key, letter, category) };
     return { mark: tier === 3 ? '⭐' : '✓', points: spell ? C.spell(POINTS[tier]) : POINTS[tier], why: spell ? `${TIER_NAMES[tier]}, שגיאת כתיב` : TIER_NAMES[tier], fixed, same, spell };
   }
 
@@ -731,10 +738,7 @@
     const add = (values) => Math.max(0, values.reduce((sum, points) => sum + points, 0));
     const mine = add(rows.map(worth));
     const his = add(rows.map((row) => row.his.points));
-    total.querySelector('.me').textContent = mine;
-    total.querySelector('.him').textContent = his;
     const rival = window.Rivals.current();
-    total.setAttribute('aria-label', `אתם ${mine}, ${rival.name} ${his}`);
     scores = { mine, his };
 
     const before = window.Match.total();
@@ -742,6 +746,10 @@
     const round = window.Match.round();
     const last = round === window.Match.rounds;
     const [a, b] = last ? [sum.mine, sum.his] : [mine, his];
+    // the big numbers say who is ahead where it matters: the round, and at the end the whole match (Guy, 27.12.2026)
+    total.querySelector('.me').textContent = last ? sum.mine : mine;
+    total.querySelector('.him').textContent = last ? sum.his : his;
+    total.setAttribute('aria-label', `אתם ${a}, ${rival.name} ${b}`);
     // the rival follows the score, also when an objection turns it over (mood.js)
     const { won, lost, even } = rival.verdict;
     verdict.textContent = !last ? '' : a > b ? won : a < b ? lost : even;
@@ -759,8 +767,10 @@
     }
     // the sum of the match, from the second round on
     const matchLine = screen.querySelector('.match');
-    matchLine.textContent = round === 1 ? '' : `(${sum.mine} : ${sum.his})`; // between the two scores of the round, yours on the right
-    matchLine.setAttribute('aria-label', round === 1 ? '' : `בסך הכול: אתם ${sum.mine}, ${rival.name} ${sum.his}`);
+    const between = round === 1 || last; // at the end the sum is the big numbers themselves
+    matchLine.textContent = between ? '' : `(${sum.mine} : ${sum.his})`; // between the two scores of the round, yours on the right
+    matchLine.setAttribute('aria-label', between ? '' : `בסך הכול: אתם ${sum.mine}, ${rival.name} ${sum.his}`);
+    total.querySelector('.lastround').textContent = last && round > 1 ? `בסיבוב האחרון: ${mine} מול ${his}` : '';
     screen.querySelector('.final').hidden = !last; // the white card comes only at the end of the match
     screen.querySelector('.tip').textContent = last ? ''
       : rows.some((row) => !row.mine.word) ? `טיפ: שורה ריקה עולה ${-penaltyOf('empty')} נקודות.`
@@ -1057,7 +1067,7 @@
     try { localStorage.setItem('eretz-ir-rated', face); } catch {}
     const rate = screen.querySelector('.rate');
     rate.querySelector('.rate-btns').hidden = true;
-    rate.querySelector('.rate-q').textContent = `${face} תודה! רוצה להוסיף משהו? רעיון, משהו שנתקע…`;
+    rate.querySelector('.rate-q').textContent = `${face} תודה! רוצים להוסיף משהו? רעיון, משהו שנתקע…`;
     const feedback = screen.querySelector('.feedback');
     rate.after(feedback);
     feedback.hidden = false;
@@ -1129,7 +1139,7 @@
       <h2>שתפו עם חבר</h2>
       <button class="share-wa" type="button">וואטסאפ</button>
       <button class="share-fb" type="button">פייסבוק</button>
-      <button class="share-copy" type="button">העתק קישור</button>
+      <button class="share-copy" type="button">העתיקו קישור</button>
       <p class="share-msg" role="status"></p></div>`;
     const card = box.querySelector('.share-card');
     const msg = box.querySelector('.share-msg');
