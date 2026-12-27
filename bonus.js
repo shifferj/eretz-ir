@@ -163,7 +163,26 @@
     'ש': ['', 'שלמה סיקסט,שקם,שוקובו', ''],
     'ת': ['תפוזינה', 'תמנון,תדהר,תעשייה אווירית', ''],
   };
-  for (const [own, more] of [[FEELINGS, MORE_FEELINGS], [FEELINGS, GUY_FEELINGS], [BRANDS, MORE_BRANDS]]) {
+  // doubtful feelings Guy approved (27.12.2026): items 75-104 in design/words-doubts.html
+  const GUY_APPROVED = {
+    'ב': ['', 'ביקורתיות,ביטול עצמי,בערה פנימית', ''],
+    'ה': ['', 'התנשאות,הכחשה', ''],
+    'ח': ['', 'חמדנות', ''],
+    'ט': ['', 'טוב לב', ''],
+    'י': ['', 'יהירות,יציבות', ''],
+    'כ': ['', 'כפיות טובה,כישלון,כניעה', ''],
+    'ל': ['', 'לבביות', ''],
+    'ע': ['', 'ענווה,עמימות', ''],
+    'צ': ['', 'צדקנות,צניעות,צורך', ''],
+    'ק': ['', 'קנאות,קשיחות,קושי,קלות', ''],
+    'ר': ['', 'רצינות', ''],
+    'א': ['', 'אובדן,אמונה', ''],
+    'ז': ['', 'זרימה', ''],
+    'מ': ['', 'מנוחה', ''],
+    'נ': ['', 'נטישה,נקמה', ''],
+    'פ': ['', 'פינוק', ''],
+  };
+  for (const [own, more] of [[FEELINGS, MORE_FEELINGS], [FEELINGS, GUY_FEELINGS], [FEELINGS, GUY_APPROVED], [BRANDS, MORE_BRANDS]]) {
     for (const [letter, tiers] of Object.entries(more)) {
       const lists = (own[letter] ??= ['', '', '']);
       const have = new Set(lists.join(',').split(','));
