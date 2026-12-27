@@ -388,7 +388,7 @@
 
   // Danit the conspiracist (characters/danit/danit-character.html): everything is a plot, the clock, the judge, the player.
   // Opens after the monk and is the hardest: she starts at once, knows the rarest words and stops the round early.
-  // Her funny weak spot: in every round she refuses one row ("that is exactly what they want me to write").
+  // Her funny weak spot: in the first round she refuses one row ("that is exactly what they want me to write").
   const DANIT = {
     id: 'danit',
     sounds: { win: null, lose: null, even: null }, // no sounds yet
@@ -424,9 +424,9 @@
       },
     },
     stopLine: 'דנית עצרה! נשארו 10 שניות. ככה הם רוצים שתחשבו 🛸',
-    plan({ picked, seconds, say, fill, stop }) {
-      // all rows but one; the first word after 3 to 4 seconds, the last by half of the round
-      const answers = Math.max(1, picked.length - 1);
+    plan({ picked, seconds, round, say, fill, stop }) {
+      // in the first round all rows but one, later the whole table; the first word after 3 to 4 seconds, the last by half of the round
+      const answers = round === 1 ? Math.max(1, picked.length - 1) : picked.length;
       const end = Math.max(10, Math.min(seconds * 0.5, seconds - 12));
       const first = Math.min(between(3, 4), end);
       const gap = Math.max(1.5, (end - first) / Math.max(1, answers - 1));
@@ -444,13 +444,13 @@
         'היונה בחלון שלכם? מצלמה. תנופפו לה.', 'שום דבר הוא לא כמו שהוא נראה. גם האות הזאת.']))]);
       return plan.sort((a, b) => a[0] - b[0]);
     },
-    // she did her research: 10% easy, 35% regular, 55% rare, and she never writes a word that is wrong
+    // she did her research: 5% easy, 30% regular, 65% rare, and she never writes a word that is wrong
     word(letter, category, { tiers, judge }) {
       const all = tiers(letter, category);
       const easy = (window.EASY?.[letter]?.[category] ?? '').split(',').filter(Boolean);
       const shelves = [easy.length ? easy : all[0], all[1], all[2]].map((list) => (list || []).filter(Boolean));
       const roll = Math.random();
-      const wanted = roll < 0.1 ? 0 : roll < 0.45 ? 1 : 2;
+      const wanted = roll < 0.05 ? 0 : roll < 0.35 ? 1 : 2;
       const order = [wanted, ...[2, 1, 0].filter((i) => i !== wanted)];
       for (const shelf of order) {
         const good = shelves[shelf].filter((word) => judge(word, letter, category).points > 0);
