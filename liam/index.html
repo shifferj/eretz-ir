@@ -14,12 +14,15 @@
 @font-face{font-family:Rubik;font-weight:700;src:url(../fonts/rubik-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
 *{box-sizing:border-box;margin:0}
 body{font-family:Rubik,sans-serif;font-weight:700;background:#fff;color:#141414;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px}
-video{width:min(100%,420px);aspect-ratio:9/16;max-height:calc(100vh - 224px);max-height:calc(100dvh - 224px);background:#fff;display:block}
+.intro{text-align:center;font-size:19px;line-height:1.4}
+.intro b{color:#B07A0C;font-size:22px}
+video{width:min(100%,420px);aspect-ratio:9/16;max-height:calc(100vh - 318px);max-height:calc(100dvh - 318px);background:#fff;display:block}
 a,button{font:inherit;font-size:20px;display:block;width:min(100%,340px);padding:13px;border-radius:999px;border:2px solid #141414;background:#fff;color:#141414;text-align:center;text-decoration:none;cursor:pointer}
 .play{background:#D9961A;border-color:#D9961A;font-size:23px}
 </style>
 </head>
 <body>
+<p class="intro">לפני שתשחקו מול השחקן הראשון שלנו,<br>הייתי שמח אם תכירו אותו...<br><b>ליאם, אתה שם? זה מתחיל!</b></p>
 <video src="liam-song.mp4" poster="poster.jpg" controls playsinline preload="metadata"></video>
 <a class="play" href="https://eretzir.app/">בוא לשחק מולי ארץ עיר!</a>
 <button id="send" type="button">לשלוח לחברים</button>
