@@ -1070,8 +1070,17 @@
   const canSendVideo = () => {
     try { return Boolean(navigator.canShare?.({ files: [new File([''], 'eretz-ir.mp4', { type: 'video/mp4' })] })); } catch { return false; }
   };
+  // A match won: the button shows off instead, and sends the player's victory card (Guy, 27.12.2026)
+  const shareLabel = screen.querySelector('.sharegame span:last-child');
+  const shareHint = screen.querySelector('.dare-hint');
+  const plainLabel = shareLabel.textContent;
+  const plainHint = shareHint?.textContent;
   function fetchDare(lastRound) {
-    const src = lastRound && !window.RoomPlay?.active && canSendVideo() ? window.Rivals.current()?.dareVideo : '';
+    const rival = window.Rivals.current();
+    const boast = lastRound && !window.RoomPlay?.active && canSendVideo() && matchOutcome === 'won' && Boolean(rival?.victoryVideo);
+    shareLabel.textContent = boast ? 'להשוויץ בניצחון 🏆' : plainLabel;
+    if (shareHint) shareHint.textContent = boast ? 'שלחו לוואטסאפ או לפייסבוק, ונראה אם מישהו מצליח' : plainHint;
+    const src = lastRound && !window.RoomPlay?.active && canSendVideo() ? (boast ? rival.victoryVideo : rival?.dareVideo) : '';
     if (!src) { dareFile = null; return; }
     if (dareFile?.src === src) return;
     const mine = dareFile = { src, file: null };
@@ -1082,10 +1091,10 @@
   function sendDare() {
     if (!dareFile?.file) return false;
     const card = window.Rivals.current();
-    const text = window.Challenge.videoText(
-      { rival: card.name, she: Boolean(card.she), name: window.Profile?.me?.().name, outcome: matchSum ? matchOutcome : '' },
-      window.Challenge.url?.() || 'https://eretzir.app/?ref=vid',
-    );
+    const url = window.Challenge.url?.() || 'https://eretzir.app/?ref=vid';
+    const text = dareFile.src === card.victoryVideo
+      ? `ניצחתי את ${card.victoryName} במשחק ארץ עיר! נראה אתכם 😏 אפשר גם לשחק מולי\n${url}`
+      : window.Challenge.videoText({ rival: card.name, she: Boolean(card.she), name: window.Profile?.me?.().name, outcome: matchSum ? matchOutcome : '' }, url);
     navigator.share({ files: [dareFile.file], text }).catch(() => {});
     return true;
   }

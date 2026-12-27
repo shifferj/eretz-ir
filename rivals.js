@@ -9,6 +9,8 @@
 
   const LIAM = {
     id: 'liam',
+    victoryName: 'ליאם', // the card a winner shows off, sent by the share button (results.js)
+    victoryVideo: `characters/liam/unlock/liam-victory.mp4${V}`,
     // sounds/sfx: after the reveal, by who wins the round: win = he wins, lose = he loses, even = a tie. No file, no sound.
     sounds: { win: `sounds/sfx/liam-raspberry.mp3${V}`, lose: `sounds/sfx/liam-sigh.mp3${V}`, even: `sounds/sfx/liam-snore.mp3${V}` },
     name: 'ליאם',
@@ -91,6 +93,8 @@
   // Uzi, the angry dog (characters/dog/dog.md): barks like a wolf, shakes inside. Floor 2, smarter than Liam.
   const UZI = {
     id: 'uzi',
+    victoryName: 'עוזי', // the card a winner shows off, sent by the share button (results.js)
+    victoryVideo: `characters/dog/unlock/uzi-victory.mp4${V}`,
     // sounds/sfx: after the reveal, by who wins the round: win = he wins, lose = he loses, even = a tie. No file, no sound.
     sounds: { win: `sounds/sfx/uzi-bark.mp3${V}`, lose: `sounds/sfx/uzi-growl.mp3${V}`, even: null },
     name: 'עוזי',
@@ -194,6 +198,8 @@
   // slower and sighing, but precise, fills almost the whole table, knows rare words and never gets confused.
   const SHEEP = {
     id: 'sheep',
+    victoryName: 'הכבשה', // the card a winner shows off, sent by the share button (results.js)
+    victoryVideo: `characters/sheep/unlock/sheep-victory.mp4${V}`,
     // sounds/sfx: after the reveal, by who wins the round: win = he wins, lose = he loses, even = a tie. No file, no sound.
     sounds: { win: `sounds/sfx/sheep-maa.mp3${V}`, lose: `sounds/sfx/sheep-nose.mp3${V}`, even: `sounds/sfx/sheep-meh.mp3${V}` },
     name: 'כבשת הרש',
@@ -299,6 +305,8 @@
   // fills the whole table, starts at once, knows more rare words, never writes a wrong word, and stops the round early.
   const NAZIR = {
     id: 'nazir',
+    victoryName: 'הנזיר', // the card a winner shows off, sent by the share button (results.js)
+    victoryVideo: `characters/nazir/unlock/nazir-victory.mp4${V}`,
     // a gong when he wins, an "om" when he loses, a singing bowl for a tie
     sounds: { win: `sounds/sfx/nazir-gong.mp3${V}`, lose: `sounds/sfx/nazir-om.mp3${V}`, even: `sounds/sfx/nazir-bowl.mp3${V}` },
     name: 'הנזיר',
@@ -393,6 +401,8 @@
   // Her funny weak spot: in the first round she refuses one row ("that is exactly what they want me to write").
   const DANIT = {
     id: 'danit',
+    victoryName: 'דנית', // the card a winner shows off, sent by the share button (results.js)
+    victoryVideo: `characters/danit/unlock/danit-victory.mp4${V}`,
     sounds: { win: null, lose: null, even: null }, // no sounds yet
     name: 'דנית',
     she: true,
