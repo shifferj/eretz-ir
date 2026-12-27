@@ -614,7 +614,7 @@
   const rivalButton = (card, label) =>
     `<span class="ico rival-${card.id}" aria-hidden="true"><img src="${card.media.win.still}" alt=""></span><span>${label}</span>`;
   // her song, full screen, once: when a rival with an unlockClip opens for the first time
-  function playSong(clip, done) {
+  function playSong(clip, done, skip = 'ישר למשחק ⏭') {
     const box = document.createElement('div');
     box.className = 'song';
     box.setAttribute('role', 'dialog');
@@ -625,7 +625,7 @@
       <button class="song-sound" type="button" hidden aria-label="השתקה">🔊</button>
       <div class="song-ui"><p class="song-say" hidden></p>
       <button class="song-play" type="button" hidden>▶ לשמוע את השיר</button>
-      <button class="song-skip" type="button">ישר למשחק ⏭</button></div>`;
+      <button class="song-skip" type="button">${skip}</button></div>`;
     const video = box.querySelector('video');
     const play = box.querySelector('.song-play');
     const sound = box.querySelector('.song-sound');

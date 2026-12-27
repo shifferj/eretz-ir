@@ -1042,6 +1042,9 @@ body[data-rival="danit"] .total .him::after { content: 'דנית'; }
 #me .rival-row.locked { cursor: default; opacity: .7; box-shadow: none; }
 #me .rival-row.locked .rplay { background: #2F2E38; font-size: 16px; }
 #me .rival-row.locked .avatar img { filter: grayscale(1) brightness(.7); }
+#me .rivals-list li { display: flex; align-items: stretch; gap: 8px; }
+#me .rclip { flex: none; width: 56px; border: 0; border-radius: 18px; background: #23222B; font-size: 24px; cursor: pointer; box-shadow: 0 4px 0 #0B0A10; }
+#me .rclip:active { transform: translateY(2px); box-shadow: 0 2px 0 #0B0A10; }
 #me .avatar.rival-liam { --c: #7B5CFF; }
 #me .avatar.rival-danit { --c: #FFC93C; }
 #me .avatar.rival-danit img { object-position: 50% 25%; }

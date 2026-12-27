@@ -277,8 +277,16 @@
     draw();
     screen.querySelector('.edit').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
+  const clipOf = (card) => card.unlockClip || card.replayClip;
   // a tap on a rival's row: a new match against him, straight to the letter wheel
   screen.querySelector('.card').addEventListener('click', (event) => {
+    // the clip of a rival the player has beaten, to watch again (Guy, 27.12.2026)
+    const watch = event.target.closest('.rclip');
+    if (watch) {
+      const beaten = window.Rivals.cards[watch.dataset.clip];
+      window.Results.playSong({ ...clipOf(beaten), say: '' }, () => watch.focus({ preventScroll: true }), 'סגירה ✕');
+      return;
+    }
     const row = event.target.closest('.rival-row');
     if (!row || row.disabled || !window.Rivals?.use(row.dataset.rival)) return;
     screen.querySelector('.play-now').click();
@@ -321,12 +329,13 @@
       const v = versus()[card.id] || { won: 0, lost: 0 };
       const open = window.Rivals.isOpen(card.id);
       const before = window.Rivals.cards[card.unlockAfter];
+      const clip = v.won > 0 && window.Results?.hasClip(clipOf(card));
       return `<li><button type="button" class="rival-row${open ? '' : ' locked'}" data-rival="${card.id}"${open ? '' : ' disabled'}
           aria-label="${open ? `לשחק מול ${card.name}. ניצחתם ${v.won}, ${card.name} ${window.Rivals.g(card, 'ניצח', 'ניצחה')} ${v.lost}` : `${card.name} ${window.Rivals.g(card, 'נעול', 'נעולה')}`}">
         <span class="avatar sm liam rival-${card.id}"><img src="${card.media.play.still}" alt=""></span>
         <span class="rname">${card.name}${open ? '' : `<small>${window.Rivals.g(card, 'נפתח', 'נפתחת')} אחרי ניצחון על ${before?.name || ''}</small>`}</span>
         ${open ? `<span class="rscore"><b class="w">${v.won}</b><i>:</i><b>${v.lost}</b></span><span class="rplay">▶</span>` : '<span class="rplay">🔒</span>'}
-      </button></li>`;
+      </button>${clip ? `<button type="button" class="rclip" data-clip="${card.id}" aria-label="לראות שוב את ${clipOf(card).label}">🎬</button>` : ''}</li>`;
     }).join('')}</ul><p class="versus-note">הניצחונות שלכם : שלו. לחיצה על יריב פותחת משחק חדש מולו.</p>`;
     // just climbed: a big line at the top, once
     const up = me.news?.up ? statusOf(me.news.up) : null;
