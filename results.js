@@ -613,7 +613,7 @@
   // her song, full screen, once: when a rival with an unlockClip opens for the first time
   function playSong(clip, done, skip = 'ישר למשחק ⏭') {
     const box = document.createElement('div');
-    box.className = 'song';
+    box.className = clip.whole ? 'song whole' : 'song';
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-label', clip.label || 'השיר');
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;

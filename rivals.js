@@ -3,14 +3,17 @@
 // what he says, and his "brain" (how fast he writes, how much he fills, which words he knows).
 // round.js, results.js, match.js and mood.js read the card of the rival in play; none of them names a rival.
 (() => {
-  const V = '?v=91';
+  const V = '?v=92';
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const between = (low, high) => low + Math.random() * (high - low);
 
   const LIAM = {
     id: 'liam',
-    // Liam opens the game, so he has no unlockClip; his song can be watched once he was beaten (profile.js)
-    replayClip: { label: 'השיר של ליאם', video: `liam/liam-song.mp4${V}`, poster: `liam/poster.jpg${V}` },
+    // Liam opens the game, so he has no unlockClip: his song plays once before the first match against him (match.js),
+    // and can be watched again once he was beaten (profile.js)
+    songFirst: true,
+    // whole: his captions reach the edge of the picture, so it is never cropped (style.css)
+    replayClip: { whole: true, label: 'השיר של ליאם', video: `liam/liam-song.mp4${V}`, poster: `liam/poster.jpg${V}` },
     victoryName: 'ליאם', // the card a winner shows off, sent by the share button (results.js)
     victoryVideo: `characters/liam/unlock/liam-victory.mp4${V}`,
     // sounds/sfx: after the reveal, by who wins the round: win = he wins, lose = he loses, even = a tie. No file, no sound.

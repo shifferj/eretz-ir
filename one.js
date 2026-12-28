@@ -25,7 +25,9 @@
       <p class="answer" role="status"></p>
       <button class="big check" type="submit">בדקו אותי</button>
     </form>
-    <button class="big whole" type="button" hidden>לסיבוב שלם</button>`;
+    <p class="meet" hidden><img src="" alt="ליאם" width="96" height="96"><b>יפה. עכשיו בואו נראה אתכם מולי!</b></p>
+    <button class="big whole" type="button" hidden>לסיבוב שלם</button>
+    <a class="tune" href="liam/" hidden>קודם תכירו את ליאם 🎤</a>`;
   screen.querySelector('ul').append(...rows.map(([name, word]) => {
     const row = document.createElement('li');
     row.innerHTML = '<span></span><b></b>';
@@ -41,6 +43,14 @@
   const answer = screen.querySelector('.answer');
   const check = screen.querySelector('.check');
   const whole = screen.querySelector('.whole');
+  // whoever plays against Liam (every new player) meets him here, with his song if they like (Guy, 28.12.2026).
+  // A player who already reached another rival gets only the plain button
+  const rival = window.Rivals.current();
+  const liam = rival.id === 'liam';
+  if (liam) {
+    screen.querySelector('.meet img').src = rival.media.win.still;
+    whole.textContent = 'לסיבוב שלם מול ליאם';
+  }
   input.value = letter; // already written, as in the game
 
   const say = (text, good) => {
@@ -54,6 +64,8 @@
     screen.classList.add('solved');
     check.hidden = true;
     whole.hidden = false;
+    screen.querySelector('.meet').hidden = !liam;
+    screen.querySelector('.tune').hidden = !liam;
   }
 
   let busy = false;

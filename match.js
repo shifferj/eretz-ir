@@ -115,12 +115,30 @@
 
   screen.querySelector('.big').addEventListener('click', toWheel);
 
+  // which songs were already heard before a match. In private mode nothing is kept: remembered until the page closes.
+  // The song's own page (liam/index.html) writes the same key
+  const songs = new Set();
+  const heardSong = (id) => {
+    try { return songs.has(id) || localStorage.getItem(`eretz-ir-song-${id}`) === '1'; } catch { return songs.has(id); }
+  };
+  const keepSong = (id) => {
+    songs.add(id);
+    try { localStorage.setItem(`eretz-ir-song-${id}`, '1'); } catch {}
+  };
+
   window.Match = {
     toWheel,
     round: () => round,
     rounds: ROUNDS,
     total: () => total,
     start() {
+      // the first match against Liam opens with his song, once, as every rival's does (Guy, 28.12.2026).
+      // Not on a friend's challenge: that one goes straight to the wheel
+      const rival = window.Rivals.current();
+      if (rival.songFirst && !window.DEV && window.Results?.hasClip(rival.replayClip) && !window.Challenge?.round?.(1) && !heardSong(rival.id)) {
+        window.Results.playSong(rival.replayClip, () => { keepSong(rival.id); this.start(); });
+        return;
+      }
       ended = false;
       drop();
       round = 1;

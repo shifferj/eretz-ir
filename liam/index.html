@@ -27,6 +27,8 @@ a,button{font:inherit;font-size:20px;display:block;width:min(100%,340px);padding
 <a class="play" href="https://eretzir.app/">בוא לשחק מולי ארץ עיר!</a>
 <button id="send" type="button">לשלוח לחברים</button>
 <script>
+// heard here: the game does not open with it again (match.js)
+document.querySelector('video').addEventListener('play', () => { try { localStorage.setItem('eretz-ir-song-liam', '1'); } catch (_) {} });
 document.getElementById('send').onclick = async e => {
   const data = { text: 'אוף, אין לי כוח! 🎤', url: 'https://eretzir.app/liam/' };
   if (navigator.share) { try { await navigator.share(data); } catch (_) {} return; }
