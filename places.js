@@ -73,6 +73,8 @@
   const listed = (word) => lists[word[0]]?.some((tier) => tier.includes(word));
   MORE.forEach((text, i) => text.split(',').filter(Boolean).forEach((word) => { if (!listed(word)) (lists[word[0]] ??= [[], [], []])[i % 3].push(word); }));
   cats.push(NAME);
+  // taken out of the game (Guy, 28.12.2026): a third of the answers were turned down. The words and the number stay, for old rooms and links
+  (window.RETIRED ??= new Set()).add(cats.length - 1);
   const at = cats.length - 1;
   for (const letter of Object.keys(window.WORDS)) {
     const own = (lists[letter] ?? [[], [], []]).map((words) => words.join(','));

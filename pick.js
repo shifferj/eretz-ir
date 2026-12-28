@@ -23,12 +23,15 @@
   let chosen = [0, 1, 2, 3, 4];
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
-    if (Array.isArray(saved) && saved.length >= MIN && saved.length <= MAX && saved.every((i) => window.CATEGORIES[i])) chosen = saved;
+    if (Array.isArray(saved) && saved.length >= MIN && saved.length <= MAX && saved.every((i) => window.CATEGORIES[i])) {
+      const kept = saved.filter((i) => !window.RETIRED?.has(i)); // a saved choice may still hold a category that left
+      if (kept.length >= MIN) chosen = kept;
+    }
   } catch {
     // nothing saved: the five base categories
   }
 
-  chips.append(...window.CATEGORIES.map((name, i) => [name, i]).filter(([, i]) => !window.Bonus?.isBonus(i)).map(([name, i]) => {
+  chips.append(...window.CATEGORIES.map((name, i) => [name, i]).filter(([, i]) => !window.Bonus?.isBonus(i) && !window.RETIRED?.has(i)).map(([name, i]) => {
     const label = document.createElement('label');
     label.innerHTML = `<input type="checkbox" value="${i}"><span>${name}</span>`;
     label.firstChild.checked = chosen.includes(i);

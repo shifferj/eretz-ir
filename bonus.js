@@ -217,7 +217,7 @@
   const multi = (category) => MULTI.includes(kindOf(category)?.name);
   const kindOf = (category) => KINDS.find((k) => index[k.name] === category);
   // the categories a normal round may use
-  const playable = () => cats.map((_, i) => i).filter((i) => !isBonus(i));
+  const playable = () => cats.map((_, i) => i).filter((i) => !isBonus(i) && !window.RETIRED?.has(i));
 
   // the rules a bonus answer must meet before anyone checks the words; key is the cleaned word (no spaces, final letters made plain)
   function rule(category, word, key, letter) {

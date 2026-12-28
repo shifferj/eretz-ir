@@ -3,7 +3,7 @@
 // what he says, and his "brain" (how fast he writes, how much he fills, which words he knows).
 // round.js, results.js, match.js and mood.js read the card of the rival in play; none of them names a rival.
 (() => {
-  const V = '?v=87';
+  const V = '?v=88';
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const between = (low, high) => low + Math.random() * (high - low);
 
@@ -327,7 +327,7 @@
       win: { still: `characters/nazir/results/nazir-win-face.webp${V}`, video: `characters/nazir/results/nazir-win.mp4${V}`, label: 'הנזיר מרוצה מעצמו' },
       sulk: { still: `characters/nazir/results/nazir-sulk-face.webp${V}`, video: `characters/nazir/results/nazir-sulk.mp4${V}`, label: 'הנזיר מנסה להישאר רגוע' },
     },
-    picks: ['צומח', 'חי', 'מקום בטבע', 'מקצוע', 'אישיות מפורסמת'], // twenty years in nature, and he still follows the famous
+    picks: ['צומח', 'חי', 'ארץ', 'מקצוע', 'אישיות מפורסמת'], // twenty years in nature, and he still follows the famous
     lines: {
       start: 'נשימה עמוקה. עוד אחת. יופי. עכשיו תפסידו לי ברוגע.',
       timeUp: 'הזמן הוא אשליה. השעון, לצערכם, לא.',
