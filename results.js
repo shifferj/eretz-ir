@@ -194,12 +194,9 @@
       same = key.slice(1);
       tier = find(same);
     }
-    // a famous person typed with first and last name: a listed surname (or name) is enough
-    if (!tier && /מפורסמת/.test(window.CATEGORIES[category])) {
-      const parts = word.trim().split(/\s+/);
-      if (parts.length === 1 && family(key)) tier = 1;
-      else if (parts.length > 1) tier = [...parts].reverse().map((p) => find(clean(p))).find(Boolean) ?? 0;
-    }
+    // a famous person typed by the family name alone. A name of several words counts only when the whole of it is listed:
+    // one listed word in it is not enough, or an invented name would pass. The judge decides the rest (Guy, 28.12.2026).
+    if (!tier && /מפורסמת/.test(window.CATEGORIES[category]) && !/\s/.test(word.trim()) && family(key)) tier = 1;
     if (/מפורסמת/.test(name) && same === key) same = clean(word.trim().split(/\s+/).pop());
     const base = tier ? '' : otherForm(key, map, name);
     if (base) {
