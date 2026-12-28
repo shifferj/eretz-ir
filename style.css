@@ -1478,3 +1478,21 @@ body:has(#open:not([hidden])) #soundBtn { top: 38px; }
 /* a few words of the sender's own, before WhatsApp */
 .darebox .dare-note { display: block; width: 100%; box-sizing: border-box; margin: 0 0 8px; padding: 12px; border: 3px solid #FFC400; border-radius: 16px; background: #fff; color: #14131A; font: 500 19px/1.4 Rubik, Arial, sans-serif; resize: none; }
 .darebox .dare-auto { margin: 0 0 14px; color: #B9B7C6; font: 500 15px/1.35 Rubik, Arial, sans-serif; }
+
+/* "נשארה אחת": the table of a post's link, full except one row (one.js) */
+#one { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: max(56px, env(safe-area-inset-top)) 18px 24px; text-align: center; overflow-y: auto; }
+#one[hidden] { display: none; }
+#one .spinlogo { flex: none; width: 92px; height: 92px; }
+#one h1 { flex: none; font-size: clamp(30px, 9vw, 40px); }
+#one .sub { margin: 0 0 4px; font: 700 20px var(--body); color: #fff; }
+#one ul, #one form { width: 100%; max-width: 400px; margin: 0; padding: 0; list-style: none; }
+#one li, #one label { display: flex; align-items: center; gap: 10px; height: 52px; margin-bottom: 12px; padding: 0 14px; border-radius: 18px; background: #22E06B; box-shadow: 0 6px 0 #0B8A3C; color: #14131A; text-align: start; }
+#one label { height: 62px; background: #FFC400; box-shadow: 0 6px 0 #B97F00, 0 0 0 4px #14131A, 0 0 0 7px #fff; margin: 4px 0 16px; }
+#one.solved label { background: #22E06B; box-shadow: 0 6px 0 #0B8A3C; }
+#one li span, #one label span { flex: none; width: 96px; font: 600 19px var(--body); opacity: .72; }
+#one li b, #one input { font: 700 24px var(--body); }
+#one input { flex: 1; width: 0; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: inherit; }
+#one .answer { min-height: 26px; margin: 0 0 8px; text-align: center; font: 700 19px var(--body); }
+#one .answer[data-good="1"] { color: #22E06B; font-size: 24px; }
+#one .big { flex: none; width: 100%; max-width: 400px; height: 62px; margin: 0; border-radius: 31px; font-size: 26px; }
+#one .big[hidden] { display: none; }
