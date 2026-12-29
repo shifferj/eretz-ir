@@ -125,7 +125,6 @@
     if (muted || holds.size) return false;
     const visible = [...document.querySelectorAll('.screen:not([hidden])')];
     if (!visible.length || !visible.every((screen) => SCREENS.has(screen.id))) return false;
-    if (document.querySelector('#open:not([hidden]) #stage[data-state="intro"]')) return false; // Liam is talking
     return !document.querySelector('.song'); // a character's song is playing
   };
   const ramp = (to, seconds) => {

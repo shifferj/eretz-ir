@@ -11,7 +11,7 @@ function screenLogo(id) {
   try {
     stopScreenLogo = window.CityPlanet.mount(box);
   } catch {
-    box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=93" alt="">';
+    box.innerHTML = '<img src="art/logo/logo-sticker.webp?v=94" alt="">';
   }
 }
 
@@ -24,12 +24,8 @@ function show(id) {
   endMove?.();
   const screens = [...document.querySelectorAll('.screen')];
   const old = screens.find((screen) => !screen.hidden && screen !== next);
-  if (old?.id === 'open') {
-    stopHome();
-    stage.dataset.state = 'stopped'; // back home he stays quiet, on his calm first frame, until "play again"
-    loopVid.currentTime = 0;
-    heard = true;
-  }
+  if (old?.id === 'open') stopHome();
+  if (id === 'open') startLoop();
   if (id === 'open' && !stopLogo) {
     try {
       stopLogo = window.CityPlanet.mount(logoBox);
@@ -85,98 +81,24 @@ function finish(profile) {
 const form = document.querySelector('#about form');
 
 // no age screen: the game starts straight from the opening (the #about markup stays hidden, unused)
-const stage = document.getElementById('stage');
-const introVid = document.getElementById('introVid');
 const loopVid = document.getElementById('loopVid');
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const playBtn = document.querySelector('#open .play');
+document.querySelector('#open .play').classList.add('ready');
 
-function stageState(state) {
-  stage.dataset.state = state;
-  playBtn.classList.toggle('ready', state === 'loop');
-}
-
+// Liam no longer talks here (Guy, 29.12.2026): he only moves, silently. His song introduces him, before the first match.
 function startLoop() {
-  introVid.pause();
-  stageState('loop');
-  loopVid.currentTime = 0;
-  if (!calm) loopVid.play().catch(() => {});
+  if (!calm) loopVid.play().catch(() => {}); // a phone that saves battery may refuse: the still picture stays
 }
 
-// Liam starts talking by himself. A phone blocks sound until the first tap:
-// then he plays silently with a speaker sign, and the tap starts him over with sound.
-let heard = false;
-
-function playWithSound() {
-  heard = true;
-  loopVid.pause();
-  introVid.muted = Boolean(window.Sound?.muted);
-  introVid.currentTime = 0;
-  stage.dataset.sound = 'on';
-  stageState('intro');
-  return introVid.play();
-}
-
-function autoStart() {
-  if (calm) {
-    stage.dataset.sound = 'off';
-    return;
-  }
-  playWithSound().catch(() => {
-    if (!introVid.paused) return; // a tap already started him
-    heard = false;
-    stage.dataset.sound = 'off';
-    introVid.muted = true;
-    introVid.play().catch(() => {});
-  });
-}
-
-function stopMedia() {
-  introVid.pause();
-  loopVid.pause();
-}
-
-// leaving the home screen: its video, its sound and its logo stop
+// leaving the home screen: its video and its logo stop
 function stopHome() {
-  stopMedia();
+  loopVid.pause();
   if (typeof stopLogo === 'function') stopLogo();
   stopLogo = null;
 }
 
-// the speaker button: Liam goes quiet at once, and gets his voice back when it is switched on
-window.Sound?.onChange((muted) => {
-  if (muted) introVid.muted = true;
-  else if (stage.dataset.sound === 'on') introVid.muted = false;
-});
-introVid.addEventListener('ended', startLoop);
-document.getElementById('introSkip').addEventListener('click', startLoop);
-// the opening's speaker button is also the game's one switch (sound.js) while he talks: one button, one saved setting
-const introSound = document.getElementById('introSound');
-const drawIntroSound = () => {
-  const heardNow = stage.dataset.sound === 'on' && !window.Sound?.muted;
-  introSound.dataset.heard = String(heardNow);
-  introSound.setAttribute('aria-label', heardNow ? 'להשתיק את כל הצלילים' : 'להפעיל קול');
-};
-new MutationObserver(drawIntroSound).observe(stage, { attributes: true, attributeFilter: ['data-sound'] });
-window.Sound?.onChange(drawIntroSound);
-introSound.addEventListener('click', (event) => {
-  event.stopPropagation(); // the tap on the page would start him a second time
-  if (stage.dataset.sound === 'on') { window.Sound?.toggle(); return; } // he is talking: mute or unmute everything
-  if (window.Sound?.muted) window.Sound.toggle(); // the phone blocked the sound: the tap asks to hear him
-  playWithSound().catch(() => {});
-});
-drawIntroSound();
-document.getElementById('introAgain').addEventListener('click', () => playWithSound().catch(() => {}));
-document.getElementById('open').addEventListener('click', (event) => {
-  if (heard || event.target.closest('.play, .introskip, .homelinks, .again')) return;
-  playWithSound().catch(() => {});
-});
-// a video that cannot load: keep the still picture, the game works as usual
-introVid.addEventListener('error', () => stageState('still'));
-loopVid.addEventListener('error', () => stageState('still'));
-
-if (!document.getElementById(location.hash.slice(1))) autoStart();
+if (!document.getElementById(location.hash.slice(1))) startLoop();
 
 // the spinning logo: one at a time, stopped when the home screen is left
 let stopLogo = null;
@@ -184,7 +106,7 @@ const logoBox = document.getElementById('homeLogo');
 try {
   stopLogo = window.CityPlanet.mount(logoBox);
 } catch {
-  logoBox.innerHTML = '<img src="art/logo/logo-sticker.webp?v=93" alt="" width="100" height="100">';
+  logoBox.innerHTML = '<img src="art/logo/logo-sticker.webp?v=94" alt="" width="100" height="100">';
 }
 
 function startGame() {

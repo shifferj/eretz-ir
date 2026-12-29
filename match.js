@@ -102,6 +102,10 @@
       window.Picked.set(dare.cats);
       liamStage(false);
       toWheel();
+    } else if (round === 1 && !window.Profile?.me?.().played) {
+      // whoever has not finished a match yet starts with the game everyone remembers (Guy, 29.12.2026)
+      const name = Math.random() < 0.5 ? 'שם של בן' : 'שם של בת';
+      intro('מתחילים עם הקלאסיות', ['ארץ', 'עיר', 'חי', 'צומח', name].map((one) => window.CATEGORIES.indexOf(one)).filter((i) => i >= 0));
     } else if (round === 1) {
       const all = (window.Bonus?.playable() ?? window.CATEGORIES.map((name, i) => i)).sort(() => Math.random() - 0.5);
       intro('ואלה הקטגוריות שהמחשב בחר', all.slice(0, 5).sort((a, b) => a - b));
