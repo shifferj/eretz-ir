@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>אין צירופי מקרים! · השיר של דנית</title>
+<meta property="og:title" content="אין צירופי מקרים! 🛸 השיר של דנית">
+<meta property="og:description" content="תשמעו אותו לפני שימחקו אותו!">
+<meta property="og:image" content="https://eretzir.app/danit/og.jpg">
+<meta property="og:url" content="https://eretzir.app/danit/">
+<link rel="icon" href="../favicon.svg">
+<style>
+@font-face{font-family:Rubik;font-weight:700;src:url(../fonts/rubik-hebrew-700-normal.woff2) format("woff2");unicode-range:U+0590-05FF,U+FB1D-FB4F}
+@font-face{font-family:Rubik;font-weight:700;src:url(../fonts/rubik-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+*{box-sizing:border-box;margin:0}
+body{font-family:Rubik,sans-serif;font-weight:700;background:#fff;color:#141414;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px}
+.intro,.later{text-align:center;font-size:19px;line-height:1.4}
+.intro b{font-size:min(20px,5.2vw);white-space:nowrap;background:linear-gradient(transparent 55%,#FFE100 55%)}
+.later{font-size:17px}
+/* the film has empty white above and below her: only that is cropped */
+video{width:auto;max-width:100%;aspect-ratio:810/1240;height:calc(100vh - 276px);height:calc(100dvh - 276px);max-height:640px;min-height:300px;object-fit:cover;background:#fff;display:block}
+a,button{font:inherit;font-size:20px;display:block;width:min(100%,340px);padding:13px;border-radius:999px;border:2px solid #141414;background:#fff;color:#141414;text-align:center;text-decoration:none;cursor:pointer}
+.play{background:#FFD400;font-size:23px}
+</style>
+</head>
+<body>
+<p class="intro">פססט... אני דנית. מצאתם אותי.<br><b>תשמעו את השיר שלי, לפני שימחקו אותו!</b></p>
+<video controlslist="nodownload" src="../characters/danit/unlock/danit-song.mp4" poster="../characters/danit/unlock/danit-song-poster.jpg" controls playsinline preload="metadata"></video>
+<p class="later">אני מחכה לכם במשחק. אם יתנו לכם להגיע.</p>
+<a class="play" href="https://eretzir.app/">בואו לשחק ארץ עיר!</a>
+<button id="send" type="button">לשלוח לחברים</button>
+<script>
+document.getElementById('send').onclick = async () => {
+  const data = { text: 'אין צירופי מקרים! 🛸', url: 'https://eretzir.app/danit/' };
+  if (navigator.share) { try { await navigator.share(data); } catch (_) {} return; }
+  window.open('https://wa.me/?text=' + encodeURIComponent(data.text + '\n' + data.url), '_blank');
+};
+</script>
+</body>
+</html>
