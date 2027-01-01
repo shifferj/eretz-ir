@@ -87,7 +87,7 @@
   }
 
   // the screens, by the order they are really seen
-  const NAMES = { open: 'בית', intro: 'קטגוריות', pick: 'בחירת קטגוריות', wheel: 'גלגל', round: 'סיבוב', results: 'תוצאות', me: 'השחקן שלי', room: 'חדר',
+  const NAMES = { open: 'בית', intro: 'קטגוריות', pick: 'בחירת קטגוריות', wheel: 'גלגל', round: 'סיבוב', results: 'תוצאות', me: 'השחקן שלי', songs: 'השירים', room: 'חדר',
     group: 'קבוצה', roomres: 'תוצאות בחדר', invite: 'אתגר מחבר', practice: 'סולו', practiceover: 'סוף סולו', one: 'נשארה אחת' };
   let screen = '';
   function look() {

@@ -3,7 +3,7 @@
 // what he says, and his "brain" (how fast he writes, how much he fills, which words he knows).
 // round.js, results.js, match.js and mood.js read the card of the rival in play; none of them names a rival.
 (() => {
-  const V = '?v=97';
+  const V = '?v=98';
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const between = (low, high) => low + Math.random() * (high - low);
 
@@ -109,7 +109,7 @@
     unlockText: 'ניצחתם את ליאם! אבל עוזי יותר חכם... וגם עצבני. יש לכם אומץ?!!',
     // the song that plays once, when he opens (results.js, playAgainst). The files are in characters/dog/unlock. A card with `ready: false` has no clip yet: no layer, the match starts at once
     dareVideo: `characters/dog/unlock/uzi-dare.mp4${V}`, // the video a player sends to a friend at the end of a match (results.js)
-    unlockClip: { label: 'השיר של עוזי', say: 'ניצחתם את ליאם? יופי. עכשיו אתם שלי! בואו, אראה לכם מי אני!!', video: `characters/dog/unlock/uzi-song.mp4${V}`, poster: `characters/dog/unlock/uzi-song-poster.jpg${V}` },
+    unlockClip: { label: 'השיר של עוזי', say: 'ניצחתם את ליאם? יופי. עכשיו אתם שלי! בואו, אראה לכם מי אני!!', video: `characters/dog/unlock/uzi-song.mp4${V}`, poster: `characters/dog/unlock/uzi-song-poster.jpg${V}`, card: `characters/dog/unlock/uzi-song-card.webp${V}` },
     media: {
       play: { still: `characters/dog/play/uzi-phone-cut.webp${V}`, video: `characters/dog/play/uzi-phone.mp4${V}`, label: 'עוזי משחק מולך' },
       // the last 10 seconds of a round: extreme close-ups, eye and nose by turns (clean shots, no drool)
@@ -215,7 +215,7 @@
     unlockText: 'ניצחתם את עוזי! בואו נראה אתכם מולי, מול כבשת הרש!',
     // the song that plays once, when she opens (results.js, playAgainst)
     dareVideo: `characters/sheep/unlock/sheep-dare.mp4${V}`, // the video a player sends to a friend at the end of a match (results.js)
-    unlockClip: { label: 'השיר של כבשת הרש', say: 'אבל קודם אתם חייבים לשמוע אותי שרה!', video: `characters/sheep/unlock/sheep-song.mp4${V}`, poster: `characters/sheep/unlock/sheep-song-poster.jpg${V}` },
+    unlockClip: { label: 'השיר של כבשת הרש', say: 'אבל קודם אתם חייבים לשמוע אותי שרה!', video: `characters/sheep/unlock/sheep-song.mp4${V}`, poster: `characters/sheep/unlock/sheep-song-poster.jpg${V}`, card: `characters/sheep/unlock/sheep-song-card.webp${V}` },
     media: {
       play: { still: `characters/sheep/play/sheep-phone-cut.webp${V}`, video: `characters/sheep/play/sheep-phone.mp4${V}`, label: 'כבשת הרש משחקת מולך' },
       // the last 10 seconds: she leans in to the lens and begs (one clip, plays once with the clock); the picture is the fallback
