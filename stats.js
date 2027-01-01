@@ -12,12 +12,13 @@
     localStorage.setItem('eretz-ir-player', player);
   } catch {}
 
+  // the owner's own browser (visits.js, ?mine=1) is written as 'test', which the daily report leaves out
   window.report = (data) => {
     try {
       age = JSON.parse(localStorage.getItem('eretz-ir-profile'))?.age ?? '';
     } catch {}
     // a plain-text, no-cors post is what Apps Script accepts from another site
-    fetch(ENDPOINT, { method: 'POST', mode: 'no-cors', keepalive: true, body: JSON.stringify({ player, age, ...data }) })
+    fetch(ENDPOINT, { method: 'POST', mode: 'no-cors', keepalive: true, body: JSON.stringify({ player: window.notCounted ? 'test' : player, age, ...data }) })
       .catch(() => {});
   };
 
