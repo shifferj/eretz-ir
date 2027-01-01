@@ -73,8 +73,10 @@
     else liamVideo.pause();
   }
 
-  function toWheel() {
+  const cue = document.querySelector('#wheel .cue'); // what to do here: only for whoever came straight to the wheel
+  function toWheel(event, first = false) {
     liamVideo.pause();
+    if (cue) cue.hidden = !first;
     window.Wheel.reset(); // after a round it still shows the last letter
     show('wheel');
   }
@@ -93,7 +95,14 @@
     show('intro');
   }
 
-  function begin() {
+  // straight: round 1 opens on the wheel, with no screen of categories before it
+  function begin(straight = false) {
+    const open = (line, picked) => {
+      if (!straight) { intro(line, picked); return; }
+      window.Picked.set(picked);
+      liamStage(false);
+      toWheel(null, true);
+    };
     strips();
     window.Wheel.prepare();
     const dare = window.Challenge?.round?.(round); // a friend's challenge (challenge.js): round 1 is his round
@@ -105,10 +114,10 @@
     } else if (round === 1 && !window.Profile?.me?.().played) {
       // whoever has not finished a match yet starts with the game everyone remembers (Guy, 29.12.2026)
       const name = Math.random() < 0.5 ? 'שם של בן' : 'שם של בת';
-      intro('מתחילים עם הקלאסיות', ['ארץ', 'עיר', 'חי', 'צומח', name].map((one) => window.CATEGORIES.indexOf(one)).filter((i) => i >= 0));
+      open('מתחילים עם הקלאסיות', ['ארץ', 'עיר', 'חי', 'צומח', name].map((one) => window.CATEGORIES.indexOf(one)).filter((i) => i >= 0));
     } else if (round === 1) {
       const all = (window.Bonus?.playable() ?? window.CATEGORIES.map((name, i) => i)).sort(() => Math.random() - 0.5);
-      intro('ואלה הקטגוריות שהמחשב בחר', all.slice(0, 5).sort((a, b) => a - b));
+      open('ואלה הקטגוריות שהמחשב בחר', all.slice(0, 5).sort((a, b) => a - b));
     } else if (round === 2) {
       window.Picked.open();
     } else {
@@ -130,16 +139,21 @@
     try { localStorage.setItem(`eretz-ir-song-${id}`, '1'); } catch {}
   };
 
+  // the first match against Liam comes with his song, once, as every rival's does (Guy, 28.12.2026).
+  // Not on a friend's challenge: that one goes straight to the wheel
+  const songWaits = (rival) => rival.songFirst && !window.DEV && window.Results?.hasClip(rival.replayClip) && !window.Challenge?.round?.(1) && !heardSong(rival.id);
+  let songLater = false; // this match opened on the wheel: the song comes after round 1 (Guy, 1.1.2027)
+
   window.Match = {
     toWheel,
     round: () => round,
     rounds: ROUNDS,
     total: () => total,
-    start() {
-      // the first match against Liam opens with his song, once, as every rival's does (Guy, 28.12.2026).
-      // Not on a friend's challenge: that one goes straight to the wheel
+    // straight: from a link in a post (vs.js), at once on the wheel
+    start({ straight = false } = {}) {
       const rival = window.Rivals.current();
-      if (rival.songFirst && !window.DEV && window.Results?.hasClip(rival.replayClip) && !window.Challenge?.round?.(1) && !heardSong(rival.id)) {
+      songLater = straight;
+      if (!straight && songWaits(rival)) {
         window.Results.playSong(rival.replayClip, () => { keepSong(rival.id); this.start(); });
         return;
       }
@@ -147,7 +161,7 @@
       drop();
       round = 1;
       total = { mine: 0, his: 0 };
-      begin();
+      begin(straight);
     },
     // goes on with the match that was kept; false when there is none
     resume() {
@@ -167,6 +181,11 @@
       ended = false;
       total = { mine: total.mine + mine, his: total.his + his };
       round += 1;
+      const rival = window.Rivals.current();
+      if (songLater && songWaits(rival)) {
+        window.Results.playSong(rival.replayClip, () => { keepSong(rival.id); begin(); }, `ישר לסיבוב ${round} ⏭`);
+        return;
+      }
       begin();
     },
   };
